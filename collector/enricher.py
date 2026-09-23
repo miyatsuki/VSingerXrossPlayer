@@ -1,5 +1,5 @@
 """
-Video enricher using Gemini API.
+Video enricher using GPT-6 Luna for text and Gemini 3.8 Flash for search/video.
 
 Enriches video metadata with:
 1. Video type classification (SONG/GAME/UNKNOWN)
@@ -13,6 +13,7 @@ from typing import Optional
 from .channel_registry import register_channel
 from .local_db import LocalSingerVideoIndexRepository
 from .gemini_client import GeminiClient
+from .openai_text_client import OpenAITextClient
 from .youtube_client import YouTubeClient
 
 # Duration thresholds (in seconds). The public YouTube Data API has no
@@ -22,7 +23,7 @@ DURATION_MAX = 60 * 20
 
 
 class VideoEnricher:
-    """Enriches video metadata using Gemini API."""
+    """Enriches video metadata using text, search, and video models."""
 
     def __init__(
         self,
@@ -32,8 +33,11 @@ class VideoEnricher:
         youtube_client: Optional[YouTubeClient] = None,
         analyze_features: bool = True,
         channel_registry_path: Optional[str] = None,
+        *,
+        text_client: OpenAITextClient,
     ):
         self.gemini = gemini_client
+        self.text = text_client
         self.repo = video_repo
         self.index_repo = index_repo
         self.youtube = youtube_client
@@ -86,7 +90,7 @@ class VideoEnricher:
 
         # 4. Classify video type
         print(f"Classifying {video_id}: {video.video_title[:50]}...")
-        video_type_result = self.gemini.classify_video_type(
+        video_type_result = self.text.classify_video_type(
             video.video_title, video.description or ""
         )
 
@@ -187,7 +191,7 @@ class VideoEnricher:
 
                     # Extract comment keywords
                     print(f"  → Extracting comment keywords...")
-                    keywords = self.gemini.extract_comment_keywords(comments)
+                    keywords = self.text.extract_comment_keywords(comments)
                     comment_cloud = [
                         {"word": kw["word"], "importance": kw["importance"]}
                         for kw in keywords

@@ -9,6 +9,8 @@ class CollectorSettings(BaseSettings):
     youtube_api_key: str = Field(..., alias="YOUTUBE_API_KEY")
     gemini_api_key: str = Field(..., alias="GEMINI_API_KEY")
     gemini_model: str = Field("gemini-3.8-flash", alias="GEMINI_MODEL")
+    openai_api_key: str | None = Field(None, alias="OPENAI_API_KEY")
+    openai_text_model: str = Field("gpt-6-luna", alias="OPENAI_TEXT_MODEL")
     original_songs_path: str = Field(str(Path(__file__).resolve().parents[1] / "public" / "original-songs.json"), alias="ORIGINAL_SONGS_PATH")
     channels_path: str = Field(
         str(Path(__file__).resolve().parents[1] / "public" / "channels.json"),

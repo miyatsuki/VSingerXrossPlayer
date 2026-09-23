@@ -106,6 +106,6 @@ npm run build
 - ID重複や、同じ別名・動画を複数の原曲へ割り当てた対応表は読み込みエラーになります。
 - コレクターはWeb検索で特定した正式名と原曲アーティストからメタデータ由来のIDを生成し、確認済み対応表のIDを優先します。収集済みデータの一括更新は自動実行しません。
 
-収集は `vsxp-register-channel` でチャンネルを登録し、引数なしの `vsxp-collect` で登録済みチャンネルの未確認動画を処理する2段階です。準備・Web grounding・原曲ID付与・再試行は [collector/README.md](collector/README.md) を参照してください。`GEMINI_MODEL` と `ORIGINAL_SONGS_PATH` はコレクター用の追加設定です。設定例は `collector/.env.example` にあります。
+収集は `vsxp-register-channel` でチャンネルを登録し、引数なしの `vsxp-collect` で登録済みチャンネルの未確認動画を処理する2段階です。準備・Web grounding・原曲ID付与・再試行は [collector/README.md](collector/README.md) を参照してください。収集にはGemini 3.8 FlashとGPT-6 LunaのAPIキーが必要です。設定例は `collector/.env.example` にあります。
 
 画面はコレクターが生成する `public/data/videos.json` と `public/data/singers.json` を直接読みます。

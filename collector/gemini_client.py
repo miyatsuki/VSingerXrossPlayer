@@ -1,12 +1,4 @@
-"""
-Gemini API client for video enrichment.
-
-Uses Gemini API with Google Search grounding to:
-1. Classify video type (SONG/GAME/UNKNOWN)
-2. Extract song information (title, singers, original artists)
-3. Analyze video characteristics (cool, cute, energetic, surprising, emotional)
-4. Extract characteristic keywords from comments
-"""
+"""Gemini 3.8 Flash grounding and direct YouTube analysis."""
 
 import json
 import re
@@ -15,6 +7,7 @@ from typing import Any, Dict, List, Literal, Optional
 from datetime import datetime, timezone
 from pydantic import BaseModel, Field
 from .original_songs import OriginalSongs
+from .openai_text_client import OpenAITextClient
 
 from google import genai
 from google.genai import types
@@ -41,9 +34,11 @@ class ChannelDiscovery(BaseModel):
 class GeminiClient:
     """Client for Gemini API with Google Search grounding."""
 
-    def __init__(self, api_key: str, model: str = "gemini-3.8-flash", catalog_path=None):
+    def __init__(self, api_key: str, text_client: OpenAITextClient,
+                 model: str = "gemini-3.8-flash", catalog_path=None):
         self.client = genai.Client(api_key=api_key)
         self.model = model
+        self.text_client = text_client
         self.original_songs = OriginalSongs(catalog_path)
 
     @staticmethod
@@ -95,63 +90,13 @@ class GeminiClient:
         ]
         return metadata, queries, sources
 
-    def classify_video_type(self, title: str, description: str) -> Dict[str, Any]:
-        """
-        Classify video type using Gemini API.
-
-        Args:
-          title: Video title
-          description: Video description
-
-        Returns:
-          {
-            "type": "SONG" | "GAME" | "UNKNOWN",
-            "confidence": 0.0-1.0,
-            "reason": str
-          }
-        """
-        prompt = f"""以下のYouTube動画情報から、この動画のタイプを判定してください。
-
-タイトル: {title}
-説明: {description}
-
-判定基準:
-- SONG: VTuber/歌い手が楽曲をカバー・歌唱している「歌ってみた」動画
-- GAME: ゲーム実況やプレイ動画
-- UNKNOWN: その他（雑談、配信アーカイブ、企画動画など）
-
-以下のJSON形式で回答してください:
-{{
-  "type": "SONG" | "GAME" | "UNKNOWN",
-  "confidence": 0.0-1.0,
-  "reason": "判定理由の簡潔な説明"
-}}"""
-
-        try:
-            response = self._send_message(
-                prompt,
-                types.GenerateContentConfig(
-                    response_mime_type="application/json",
-                    temperature=1,  # Deterministic output
-                ),
-            )
-
-            result = json.loads(response.text)
-            return {
-                "type": result.get("type", "UNKNOWN"),
-                "confidence": result.get("confidence", 0.0),
-                "reason": result.get("reason", ""),
-            }
-        except Exception as e:
-            print(f"Error classifying video type: {type(e).__name__}")
-            return {"type": "UNKNOWN", "confidence": 0.0, "reason": "Classification failed", "error": type(e).__name__}
-
     def extract_song_info(
         self, title: str, description: str, channel_name: str = "", video_id: str = "",
         channel_id: str = ""
     ) -> Dict[str, Any]:
         """Search first, then structure only the cited findings. Never infer without evidence."""
-        evidence = {"status": "unresolved", "model": self.model}
+        evidence = {"status": "unresolved", "search_model": self.model,
+                    "structure_model": self.text_client.model}
         empty = {
             "song_title": "", "singers": [], "is_cover": True,
             "original_artists": [], "original_url": None,
@@ -184,8 +129,7 @@ class GeminiClient:
                 evidence['reason'] = 'Search queries and cited web sources were not returned'
                 return empty
 
-            # Search + JSON mode support varies by model. Keep this call tool-free.
-            structured = self._send_message(
+            result = self.text_client.parse(
                 f"""以下の検索調査結果だけを整理してください。新しい事実・URLを補わないでください。
 入力の歌唱動画と原曲の対応が引用元で確認できる場合のみstatusをidentifiedにします。
 メドレー、同名異曲が未解決、根拠不足の場合はambiguousまたはnot_foundにしてください。
@@ -195,12 +139,8 @@ source_indicesには対応関係の根拠となる参照元のindexを入れて�
 入力: {context}
 調査結果: {research.text}
 参照元: {json.dumps(sources, ensure_ascii=False)}""",
-                types.GenerateContentConfig(
-                    response_mime_type="application/json", response_schema=SongExtraction,
-                    temperature=1,
-                ),
+                SongExtraction,
             )
-            result = SongExtraction.model_validate_json(structured.text)
             selected = [source for source in sources if source['index'] in result.source_indices]
             evidence.update({'status': result.status, 'selected_sources': selected, 'reason': result.reason})
             artists = list(dict.fromkeys(a.strip() for a in result.original_artists if a.strip()))
@@ -245,19 +185,14 @@ https://www.youtube.com/channel/UC... のURLを本文へそのまま記載して
             if not queries or not sources or not research.text:
                 return empty
 
-            structured = self._send_message(
+            result = self.text_client.parse(
                 f"""次の検索調査結果だけから、歌手「{singer_name}」本人の公式YouTube
 チャンネルを整理してください。channel_urlは調査結果本文に明記されたYouTube URLだけを使い、
 本人確認が曖昧ならambiguousまたはnot_foundにしてください。新しいURLを推測しないでください。
 調査結果: {research.text}
 参照元: {json.dumps(sources, ensure_ascii=False)}""",
-                types.GenerateContentConfig(
-                    response_mime_type="application/json",
-                    response_schema=ChannelDiscovery,
-                    temperature=1,
-                ),
+                ChannelDiscovery,
             )
-            result = ChannelDiscovery.model_validate_json(structured.text)
             selected = [source for source in sources if source["index"] in result.source_indices]
             url = result.channel_url.strip()
             is_youtube_channel = bool(re.fullmatch(
@@ -385,86 +320,6 @@ https://www.youtube.com/channel/UC... のURLを本文へそのまま記載して
                 "surprising": 50,
                 "emotional": 50,
             }
-
-    def extract_comment_keywords(
-        self, comments: List[Dict[str, Any]]
-    ) -> List[Dict[str, Any]]:
-        """
-        Extract characteristic keywords from comments using Gemini API.
-
-        Args:
-          comments: List of comment dicts with "text" and "likeCount" keys
-
-        Returns:
-          [
-            {"word": "キーワード1", "importance": 0-100},
-            {"word": "キーワード2", "importance": 0-100},
-            ...
-          ] (Top 10-20 words)
-        """
-        if not comments:
-            return []
-
-        # Format comments for analysis
-        comment_text = "\n".join([f"- {c['text']}" for c in comments[:100]])
-
-        prompt = f"""以下のYouTube動画のコメントから、特徴的なキーワードを抽出してください。
-
-コメント:
-{comment_text}
-
-タスク:
-1. コメント全体から頻出する特徴的な単語・フレーズを抽出
-2. **抽出対象**: 以下のカテゴリに該当する言葉を重視
-   - 歌唱評価: 「上手い」「声が良い」「安定感」「表現力」など
-   - 感情表現: 「エモい」「泣ける」「感動」「切ない」「鳥肌」など
-   - 楽曲特徴: 「高音」「低音」「アレンジ」「テンポ」「リズム」など
-   - 雰囲気/印象: 「かっこいい」「かわいい」「儚い」「力強い」など
-3. **除外対象**: 以下は必ず除外
-   - 固有名詞: 歌手名、曲名、アーティスト名、キャラクター名
-   - 一般的すぎる言葉: 「好き」「すごい」「最高」「神」単体
-   - 時間・日付表現: 「今日」「昨日」「○○年」など
-4. Top 10-20個のキーワードを重要度順に並べる
-5. 重要度は0-100のスケールで評価（頻出度・いいね数・文脈の重要性を考慮）
-
-以下のJSON形式で回答してください:
-{{
-  "keywords": [
-    {{"word": "キーワード1", "importance": 0-100}},
-    {{"word": "キーワード2", "importance": 0-100}},
-    ...
-  ]
-}}
-
-注意:
-- この動画の歌唱や楽曲の特徴を表す言葉を優先
-- 10-20個程度に絞る
-- 固有名詞は絶対に含めない"""
-
-        try:
-            response = self._send_message(
-                prompt,
-                types.GenerateContentConfig(
-                    response_mime_type="application/json",
-                    temperature=1,
-                ),
-            )
-
-            result = json.loads(response.text)
-            keywords = result.get("keywords", [])
-
-            # Ensure we have word and importance keys
-            return [
-                {"word": kw.get("word", ""), "importance": kw.get("importance", 0)}
-                for kw in keywords
-                if kw.get("word")
-            ][
-                :20
-            ]  # Limit to top 20
-
-        except Exception as e:
-            print(f"Error extracting comment keywords: {e}")
-            return []
 
     def extract_chorus_time(self, video_id: str) -> Dict[str, Any]:
         """

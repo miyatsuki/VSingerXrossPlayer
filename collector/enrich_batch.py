@@ -15,6 +15,7 @@ from .config import get_collector_settings
 from .local_db import LocalSingerVideoIndexRepository, LocalVideoRepository, get_store
 from .enricher import VideoEnricher
 from .gemini_client import GeminiClient
+from .openai_text_client import OpenAITextClient
 from .youtube_client import YouTubeClient
 
 
@@ -29,6 +30,8 @@ def enrich_channel(
     overwrite: bool = False,
     metadata_only: bool = False,
     channel_registry_path: str | None = None,
+    *,
+    text_client: OpenAITextClient,
 ) -> None:
     """
     Enrich videos from a single channel.
@@ -53,6 +56,7 @@ def enrich_channel(
         youtube_client,
         analyze_features=not metadata_only,
         channel_registry_path=channel_registry_path,
+        text_client=text_client,
     )
 
     # Get all videos from channel (unenriched videos have no song_title)
@@ -124,8 +128,13 @@ def main(
     """
     settings = get_collector_settings()
 
+    if not settings.openai_api_key:
+        print("OPENAI_API_KEY is required for enrichment", file=sys.stderr)
+        return 1
+    text_client = OpenAITextClient(settings.openai_api_key, settings.openai_text_model)
     gemini_client = GeminiClient(
         settings.gemini_api_key,
+        text_client=text_client,
         model=settings.gemini_model,
         catalog_path=settings.original_songs_path,
     )
@@ -147,6 +156,7 @@ def main(
                 overwrite=overwrite,
                 metadata_only=metadata_only,
                 channel_registry_path=settings.channels_path,
+                text_client=text_client,
             )
         except Exception as e:
             failures += 1
@@ -157,7 +167,7 @@ def main(
 
 
 def cli():
-    parser = argparse.ArgumentParser(description="Batch enrich videos with Gemini API")
+    parser = argparse.ArgumentParser(description="Batch enrich videos with Gemini and OpenAI APIs")
     parser.add_argument(
         "--channel-id",
         type=str,

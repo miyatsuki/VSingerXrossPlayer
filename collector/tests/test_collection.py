@@ -136,14 +136,14 @@ class CollectionTest(unittest.TestCase):
         ]
         with patch('collector.enrich_batch.VideoEnricher') as factory:
             factory.return_value.enrich_video.return_value = 'SONG'
-            enrich_channel('channel', Mock(), repo, Mock(), Mock(), sleep_seconds=0)
+            enrich_channel('channel', Mock(), repo, Mock(), Mock(), sleep_seconds=0, text_client=Mock())
             self.assertEqual([call.args[1] for call in factory.return_value.enrich_video.call_args_list], ['pending', 'legacy'])
 
     def test_classification_failure_is_retryable(self):
         repo, gemini = Mock(), Mock()
         repo.get_video.return_value = SimpleNamespace(duration=200, video_title='Title', description='')
         gemini.classify_video_type.return_value = {'error': 'NetworkError'}
-        self.assertEqual(VideoEnricher(gemini, repo).enrich_video('channel', 'video'), '')
+        self.assertEqual(VideoEnricher(gemini, repo, text_client=gemini).enrich_video('channel', 'video'), '')
         repo.update_video_type.assert_not_called()
         self.assertEqual(repo.update_grounding.call_args.args[2]['status'], 'error')
 
@@ -253,7 +253,7 @@ class CollectionTest(unittest.TestCase):
             live_broadcast_content='upcoming',
         )
 
-        result = VideoEnricher(gemini, repo).enrich_video('channel', 'video')
+        result = VideoEnricher(gemini, repo, text_client=gemini).enrich_video('channel', 'video')
 
         self.assertEqual(result, 'UNKNOWN')
         repo.update_video_type.assert_called_once_with(
@@ -333,7 +333,7 @@ class CollectionTest(unittest.TestCase):
             'type': 'UNKNOWN', 'confidence': 1, 'reason': 'test',
         }
 
-        result = VideoEnricher(gemini, repo).enrich_video('channel', 'video')
+        result = VideoEnricher(gemini, repo, text_client=gemini).enrich_video('channel', 'video')
 
         self.assertEqual(result, 'UNKNOWN')
         gemini.classify_video_type.assert_called_once()
@@ -380,7 +380,7 @@ class CollectionTest(unittest.TestCase):
             'grounding': {'status': 'identified'},
         }
         result = VideoEnricher(
-            gemini, repo, index, youtube, analyze_features=False,
+            gemini, repo, index, youtube, analyze_features=False, text_client=gemini,
         ).enrich_video('channel', 'video')
         self.assertEqual(result, 'SONG')
         youtube.fetch_video_comments.assert_not_called()
@@ -415,7 +415,7 @@ class CollectionTest(unittest.TestCase):
 
             result = VideoEnricher(
                 gemini, repo, youtube_client=youtube, analyze_features=False,
-                channel_registry_path=str(registry_path),
+                channel_registry_path=str(registry_path), text_client=gemini,
             ).enrich_video('UCbbbbbbbbbbbbbbbbbbbbbb', 'video', 'Main Channel')
 
             self.assertEqual(result, 'SONG')

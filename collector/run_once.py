@@ -24,6 +24,7 @@ from .config import get_collector_settings
 from .local_db import LocalSingerVideoIndexRepository, LocalVideoRepository, get_store
 from .enricher import VideoEnricher
 from .gemini_client import GeminiClient
+from .openai_text_client import OpenAITextClient
 from more_itertools import chunked
 from .url_parser import IdentifierType, parse_youtube_url
 from .youtube_client import YouTubeClient
@@ -300,8 +301,13 @@ def main(
             file=sys.stderr,
         )
         return 1
+    if not settings.openai_api_key:
+        print("OPENAI_API_KEY is required for collection", file=sys.stderr)
+        return 1
+    text_client = OpenAITextClient(settings.openai_api_key, settings.openai_text_model)
     gemini_client = GeminiClient(
         settings.gemini_api_key,
+        text_client=text_client,
         model=settings.gemini_model,
         catalog_path=settings.original_songs_path,
     )
@@ -312,6 +318,7 @@ def main(
         youtube_client,
         analyze_features=not metadata_only,
         channel_registry_path=settings.channels_path,
+        text_client=text_client,
     )
 
     failures = 0
@@ -393,9 +400,9 @@ def cli():
         "--overwrite",
         action="store_true",
         default=False,
-        help="Re-process existing videos. Re-fetches from YouTube and re-enriches with Gemini API. "
+        help="Re-process existing videos. Re-fetches from YouTube and re-enriches with Gemini and OpenAI APIs. "
         "Existing videos will count toward --max-song-videos limit. "
-        "WARNING: This will consume YouTube and Gemini API quota for all videos.",
+        "WARNING: This will consume YouTube, Gemini, and OpenAI API quota for all videos.",
     )
     parser.add_argument(
         "--metadata-only",

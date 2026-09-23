@@ -6,7 +6,10 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 
 from google.genai import types
-from collector.gemini_client import GeminiClient
+from collector.gemini_client import ChannelDiscovery, GeminiClient, SongExtraction
+from collector.openai_text_client import (
+    CommentKeyword, CommentKeywords, OpenAITextClient, VideoClassification,
+)
 from collector.original_songs import OriginalSongs
 from collector.enricher import VideoEnricher
 
@@ -23,16 +26,19 @@ class GroundingTest(unittest.TestCase):
     def client(self, meta, result=None):
         client = GeminiClient.__new__(GeminiClient)
         client.model = 'test-model'
+        client.text_client = Mock()
+        client.text_client.model = 'gpt-6-luna'
         client.original_songs = OriginalSongs()
         client.client = Mock()
         research = SimpleNamespace(text='Official song from Artist https://example.org/official',
                                    candidates=[SimpleNamespace(grounding_metadata=meta)])
-        structured = SimpleNamespace(text=json.dumps(result or {
+        structured = result or {
             'status': 'identified', 'song_title': 'Official song', 'singers': ['Cover singer'],
             'original_artists': ['Artist'], 'source_indices': [0],
             'original_url': 'https://example.org/official',
-        }))
-        client.client.chats.create.return_value.send_message.side_effect = [research, structured]
+        }
+        client.client.chats.create.return_value.send_message.return_value = research
+        client.text_client.parse.return_value = SongExtraction.model_validate(structured)
         return client
 
     def test_search_then_structure_and_persist_evidence(self):
@@ -41,12 +47,10 @@ class GroundingTest(unittest.TestCase):
         self.assertEqual(result['song_title'], 'Official song')
         self.assertTrue(result['original_song_id'].startswith('title-artist:v1:'))
         self.assertEqual(result['grounding']['sources'][0]['url'], 'https://example.org/official')
-        search_call, structured_call = client.client.chats.create.call_args_list
+        search_call = client.client.chats.create.call_args
         self.assertIsNotNone(search_call.kwargs['config'].tools[0].google_search)
-        self.assertEqual(
-            structured_call.kwargs['config'].response_mime_type, 'application/json',
-        )
-        self.assertIsNone(structured_call.kwargs['config'].tools)
+        self.assertEqual(client.text_client.parse.call_args.args[1], SongExtraction)
+        self.assertIn('Official song from Artist', client.text_client.parse.call_args.args[0])
         sent_prompt = client.client.chats.create.return_value.send_message.call_args_list[0].args[0]
         self.assertIn('cover-id', sent_prompt)
         client.client.models.generate_content.assert_not_called()
@@ -55,24 +59,27 @@ class GroundingTest(unittest.TestCase):
         channel_url = 'https://www.youtube.com/channel/UCaaaaaaaaaaaaaaaaaaaaaa'
         client = GeminiClient.__new__(GeminiClient)
         client.model = 'test-model'
+        client.text_client = Mock()
+        client.text_client.model = 'gpt-6-luna'
         client.client = Mock()
         research = SimpleNamespace(
             text=f'Official channel: {channel_url}',
             candidates=[SimpleNamespace(grounding_metadata=metadata())],
         )
-        structured = SimpleNamespace(text=json.dumps({
+        structured = ChannelDiscovery.model_validate({
             'status': 'identified', 'channel_url': channel_url,
             'source_indices': [0], 'reason': 'Official profile links to it',
-        }))
-        client.client.chats.create.return_value.send_message.side_effect = [research, structured]
+        })
+        client.client.chats.create.return_value.send_message.return_value = research
+        client.text_client.parse.return_value = structured
 
         result = client.discover_official_channel('Guest Singer')
 
         self.assertEqual(result['status'], 'identified')
         self.assertEqual(result['channel_url'], channel_url)
-        search_call, structured_call = client.client.chats.create.call_args_list
+        search_call = client.client.chats.create.call_args
         self.assertIsNotNone(search_call.kwargs['config'].tools[0].google_search)
-        self.assertIsNone(structured_call.kwargs['config'].tools)
+        self.assertEqual(client.text_client.parse.call_args.args[1], ChannelDiscovery)
         client.client.models.generate_content.assert_not_called()
 
     def test_no_search_evidence_never_becomes_a_song(self):
@@ -85,6 +92,7 @@ class GroundingTest(unittest.TestCase):
                 client.client.chats.create.return_value.send_message.call_count, 1,
             )
             self.assertEqual(client.client.chats.create.call_count, 1)
+            client.text_client.parse.assert_not_called()
             client.client.models.generate_content.assert_not_called()
 
     def test_ambiguous_and_fabricated_source_indices_are_rejected(self):
@@ -135,27 +143,50 @@ class GroundingTest(unittest.TestCase):
         client.client.chats.create.return_value.send_message.side_effect = RuntimeError('failure')
         self.assertEqual(client.extract_song_info('title', '')['grounding']['status'], 'error')
         client = self.client(metadata())
-        client.client.chats.create.return_value.send_message.side_effect = [
-            SimpleNamespace(text='research', candidates=[SimpleNamespace(grounding_metadata=metadata())]),
-            SimpleNamespace(text='not JSON'),
-        ]
+        client.text_client.parse.side_effect = ValueError('not JSON')
         self.assertEqual(client.extract_song_info('title', '')['grounding']['status'], 'error')
 
-    def test_classification_uses_chat_without_models_afc(self):
-        client = GeminiClient.__new__(GeminiClient)
-        client.model = 'test-model'
+    def test_classification_uses_gpt_6_luna_without_search_or_video(self):
+        client = OpenAITextClient.__new__(OpenAITextClient)
+        client.model = 'gpt-6-luna'
         client.client = Mock()
-        client.client.chats.create.return_value.send_message.return_value = SimpleNamespace(
-            text=json.dumps({'type': 'UNKNOWN', 'confidence': 0.98, 'reason': 'Product review'}),
+        client.client.responses.parse.return_value = SimpleNamespace(
+            output_parsed=VideoClassification(type='UNKNOWN', confidence=0.98, reason='Product review'),
         )
 
         result = client.classify_video_type('Microphone review', 'Product introduction')
 
         self.assertEqual(result['type'], 'UNKNOWN')
-        config = client.client.chats.create.call_args.kwargs['config']
-        self.assertEqual(config.response_mime_type, 'application/json')
-        self.assertIsNone(config.tools)
-        client.client.models.generate_content.assert_not_called()
+        call = client.client.responses.parse.call_args
+        self.assertEqual(call.kwargs['model'], 'gpt-6-luna')
+        self.assertEqual(call.kwargs['text_format'], VideoClassification)
+        self.assertEqual(call.kwargs['reasoning'], {'effort': 'none'})
+        self.assertFalse(call.kwargs['store'])
+
+    def test_comment_keywords_use_gpt_6_luna(self):
+        client = OpenAITextClient.__new__(OpenAITextClient)
+        client.model = 'gpt-6-luna'
+        client.client = Mock()
+        client.client.responses.parse.return_value = SimpleNamespace(
+            output_parsed=CommentKeywords(keywords=[CommentKeyword(word='歌声', importance=90)]),
+        )
+        self.assertEqual(client.extract_comment_keywords([{'text': '歌声が素敵'}]), [
+            {'word': '歌声', 'importance': 90},
+        ])
+
+    def test_enricher_routes_classification_to_text_client(self):
+        repo, gemini, text_client = Mock(), Mock(), Mock()
+        repo.get_video.return_value = SimpleNamespace(
+            duration=200, video_title='Game', description='Game play',
+            live_broadcast_content='none',
+        )
+        text_client.classify_video_type.return_value = {
+            'type': 'GAME', 'confidence': 0.9, 'reason': 'Gameplay',
+        }
+        result = VideoEnricher(gemini, repo, text_client=text_client).enrich_video('channel', 'video')
+        self.assertEqual(result, 'GAME')
+        text_client.classify_video_type.assert_called_once()
+        gemini.classify_video_type.assert_not_called()
 
     def test_stable_ids_and_curated_aliases(self):
         resolver = OriginalSongs()
@@ -172,7 +203,7 @@ class GroundingTest(unittest.TestCase):
         repo.get_video.return_value = SimpleNamespace(duration=200, video_title='Title', description='')
         gemini.classify_video_type.return_value = {'type': 'SONG', 'confidence': 1, 'reason': ''}
         gemini.extract_song_info.return_value = {'song_title': '', 'grounding': {'status': 'unresolved'}}
-        self.assertEqual(VideoEnricher(gemini, repo, index).enrich_video('channel', 'video'), '')
+        self.assertEqual(VideoEnricher(gemini, repo, index, text_client=gemini).enrich_video('channel', 'video'), '')
         repo.update_song_info.assert_not_called()
         index.delete_singer_video_index.assert_not_called()
         self.assertEqual(repo.update_grounding.call_args.args[2]['status'], 'unresolved')
@@ -183,7 +214,7 @@ class GroundingTest(unittest.TestCase):
         gemini.classify_video_type.return_value = {'type': 'SONG', 'confidence': 1, 'reason': ''}
         gemini.extract_song_info.return_value = {'song_title': 'Official', 'singers': ['Singer'], 'is_cover': True,
             'original_artists': ['Artist'], 'original_song_id': 'id-1', 'grounding': {'status': 'identified'}}
-        self.assertEqual(VideoEnricher(gemini, repo, index).enrich_video('channel', 'video'), 'SONG')
+        self.assertEqual(VideoEnricher(gemini, repo, index, text_client=gemini).enrich_video('channel', 'video'), 'SONG')
         self.assertEqual(repo.update_song_info.call_args.kwargs['original_song_id'], 'id-1')
         self.assertEqual(index.upsert_singer_video_index.call_args.kwargs['original_song_id'], 'id-1')
         self.assertEqual(repo.update_grounding.call_args.args[2]['status'], 'identified')

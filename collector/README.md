@@ -1,6 +1,6 @@
 # VSingerXrossPlayer Collector
 
-YouTubeの動画情報を収集し、GeminiのGoogle Search groundingで原曲を特定します。収集結果はローカルJSONへ保存します。
+YouTubeの動画情報を収集し、Gemini 3.8 FlashのGoogle Search groundingで原曲を特定します。テキストのみの分類・コメント解析にはGPT-6 Lunaを使います。収集結果はローカルJSONへ保存します。
 
 ## セットアップ
 
@@ -12,12 +12,14 @@ uv sync
 cp .env.example .env
 ```
 
-`.env` にYouTube／GeminiのAPIキーを設定してください。キーはコミットしないでください。
+`.env` にYouTube／Gemini／OpenAIのAPIキーを設定してください。キーはコミットしないでください。
 
 ```dotenv
 YOUTUBE_API_KEY=your_youtube_api_key
 GEMINI_API_KEY=your_gemini_api_key
 GEMINI_MODEL=gemini-3.8-flash
+OPENAI_API_KEY=your_openai_api_key
+OPENAI_TEXT_MODEL=gpt-6-luna
 LOCAL_STORE_PATH=../data/collector-store.json
 PUBLIC_DATA_DIR=../public/data
 ORIGINAL_SONGS_PATH=../public/original-songs.json
@@ -95,20 +97,19 @@ uv run vsxp-collect \
 - 通常は保存済みの動画をスキップします。`--overwrite` でYouTube情報を再取得・再解析できます。メタデータ更新で既存の原曲情報を消しません。
 - 同じCLIを `uv run python -m collector` または `uv run python -m collector.run_once` でも実行できます。
 
-YouTube情報取得、動画分類、原曲特定、コメント・動画特徴・サビの解析が動作します。歌動画の対象時間は60秒〜20分です。歌枠全体からのセットリスト抽出は未対応です。動画ごとの処理間に1秒待ちますが、1動画で複数のGeminiリクエストが発生します。
+YouTube情報取得、動画分類、原曲特定、コメント・動画特徴・サビの解析が動作します。歌動画の対象時間は60秒〜20分です。歌枠全体からのセットリスト抽出は未対応です。動画ごとの処理間に1秒待ちます。
+
+動画分類、検索結果のJSON整理、コメントの特徴語抽出は `gpt-6-luna` を使います。原曲特定とコラボ相手の公式チャンネル調査のGoogle検索、動画の5軸特徴量とサビ解析は `gemini-3.8-flash` を使います。`--metadata-only` では5軸・コメント・サビ解析を省略します。
 
 ## 原曲特定とWeb grounding
 
-原曲特定は次の2段階で行います。
-
-1. `google_search` ツールを有効にし、動画タイトル・説明欄・歌手／チャンネル名・動画IDから検索します。改変タイトル・略称・翻訳名・歌詞引用について、公式の原曲名・原曲アーティストとの対応を調べます。
-2. 検索調査結果を、別のツールなしのJSON出力呼び出しで構造化します。歌唱者と原曲アーティストを区別し、参照元との対応を保持します。
+原曲特定は2段階で行います。Gemini 3.8 Flashの `google_search` で動画タイトル・説明欄・歌手／チャンネル名・動画IDから調査し、GPT-6 Lunaが引用付きの検索結果だけをJSONに整理します。原曲名・原曲アーティストと歌唱者を区別し、参照元との対応を検証します。
 
 検索の実行自体はモデルが判断します。検索クエリ・引用付きWebソースがAPIから返らない場合は、推測で確定せず未確定として保存します。同名異曲・メドレー・複数候補が未解決の場合も同様です。groundingがあっても内容の正しさを保証するものではなく、少量収集後に根拠を確認してください。
 
-根拠は非公開の `LOCAL_STORE_PATH` に保存します。検索クエリ、ソースURLとタイトル、APIのgrounding metadata、検索調査文、選択した根拠、判定理由、モデル名、特定成功時の日時を含みます。API例外時は例外の種類を保存します。
+根拠は非公開の `LOCAL_STORE_PATH` に保存します。検索クエリ、ソースURLとタイトル、APIのgrounding metadata、検索調査文、選択した根拠、判定理由、両モデル名、特定成功時の日時を含みます。API例外時は例外の種類を保存します。
 
-[Google Search groundingの公式仕様](https://ai.google.dev/gemini-api/docs/generate-content/google-search)に沿って実装しています。検索とJSON整形を分けることで、モデルによる検索ツールとJSONモードの同時利用の差異を避けます。モデルは `GEMINI_MODEL` で変更できます。
+[Structured OutputとGoogle検索の併用仕様](https://ai.google.dev/gemini-api/docs/generate-content/structured-output)はありますが、このコレクターで必要な引用情報が実API試行で返らなかったため、検索とJSON整理を分けています。検索クエリと引用元が返らない結果は未確定にします。モデルは `GEMINI_MODEL` と `OPENAI_TEXT_MODEL` で変更できます。
 
 ## 原曲ID
 
