@@ -24,6 +24,23 @@ test('favorites and watch later persist independently and notify subscribers', (
   restored.destroy();
 });
 
+test('separate tabs retain different favorites and observe the latest removal', () => {
+  const values = new Map();
+  const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
+  const first = new LibraryStore(storage);
+  const second = new LibraryStore(storage);
+  const a = { kind: 'video', id: 'aaaaaaaaaaa' };
+  const b = { kind: 'video', id: 'bbbbbbbbbbb' };
+  first.toggleFavorite(a);
+  second.toggleFavorite(b);
+  assert.deepEqual(first.read().favorites.map(item => item.ref.id), [a.id, b.id]);
+  first.toggleFavorite(a);
+  assert.deepEqual(second.read().favorites.map(item => item.ref.id), [b.id]);
+  second.toggleFavorite(b);
+  assert.deepEqual(first.read().favorites, []);
+  first.destroy(); second.destroy();
+});
+
 test('same-title originals keep separate stable favorite IDs across reloads', () => {
   const values = new Map();
   const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
