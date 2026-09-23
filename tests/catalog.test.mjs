@@ -10,6 +10,22 @@ const catalogUrl = moduleUrl(new URL('../src/domain/catalog.ts', import.meta.url
 const { createCatalog, parseSingerProfiles, SingerRegistry } = await import(catalogUrl);
 
 const profiles = parseSingerProfiles(JSON.parse(readFileSync(new URL('../public/singer-profiles.json', import.meta.url))));
+const originalContract = JSON.parse(readFileSync(new URL('./fixtures/original-song-contract.json', import.meta.url)));
+
+test('frontend groups the same published original IDs as the collector fixture', () => {
+  const videos = originalContract.videos.map(video => ({
+    video_id: video.videoId,
+    video_title: 'Cover',
+    song_title: video.title,
+    original_song_title: video.title,
+    original_artist_name: video.artists.join(' / '),
+    original_song_id: video.expectedId,
+    singers: ['Singer'],
+  }));
+  const catalog = createCatalog(videos, originalContract.originalSongs, new SingerRegistry([]), names => names);
+  assert.deepEqual(Object.fromEntries(catalog.originals), originalContract.expectedGroups);
+  assert.equal(catalog.videos.get('aaaaaaaaaaa').originalKey, 'id:song-star-a');
+});
 
 test('registered singer IDs survive legacy names and provisional references', () => {
   const registry = new SingerRegistry([{ id: 'singer-123456789abc', name: '新名', legacyRefs: ['旧名'], officialChannelIds: [] }]);

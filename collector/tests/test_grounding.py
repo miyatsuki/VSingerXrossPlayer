@@ -198,6 +198,23 @@ class GroundingTest(unittest.TestCase):
                                         'aliases': [{'title': 'Alias', 'artist': 'Artist'}]}]))
             self.assertEqual(OriginalSongs(path).resolve('Alias', ['Artist'])[0], 'curated')
 
+    def test_invalid_original_catalog_is_rejected_before_collection(self):
+        base = {'id': 'curated', 'title': 'Title', 'artist': 'Artist'}
+        invalid = [
+            {**base, 'aliases': 'Alias'},
+            {**base, 'aliases': [{'title': 'Alias'}]},
+            {**base, 'videoIds': 'abcdefghijk'},
+            {**base, 'videoIds': [' abcdefghijk']},
+            {**base, 'videoIds': ['abcdefghijk', 'abcdefghijk']},
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'catalog.json'
+            for entry in invalid:
+                with self.subTest(entry=entry):
+                    path.write_text(json.dumps([entry]), encoding='utf-8')
+                    with self.assertRaises(ValueError):
+                        OriginalSongs(path)
+
     def test_unresolved_does_not_replace_existing_index(self):
         repo, index, gemini = Mock(), Mock(), Mock()
         repo.get_video.return_value = SimpleNamespace(duration=200, video_title='Title', description='')

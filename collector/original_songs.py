@@ -26,15 +26,23 @@ class OriginalSongs:
             if entry['id'] in ids or entry['id'] != entry['id'].strip():
                 raise ValueError('Duplicate or invalid original song ID')
             ids.add(entry['id'])
-            for alias in [entry, *entry.get('aliases', [])]:
+            aliases = entry.get('aliases', [])
+            video_ids = entry.get('videoIds', [])
+            if not isinstance(aliases, list) or not isinstance(video_ids, list):
+                raise ValueError('Original song aliases and video IDs must be arrays')
+            for alias in [entry, *aliases]:
+                if not isinstance(alias, dict) or any(
+                    not isinstance(alias.get(key), str) or not alias[key].strip()
+                    for key in ('title', 'artist')
+                ):
+                    raise ValueError('Invalid original song alias')
                 key = (normalize(alias['title']), normalize(alias['artist']))
                 if not all(key) or (key in self.aliases and self.aliases[key]['id'] != entry['id']):
                     raise ValueError('Conflicting original song alias')
                 self.aliases[key] = entry
-            for video_id in entry.get('videoIds', []):
-                if not isinstance(video_id, str) or not video_id.strip() or (
-                    video_id in self.videos and self.videos[video_id]['id'] != entry['id']
-                ):
+            for video_id in video_ids:
+                if not isinstance(video_id, str) or not video_id.strip() \
+                        or video_id != video_id.strip() or video_id in self.videos:
                     raise ValueError('Conflicting original song video mapping')
                 self.videos[video_id] = entry
 

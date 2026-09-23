@@ -14,12 +14,42 @@ from collector.channel_registry import load_channel_registry, register_channel
 from collector.enrich_batch import enrich_channel
 from collector.enricher import VideoEnricher
 from collector.local_db import LocalJsonStore, LocalSingerVideoIndexRepository, LocalVideoRepository
+from collector.original_songs import OriginalSongs
 from collector.run_once import collect_channel, collect_videos, cli as collect_cli
 from collector.candidates import load_candidate_urls, plan_explicit_videos, video_id_from_url
 from collector.youtube_client import YouTubeClient
 
 
 class CollectionTest(unittest.TestCase):
+    def test_original_ids_survive_publication_for_frontend_grouping(self):
+        fixture = json.loads((Path(__file__).resolve().parents[2] / 'tests' / 'fixtures'
+                              / 'original-song-contract.json').read_text(encoding='utf-8'))
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            catalog_path = root / 'original-songs.json'
+            catalog_path.write_text(json.dumps(fixture['originalSongs']), encoding='utf-8')
+            resolver = OriginalSongs(catalog_path)
+            store = LocalJsonStore(root / 'private.json', root / 'public')
+            index = LocalSingerVideoIndexRepository(store)
+            for video in fixture['videos']:
+                original_id, title, artists, _ = resolver.resolve(
+                    video['title'], video['artists'], video['videoId'],
+                )
+                self.assertEqual(original_id, video['expectedId'])
+                index.upsert_singer_video_index(
+                    video_id=video['videoId'], video_title='Cover',
+                    song_title=video['title'], original_song_title=title,
+                    original_artist_name=' / '.join(artists),
+                    original_song_id=original_id, singers=['Singer'],
+                )
+            manifest = json.loads((root / 'public' / 'manifest.json').read_text())
+            snapshot = json.loads((root / 'public' / 'snapshots'
+                                   / f"{manifest['snapshotId']}.json").read_text())
+            groups = {}
+            for video in snapshot['videos']:
+                groups.setdefault(f"id:{video['original_song_id']}", []).append(video['video_id'])
+            self.assertEqual(groups, fixture['expectedGroups'])
+
     def test_youtube_request_budget_counts_retries_and_stops_before_next_call(self):
         client = YouTubeClient('key', max_requests=2, max_retries=2)
         response = Mock(status_code=200)

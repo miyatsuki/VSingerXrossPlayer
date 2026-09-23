@@ -1,0 +1,49 @@
+{
+  "originalSongs": [
+    {
+      "id": "song-star-a",
+      "title": "星",
+      "artist": "A",
+      "aliases": [{ "title": "Star", "artist": "A" }],
+      "videoIds": ["aaaaaaaaaaa"]
+    },
+    { "id": "song-star-b", "title": "星", "artist": "B" }
+  ],
+  "videos": [
+    {
+      "videoId": "aaaaaaaaaaa",
+      "title": "星",
+      "artists": ["B"],
+      "expectedId": "song-star-a"
+    },
+    {
+      "videoId": "bbbbbbbbbbb",
+      "title": " Ｓｔａｒ ",
+      "artists": ["a"],
+      "expectedId": "song-star-a"
+    },
+    {
+      "videoId": "ccccccccccc",
+      "title": "星",
+      "artists": ["B"],
+      "expectedId": "song-star-b"
+    },
+    {
+      "videoId": "ddddddddddd",
+      "title": "星",
+      "artists": ["C"],
+      "expectedId": "title-artist:v1:483055db67fad416f1aca5116838f6ab20f033ee49305420521e9ed397c8bea8"
+    },
+    {
+      "videoId": "eeeeeeeeeee",
+      "title": "星",
+      "artists": ["c"],
+      "expectedId": "title-artist:v1:483055db67fad416f1aca5116838f6ab20f033ee49305420521e9ed397c8bea8"
+    }
+  ],
+  "expectedGroups": {
+    "id:song-star-a": ["aaaaaaaaaaa", "bbbbbbbbbbb"],
+    "id:song-star-b": ["ccccccccccc"],
+    "id:title-artist:v1:483055db67fad416f1aca5116838f6ab20f033ee49305420521e9ed397c8bea8": ["ddddddddddd", "eeeeeeeeeee"]
+  }
+}
