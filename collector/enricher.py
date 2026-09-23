@@ -177,18 +177,17 @@ class VideoEnricher:
                 comments = self.youtube.fetch_video_comments(video_id, max_results=100)
                 print(f"  → Found {len(comments)} comments")
 
-                if comments:
-                    # Analyze video characteristics (5-axis)
-                    print(f"  → Analyzing AI characteristics...")
-                    ai_stats = self.gemini.analyze_video_characteristics(
-                        video_id, comments
-                    )
+                # The video/audio is the input for these impressions. Comments are
+                # optional context, not a prerequisite for listening analysis.
+                print(f"  → Analyzing AI characteristics...")
+                ai_stats = self.gemini.analyze_video_characteristics(video_id, comments)
+                if ai_stats is not None:
                     print(
                         f"  → AI Stats: Cool={ai_stats['cool']}, Cute={ai_stats['cute']}, "
                         f"Energetic={ai_stats['energetic']}, Surprising={ai_stats['surprising']}, "
                         f"Emotional={ai_stats['emotional']}"
                     )
-
+                if comments:
                     # Extract comment keywords
                     print(f"  → Extracting comment keywords...")
                     keywords = self.text.extract_comment_keywords(comments)
@@ -205,7 +204,13 @@ class VideoEnricher:
                 print(f"  → Extracting chorus timestamps...")
                 chorus_result = self.gemini.extract_chorus_time(video_id)
 
-                if chorus_result["confidence"] > 0.5:  # Only use if confidence > 50%
+                if (chorus_result.get("confidence", 0) > 0.5
+                        and isinstance(chorus_result.get("chorus_start_time"), int)
+                        and not isinstance(chorus_result["chorus_start_time"], bool)
+                        and isinstance(chorus_result.get("chorus_end_time"), int)
+                        and not isinstance(chorus_result["chorus_end_time"], bool)
+                        and 0 <= chorus_result["chorus_start_time"]
+                        < chorus_result["chorus_end_time"] <= video.duration):
                     chorus_info = {
                         "start": chorus_result["chorus_start_time"],
                         "end": chorus_result["chorus_end_time"],
@@ -216,7 +221,7 @@ class VideoEnricher:
                     )
                 else:
                     print(
-                        f"  → Chorus detection failed (low confidence: {chorus_result['confidence']:.2f})"
+                        f"  → Chorus unavailable (confidence or time range invalid)"
                     )
 
             except Exception as e:

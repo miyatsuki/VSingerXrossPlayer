@@ -319,6 +319,13 @@ class LocalSingerVideoIndexRepository:
         pass
 
     def upsert_singer_video_index(self, **values):
+        previous = self.store.data["index"].get(values["video_id"], [])
+        # Optional analysis can fail independently of grounded song identity.
+        # Keep the last successful result until a new valid one replaces it.
+        if previous:
+            for key in ("ai_stats", "comment_cloud", "chorus_start_time", "chorus_end_time"):
+                if values.get(key) is None and previous[0].get(key) is not None:
+                    values[key] = previous[0][key]
         records = []
         for singer in values["singers"]:
             record = {key: value for key, value in values.items() if key != "singers"}

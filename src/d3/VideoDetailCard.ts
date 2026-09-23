@@ -221,6 +221,12 @@ export class VideoDetailCard {
       addMetadataLine('動画情報の取得', new Date(song.metadata_updated_at)
         .toLocaleString('ja-JP', { dateStyle: 'short', timeStyle: 'short' }));
     }
+    if (song.ai_stats) {
+      addMetadataLine('5軸グラフ', '動画の音声・映像をAIが評価した印象（0〜100）。歌唱能力の評価ではありません');
+    }
+    if (song.comment_cloud?.length) {
+      addMetadataLine('コメントの特徴語', '視聴者コメントから抽出した言葉。歌唱能力の評価ではありません');
+    }
 
     this.container.appendChild(metadataBox);
 

@@ -221,7 +221,7 @@ https://www.youtube.com/channel/UC... のURLを本文へそのまま記載して
 
     def analyze_video_characteristics(
         self, video_id: str, comments: List[Dict[str, Any]]
-    ) -> Dict[str, int]:
+    ) -> Optional[Dict[str, int]]:
         """
         Analyze video characteristics using Gemini Video Understanding API.
 
@@ -303,23 +303,18 @@ https://www.youtube.com/channel/UC... のURLを本文へそのまま記載して
             )
 
             result = json.loads(response.text)
-            return {
-                "cool": result.get("cool", 50),
-                "cute": result.get("cute", 50),
-                "energetic": result.get("energetic", 50),
-                "surprising": result.get("surprising", 50),
-                "emotional": result.get("emotional", 50),
-            }
+            axes = ("cool", "cute", "energetic", "surprising", "emotional")
+            if not isinstance(result, dict) or any(
+                isinstance(result.get(axis), bool)
+                or not isinstance(result.get(axis), int)
+                or not 0 <= result[axis] <= 100
+                for axis in axes
+            ):
+                raise ValueError("Invalid video characteristic scores")
+            return {axis: result[axis] for axis in axes}
         except Exception as e:
             print(f"Error analyzing video characteristics: {e}")
-            # Return neutral defaults on error
-            return {
-                "cool": 50,
-                "cute": 50,
-                "energetic": 50,
-                "surprising": 50,
-                "emotional": 50,
-            }
+            return None
 
     def extract_chorus_time(self, video_id: str) -> Dict[str, Any]:
         """
@@ -381,10 +376,20 @@ https://www.youtube.com/channel/UC... のURLを本文へそのまま記載して
             )
 
             result = json.loads(response.text)
+            if not isinstance(result, dict):
+                raise ValueError("Invalid chorus analysis")
+            start = result.get("chorus_start_time")
+            end = result.get("chorus_end_time")
+            confidence = result.get("confidence")
+            if (isinstance(start, bool) or not isinstance(start, int) or start < 0
+                    or isinstance(end, bool) or not isinstance(end, int) or end <= start
+                    or isinstance(confidence, bool) or not isinstance(confidence, (int, float))
+                    or not 0 <= confidence <= 1):
+                raise ValueError("Invalid chorus analysis")
             return {
-                "chorus_start_time": result.get("chorus_start_time"),
-                "chorus_end_time": result.get("chorus_end_time"),
-                "confidence": result.get("confidence", 0.0),
+                "chorus_start_time": start,
+                "chorus_end_time": end,
+                "confidence": confidence,
                 "description": result.get("description", ""),
             }
         except Exception as e:
