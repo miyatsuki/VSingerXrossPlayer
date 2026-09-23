@@ -38,10 +38,19 @@ export function parseBrowseRoute(hash: string): BrowseRoute | null {
   if (listeningTags.length) route.listeningTags = Array.from(new Set(listeningTags));
   if (parts[0] === 'browse' && parts.length === 1) {
     const categoryId = url.searchParams.get('category');
-    if (categoryId && categoryId.length <= 256) route.categoryId = categoryId;
+    if (categoryId && categoryId.length > 256) return null;
+    if (categoryId) route.categoryId = categoryId;
     const video = url.searchParams.get('video');
-    if (video && videoIdPattern.test(video)) route.videoId = video;
+    if (video && !videoIdPattern.test(video)) return null;
+    if (video) route.videoId = video;
     return route;
+  }
+  // Early shared song links used a query key before the path form existed.
+  if (parts[0] === 'song' && parts.length === 1) {
+    const originalKey = url.searchParams.get('key');
+    const videoId = url.searchParams.get('video');
+    if (!originalKey || originalKey.length > 256 || (videoId && !videoIdPattern.test(videoId))) return null;
+    return { ...route, kind: 'song', originalKey, ...(videoId ? { videoId } : {}) };
   }
   if (parts.length !== 2) return null;
   let id: string;
@@ -53,7 +62,9 @@ export function parseBrowseRoute(hash: string): BrowseRoute | null {
       ...(time !== null ? { startSeconds: Number(time) } : {}) };
   }
   if (parts[0] === 'song' && id && id.length <= 256) {
-    return { ...route, kind: 'song', originalKey: id, videoId: url.searchParams.get('video') || undefined };
+    const videoId = url.searchParams.get('video');
+    if (videoId && !videoIdPattern.test(videoId)) return null;
+    return { ...route, kind: 'song', originalKey: id, ...(videoId ? { videoId } : {}) };
   }
   if (parts[0] === 'singer' && id && id.length <= 256) {
     return { ...route, kind: 'singer', singerId: id };

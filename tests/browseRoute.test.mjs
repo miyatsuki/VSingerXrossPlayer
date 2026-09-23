@@ -19,11 +19,15 @@ test('direct links parse without executing unknown or malformed routes', () => {
   }))?.unseen, true);
   assert.deepEqual(parseBrowseRoute('#/video/abcdefghijk')?.videoId, 'abcdefghijk');
   assert.deepEqual(parseBrowseRoute('#/song/id%3Aoriginal-a')?.originalKey, 'id:original-a');
+  assert.deepEqual(parseBrowseRoute('#/song?key=id%3Aoriginal-a&video=abcdefghijk')?.originalKey, 'id:original-a');
   assert.deepEqual(parseBrowseRoute('#/singer/singer-123456789abc')?.singerId, 'singer-123456789abc');
   assert.equal(parseBrowseRoute('#/video/not-an-id'), null);
   assert.equal(parseBrowseRoute('#/missing/anything'), null);
   assert.equal(parseBrowseRoute('#/video/abcdefghijk?t=83')?.startSeconds, 83);
   assert.equal(parseBrowseRoute('#/video/abcdefghijk?t=NaN'), null);
+  assert.equal(parseBrowseRoute('#/browse?video=missing'), null);
+  assert.equal(parseBrowseRoute('#/song/id%3Aoriginal-a?video=missing'), null);
+  assert.equal(parseBrowseRoute('#/song?key=id%3Aoriginal-a&video=missing'), null);
   assert.equal(formatVideoMomentHash('abcdefghijk', 83), '#/video/abcdefghijk?t=83');
   assert.equal(formatVideoMomentHash('abcdefghijk', -1), null);
 });
