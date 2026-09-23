@@ -2,18 +2,23 @@ import type { Category, Song } from '../types';
 import { LibraryStore } from '../storage/libraryStore';
 import { recentCovers } from '../utils/editorial';
 import { formatPublishedDate } from '../utils/format';
+import { formatSharedCollectionHash } from '../state/sharedCollection';
+import { shareWithCopy } from '../utils/shareLink';
 import './editorialPanel.css';
 
 export class EditorialPanel {
   private panel: HTMLDivElement;
   private content: HTMLDivElement;
   private mode: HTMLSelectElement;
+  private status = document.createElement('p');
+  private manualLink = document.createElement('input');
   private returnFocus: HTMLElement | null = null;
   private unsubscribe: () => void;
 
   constructor(parent: HTMLElement, private songs: Song[], private library: LibraryStore,
     private singerNamesById: Map<string, string>, private onPlay: (song: Song) => void,
-    private onPlayAll: (category: Category, videoIds: string[]) => void) {
+    private onPlayAll: (category: Category, videoIds: string[]) => void,
+    private onQueueAll: (songs: Song[]) => void) {
     this.panel = document.createElement('div');
     this.panel.className = 'editorial-panel';
     this.panel.hidden = true;
@@ -28,9 +33,14 @@ export class EditorialPanel {
     this.mode.setAttribute('aria-label', '新着の対象');
     this.mode.add(new Option('全体から', 'all'));
     this.mode.add(new Option('お気に入り歌い手から', 'favorites'));
-    this.mode.onchange = () => this.render();
+    this.mode.onchange = () => { this.status.textContent = ''; this.manualLink.hidden = true; this.render(); };
     this.content = document.createElement('div');
-    this.panel.append(header, this.mode, this.content);
+    this.status.setAttribute('role', 'status');
+    this.manualLink.type = 'text';
+    this.manualLink.readOnly = true;
+    this.manualLink.hidden = true;
+    this.manualLink.setAttribute('aria-label', 'コピー用の特集リンク');
+    this.panel.append(header, this.mode, this.content, this.status, this.manualLink);
     parent.appendChild(this.panel);
     this.unsubscribe = library.subscribe(() => { if (!this.panel.hidden) this.render(); });
     document.addEventListener('keydown', this.handleKeyDown);
@@ -69,11 +79,34 @@ export class EditorialPanel {
       this.content.appendChild(empty);
       return;
     }
-    this.content.appendChild(this.button(`${songs.length}本を表示順で再生`, () => {
+    const title = this.mode.value === 'favorites' ? 'お気に入り歌い手の最近の歌唱' : '最近投稿された歌唱';
+    const entries = songs.map(song => ({ entryId: crypto.randomUUID(), videoId: song.video_url }));
+    const actions = document.createElement('div');
+    actions.className = 'editorial-panel-actions';
+    actions.appendChild(this.button(`${songs.length}本を表示順で再生`, () => {
       this.hide();
-      this.onPlayAll({ id: 'recent', title: '最近投稿された歌唱', items: songs, type: 'songs' },
+      this.onPlayAll({ id: 'recent', title, items: songs, type: 'songs' },
         songs.map(song => song.video_url));
     }));
+    actions.appendChild(this.button('この曲順を選曲集に保存', () => {
+      try {
+        this.library.saveCollection(title, entries, '投稿日順で選んだ歌唱。保存時点の曲順です。');
+        this.status.textContent = `${songs.length}本をマイライブラリに保存しました`;
+      } catch (error) {
+        this.status.textContent = error instanceof Error ? error.message : '選曲集を保存できませんでした';
+      }
+    }));
+    actions.appendChild(this.button(`${songs.length}本を再生キューに追加`, () => {
+      this.hide();
+      this.onQueueAll(songs);
+    }));
+    actions.appendChild(this.button('この曲順のリンクをコピー', () => {
+      void this.shareSongs(title, entries, false);
+    }));
+    if (typeof navigator.share === 'function') actions.appendChild(this.button('共有メニューを開く', () => {
+      void this.shareSongs(title, entries, true);
+    }));
+    this.content.appendChild(actions);
     const list = document.createElement('ol');
     for (const song of songs) {
       const item = document.createElement('li');
@@ -85,6 +118,28 @@ export class EditorialPanel {
       list.appendChild(item);
     }
     this.content.appendChild(list);
+  }
+
+  private async shareSongs(name: string, entries: { entryId: string; videoId: string }[], useNative: boolean) {
+    try {
+      const hash = formatSharedCollectionHash({ name, entries });
+      const url = `${window.location.origin}${window.location.pathname}${hash}`;
+      const share = useNative && typeof navigator.share === 'function' ? navigator.share.bind(navigator) : undefined;
+      const copy = navigator.clipboard?.writeText
+        ? (value: string) => navigator.clipboard.writeText(value) : () => Promise.reject(new Error('コピーを利用できません'));
+      const result = await shareWithCopy(url, name, share, copy);
+      this.manualLink.hidden = result !== 'manual';
+      if (result === 'manual') {
+        this.manualLink.value = url;
+        this.manualLink.select();
+      }
+      this.status.textContent = result === 'shared' ? '共有メニューにリンクを渡しました'
+        : result === 'copied' ? 'リンクをコピーしました'
+          : result === 'cancelled' ? '共有をキャンセルしました'
+            : '自動コピーできませんでした。選択されたリンクをコピーしてください';
+    } catch (error) {
+      this.status.textContent = error instanceof Error ? error.message : '共有リンクを作れませんでした';
+    }
   }
 
   private button(label: string, action: () => void): HTMLButtonElement {

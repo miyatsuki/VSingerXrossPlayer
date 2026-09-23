@@ -128,7 +128,8 @@ export class App {
           (song, moment) => this.playMoment({ videoId: song.video_url, ...moment }));
         this.editorialPanel = new EditorialPanel(appContainer, Array.from(this.songsByVideo.values()),
           this.libraryStore, new Map(Array.from(this.singerMap, ([id, singer]) => [id, singer.name])),
-          song => this.playSong(song), (category, videoIds) => this.columnPlaylist?.show(category, videoIds));
+          song => this.playSong(song), (category, videoIds) => this.columnPlaylist?.show(category, videoIds),
+          songs => { for (const song of songs) this.columnPlaylist?.enqueue(song); });
         this.singerDiscovery = new SingerDiscovery(appContainer, this.similarity,
           () => this.navigation?.disable(), () => this.navigation?.enable(),
           videoId => {
