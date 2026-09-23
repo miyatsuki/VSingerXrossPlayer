@@ -35,7 +35,7 @@ export class SongComparison {
     private library: LibraryStore,
     private onPlayMoment: (song: Song, moment: NonNullable<VideoAnnotation['moments']>[number]) => void,
     private originalDetails: ReadonlyMap<string, OriginalSongDetail>,
-    private originalDetailsError = false) {
+    private originalDetailsError = false, private onOpen?: (originalKey: string) => void) {
     this.panel = document.createElement('div');
     this.panel.className = 'song-comparison';
     this.panel.hidden = true;
@@ -105,6 +105,8 @@ export class SongComparison {
     this.sort.value = 'newest';
     this.render();
     this.modal.open();
+    const originalKey = full.id.startsWith('cat_song_') ? full.id.slice('cat_song_'.length) : '';
+    if (originalKey) this.onOpen?.(originalKey);
   }
 
   hide() { this.modal.close(); }

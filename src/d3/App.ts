@@ -18,6 +18,7 @@ import { WordCloud } from './WordCloud';
 import { SingerSimilarity, groupOriginalArtist } from '../utils/singerSimilarity';
 import { SingerDiscovery } from './SingerDiscovery';
 import { ColumnPlaylist, columnVideoIds } from './ColumnPlaylist';
+import type { PlaybackSource } from './ColumnPlaylist';
 import { SongComparison } from './SongComparison';
 import type { ComparisonEntry } from '../utils/coverComparison';
 import { LibraryPanel } from './LibraryPanel';
@@ -25,6 +26,7 @@ import { SharedCollectionPanel } from './SharedCollectionPanel';
 import { parseSharedCollectionHash } from '../state/sharedCollection';
 import type { SharedCollection } from '../state/sharedCollection';
 import { LibraryStore } from '../storage/libraryStore';
+import { LocalMetrics } from '../metrics/localMetrics';
 import { SingerPage } from './SingerPage';
 import { EditorialPanel } from './EditorialPanel';
 import { WelcomePanel } from './WelcomePanel';
@@ -61,11 +63,14 @@ export class App {
   private libraryPanel: LibraryPanel | null = null;
   private sharedCollectionPanel: SharedCollectionPanel | null = null;
   private singerPage: SingerPage | null = null;
+  private singerPagePlaybackSource: PlaybackSource = 'browse';
   private singerPageButton: HTMLButtonElement | null = null;
   private editorialButton: HTMLButtonElement | null = null;
   private omakaseButton: HTMLButtonElement | null = null;
   private editorialPanel: EditorialPanel | null = null;
   private libraryStore = new LibraryStore();
+  private metrics = new LocalMetrics();
+  private handleMetricsActivity = () => this.metrics.recordActivity();
   private songsByVideo = new Map<string, Song>();
   private searchText = '';
   private handleSearchShortcut = (event: KeyboardEvent) => {
@@ -119,7 +124,7 @@ export class App {
         this.columnPlaylist = new ColumnPlaylist(appContainer, () => {
           this.navigation?.enable();
           this.playlistButton?.focus();
-        }, clientId, this.libraryStore);
+        }, clientId, this.libraryStore, (videoId, source) => this.recordActualPlay(videoId, source));
         if (clientId) void loadGoogleIdentity().catch(() => undefined);
         this.videoDetailCard = new VideoDetailCard(appContainer, song => this.playSong(song),
           song => this.columnPlaylist?.enqueue(song, 'play-next'), this.libraryStore,
@@ -127,19 +132,21 @@ export class App {
         this.libraryPanel = new LibraryPanel(appContainer, this.libraryStore, this.songsByVideo,
           this.singerMap, new Map(this.categorySets.songs.map(category =>
             [category.id.slice('cat_song_'.length), category])),
-          song => this.playSong(song), category => this.songComparison?.show(category, category),
-          singer => this.openSinger(singer),
-          moment => this.playMoment(moment), collection => this.playCollection(collection));
+          (song, source) => this.playSong(song, source), category => this.songComparison?.show(category, category),
+          singer => this.openSinger(singer, 'saved'),
+          moment => this.playMoment(moment, 'saved'), collection => this.playCollection(collection), this.metrics);
         this.sharedCollectionPanel = new SharedCollectionPanel(appContainer, this.songsByVideo,
           this.libraryStore, shared => this.playSharedCollection(shared));
         this.songComparison = new SongComparison(appContainer,
-          (category, videoIds) => this.columnPlaylist?.show(category, videoIds),
-          song => this.playSong(song), song => this.columnPlaylist?.enqueue(song, 'play-next'),
+          (category, videoIds) => this.columnPlaylist?.show(category, videoIds, undefined, undefined, 'comparison'),
+          song => this.playSong(song, 'comparison'), song => this.columnPlaylist?.enqueue(song, 'play-next', 'comparison'),
           singer => this.openSinger(singer), (entries, title) => this.playComparison(entries, title),
-          this.libraryStore, (song, moment) => this.playMoment({ videoId: song.video_url, ...moment }),
-          this.originalSongDetails, this.originalSongDetailsError);
+          this.libraryStore, (song, moment) => this.playMoment({ videoId: song.video_url, ...moment }, 'comparison'),
+          this.originalSongDetails, this.originalSongDetailsError,
+          originalKey => this.metrics.record({ type: 'comparison_open', originalKey }));
         this.singerPage = new SingerPage(appContainer, this.libraryStore,
-          song => this.playSong(song), song => this.columnPlaylist?.enqueue(song, 'play-next'),
+          song => this.playSong(song, this.singerPagePlaybackSource),
+          song => this.columnPlaylist?.enqueue(song, 'play-next', this.singerPagePlaybackSource),
           singer => this.openSinger(singer),
           (song, moment) => this.playMoment({ videoId: song.video_url, ...moment }));
         this.editorialPanel = new EditorialPanel(appContainer, Array.from(this.songsByVideo.values()),
@@ -147,15 +154,16 @@ export class App {
           song => this.playSong(song), (category, videoIds) => this.columnPlaylist?.show(category, videoIds),
           songs => { for (const song of songs) this.columnPlaylist?.enqueue(song); },
           this.editorialCollections, (song, startSeconds, endSeconds) =>
-            this.playMoment({ videoId: song.video_url, startSeconds, endSeconds }));
+            this.playMoment({ videoId: song.video_url, startSeconds, endSeconds }),
+          method => this.metrics.record({ type: 'share_success', method }));
         this.singerDiscovery = new SingerDiscovery(appContainer, this.similarity,
           () => this.navigation?.disable(), () => this.navigation?.enable(),
           videoId => {
             const song = this.songsByVideo.get(videoId);
-            if (song) this.playSong(song);
+            if (song) this.playSong(song, 'recommendation');
           }, singer => this.openSinger(singer), videoId => {
             const song = this.songsByVideo.get(videoId);
-            if (song) this.columnPlaylist?.enqueue(song, 'play-next');
+            if (song) this.columnPlaylist?.enqueue(song, 'play-next', 'recommendation');
           }, () => {
             try {
               const data = this.libraryStore.read();
@@ -185,11 +193,21 @@ export class App {
         if (this.unseenOnly) this.applyFilters();
         this.singerDiscovery?.refreshForLibraryChange();
       });
+      this.libraryStore.subscribeAction(action => {
+        if (!action.saved || action.ref.kind === 'song') return;
+        const singerIds = action.ref.kind === 'singer' ? [action.ref.id]
+          : this.singerIdsForVideo(action.ref.id);
+        this.metrics.record({ type: 'save', target: action.ref.kind, id: action.ref.id, singerIds });
+      });
       window.addEventListener('popstate', this.restoreFromUrl);
       window.addEventListener('hashchange', this.restoreFromUrl);
       window.addEventListener('keydown', this.handleSearchShortcut);
+      window.addEventListener('pointerdown', this.handleMetricsActivity, { passive: true });
+      window.addEventListener('keydown', this.handleMetricsActivity);
+      window.addEventListener('wheel', this.handleMetricsActivity, { passive: true });
       this.restoreFromUrl();
       if (showWelcome) this.welcomePanel?.showOnFirstVisit();
+      this.metrics.record({ type: 'ready' });
 
       console.log('[App] Initialization complete');
     } catch (error) {
@@ -764,16 +782,19 @@ export class App {
     }
   }
 
-  private openCurrentSingerPage() {
+  private openCurrentSingerPage(source: PlaybackSource = 'browse') {
     const selected = this.navigation?.getCurrentCategory();
     const full = this.categorySets.singers.find(category => category.id === selected?.id);
     if (!full) return;
     const singerId = full.id.slice('cat_singer_'.length);
     const singer = this.singerMap.get(singerId);
-    if (singer) this.singerPage?.show(singer, full, this.catalog?.singers.profile(singerId));
+    if (singer) {
+      this.singerPagePlaybackSource = source;
+      this.singerPage?.show(singer, full, this.catalog?.singers.profile(singerId));
+    }
   }
 
-  private openSinger(name: string) {
+  private openSinger(name: string, source: PlaybackSource = 'browse') {
     const singer = this.singerByName.get(name);
     if (!singer) return;
     this.songComparison?.hide();
@@ -787,36 +808,37 @@ export class App {
     this.updateBrowseControls();
     this.applyUserFilters(true);
     this.navigation?.select(`cat_singer_${singer.id}`);
-    this.openCurrentSingerPage();
+    this.openCurrentSingerPage(source);
   }
 
-  private playSong(song: Song) {
+  private playSong(song: Song, source: PlaybackSource = 'browse') {
     this.columnPlaylist?.show({
       id: `single_${song.id}`, title: song.title, items: [song], type: 'songs',
-    }, [song.video_url]);
+    }, [song.video_url], undefined, undefined, source);
   }
 
-  private playMoment(moment: Pick<Moment, 'videoId' | 'startSeconds' | 'endSeconds'>) {
+  private playMoment(moment: Pick<Moment, 'videoId' | 'startSeconds' | 'endSeconds'>,
+    source: PlaybackSource = 'browse') {
     const song = this.songsByVideo.get(moment.videoId);
     if (!song) return;
     this.columnPlaylist?.show({
       id: `single_${song.id}`, title: song.title, items: [song], type: 'songs',
-    }, [song.video_url], moment.startSeconds, moment.endSeconds);
+    }, [song.video_url], moment.startSeconds, moment.endSeconds, source);
   }
 
-  private playCollection(collection: SavedCollection) {
+  private playCollection(collection: SavedCollection, source: PlaybackSource = 'collection') {
     const songs = collection.entries.flatMap(entry => {
       const song = this.songsByVideo.get(entry.videoId);
       return song ? [song] : [];
     });
-    this.columnPlaylist?.showCollection(collection, songs);
+    this.columnPlaylist?.showCollection(collection, songs, source);
   }
 
   private playSharedCollection(shared: SharedCollection) {
     const now = new Date().toISOString();
     this.playCollection({ id: crypto.randomUUID(), name: shared.name, description: '',
       entries: shared.entries.map(entry => ({ ...entry, entryId: crypto.randomUUID() })),
-      createdAt: now, updatedAt: now });
+      createdAt: now, updatedAt: now }, 'browse');
   }
 
   private playComparison(entries: ComparisonEntry[], title: string) {
@@ -825,7 +847,26 @@ export class App {
       entries: entries.map(({ song, moment }) => ({
         entryId: crypto.randomUUID(), videoId: song.video_url,
         ...(moment ? { startSeconds: moment.startSeconds, endSeconds: moment.endSeconds } : {}),
-      })), createdAt: now, updatedAt: now });
+      })), createdAt: now, updatedAt: now }, 'comparison');
+  }
+
+  private singerIdsForVideo(videoId: string): string[] {
+    return this.catalog?.videos.get(videoId)?.singerIds || [];
+  }
+
+  private recordActualPlay(videoId: string, source: PlaybackSource) {
+    const video = this.catalog?.videos.get(videoId);
+    if (!video) return;
+    const heardSingers = new Set<string>();
+    let historyAvailable = true;
+    try {
+      for (const item of this.libraryStore.read().history) {
+        if (item.viewed) for (const id of this.singerIdsForVideo(item.videoId)) heardSingers.add(id);
+      }
+    } catch { historyAvailable = false; }
+    this.metrics.record({ type: 'play', videoId, originalKey: video.originalKey,
+      singerIds: video.singerIds,
+      unheardSingerIds: historyAvailable ? video.singerIds.filter(id => !heardSingers.has(id)) : null, source });
   }
 
   private handleItemSelection = (_state: NavigationState, currentItem: Song | null) => {
@@ -907,6 +948,9 @@ export class App {
     window.removeEventListener('popstate', this.restoreFromUrl);
     window.removeEventListener('hashchange', this.restoreFromUrl);
     window.removeEventListener('keydown', this.handleSearchShortcut);
+    window.removeEventListener('pointerdown', this.handleMetricsActivity);
+    window.removeEventListener('keydown', this.handleMetricsActivity);
+    window.removeEventListener('wheel', this.handleMetricsActivity);
     this.navigation?.destroy();
     this.xmbInterface?.destroy();
     this.videoDetailCard?.destroy();

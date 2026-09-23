@@ -4,6 +4,7 @@ import type { LibraryData, Moment, SavedCollection } from '../storage/librarySto
 import { formatVideoMomentHash } from '../state/browseRoute';
 import { formatSharedCollectionHash } from '../state/sharedCollection';
 import { shareWithCopy } from '../utils/shareLink';
+import { LocalMetrics, summarizeMetrics } from '../metrics/localMetrics';
 import { ModalPanel } from './ModalPanel';
 import './libraryPanel.css';
 
@@ -16,9 +17,9 @@ export class LibraryPanel {
 
   constructor(parent: HTMLElement, private store: LibraryStore, private songs: Map<string, Song>,
     private singers: Map<string, Singer>, private originals: Map<string, Category>,
-    private onPlay: (song: Song) => void, private onOriginal: (category: Category) => void,
+    private onPlay: (song: Song, source: 'saved' | 'history') => void, private onOriginal: (category: Category) => void,
     private onSinger: (name: string) => void, private onMoment: (moment: Moment) => void,
-    private onCollection: (collection: SavedCollection) => void) {
+    private onCollection: (collection: SavedCollection) => void, private metrics: LocalMetrics) {
     this.panel = document.createElement('div');
     this.panel.className = 'library-panel';
     this.panel.hidden = true;
@@ -100,7 +101,7 @@ export class LibraryPanel {
         const label = document.createElement('span');
         label.textContent = `${song?.title || item.videoId} · ${item.viewed ? '視聴済み' : '未聴'} · ${Math.floor(item.playedSeconds)}秒`;
         row.appendChild(label);
-        if (song) row.appendChild(this.button('再生', () => { this.hide(); this.onPlay(song); }));
+        if (song) row.appendChild(this.button('再生', () => { this.hide(); this.onPlay(song, 'history'); }));
         row.appendChild(this.button(item.viewed ? '未聴に戻す' : '視聴済みにする',
           () => this.store.setViewed(item.videoId, !item.viewed)));
         row.appendChild(this.button('履歴から削除', () => this.store.removeHistory(item.videoId)));
@@ -180,10 +181,12 @@ export class LibraryPanel {
         this.content.appendChild(row);
       }
       this.renderDataTransfer(data);
+      this.renderMetrics();
     } catch (error) {
       this.status.textContent = error instanceof Error ? error.message : 'ライブラリを読み込めませんでした';
       this.content.replaceChildren();
       this.renderDataTransfer(null);
+      this.renderMetrics();
     }
   }
 
@@ -261,7 +264,8 @@ export class LibraryPanel {
 
   private async copyAppLink(row: HTMLDivElement, hash: string, successText: string) {
     const url = `${window.location.origin}${window.location.pathname}${hash}`;
-    const result = await shareWithCopy(url, '', undefined, text => this.copyText(text));
+    const result = await shareWithCopy(url, '', undefined, text => this.copyText(text),
+      method => this.metrics.record({ type: 'share_success', method }));
     if (result === 'copied') {
       this.status.textContent = successText;
     } else {
@@ -272,7 +276,8 @@ export class LibraryPanel {
   private async shareAppLink(row: HTMLDivElement, hash: string, title: string) {
     const url = `${window.location.origin}${window.location.pathname}${hash}`;
     const share = typeof navigator.share === 'function' ? navigator.share.bind(navigator) : undefined;
-    const result = await shareWithCopy(url, title, share, text => this.copyText(text));
+    const result = await shareWithCopy(url, title, share, text => this.copyText(text),
+      method => this.metrics.record({ type: 'share_success', method }));
     if (result === 'shared') this.status.textContent = '共有メニューにリンクを渡しました';
     else if (result === 'cancelled') this.status.textContent = '共有をキャンセルしました';
     else if (result === 'copied') this.status.textContent = '共有リンクをコピーしました';
@@ -358,6 +363,57 @@ export class LibraryPanel {
     this.content.appendChild(section);
   }
 
+  private renderMetrics() {
+    const section = document.createElement('section');
+    section.className = 'library-transfer';
+    const heading = document.createElement('h3');
+    heading.textContent = '利用状況の記録（任意）';
+    const note = document.createElement('p');
+    note.textContent = '評価用にこの端末だけへ記録します。初期設定はオフです。検索語と個人メモは記録しません。書き出すJSONには動画・歌い手のIDと操作時刻が含まれます。';
+    section.append(heading, note);
+    try {
+      const data = this.metrics.read();
+      const summary = summarizeMetrics(data);
+      section.appendChild(this.button(data.enabled ? '利用状況の記録を停止' : '利用状況の記録を開始', () => {
+        try {
+          this.metrics.setEnabled(!data.enabled);
+          this.render();
+          this.status.textContent = data.enabled ? '利用状況の記録を停止しました' : 'この端末で利用状況の記録を開始しました';
+        } catch (error) {
+          this.status.textContent = error instanceof Error ? error.message : '利用状況の設定を変更できませんでした';
+        }
+      }));
+      const detail = document.createElement('p');
+      const firstPlay = summary.firstPlayback.averageSeconds === null ? '初回再生は未計測'
+        : `初回再生 ${summary.firstPlayback.observedSessions}セッション・平均${summary.firstPlayback.averageSeconds}秒`;
+      detail.textContent = `記録済み ${summary.sessions}セッション（未再生 ${summary.sessionsWithoutPlayback}）。${firstPlay}。聴き比べ ${summary.comparisons.listenedToTwoCovers}/${summary.comparisons.eligibleSessions}、未聴歌い手を再生後に保存 ${summary.discoverySaves.savedAfterPlay}/${summary.discoverySaves.unheardSingerPlays}（履歴不明 ${summary.discoverySaves.missingHistoryPlays}再生）、別セッションの保存から再生 ${summary.savedRevisits.confirmedDifferentSession}件（以前の保存記録なし ${summary.savedRevisits.priorSaveUnknown}件）、共有成功 ${summary.successfulShares.shared + summary.successfulShares.copied}件。古い記録の削除 ${summary.droppedSessions}セッション。`;
+      section.appendChild(detail);
+      section.appendChild(this.button('利用状況JSONを書き出す', () => {
+        try {
+          const url = URL.createObjectURL(new Blob([this.metrics.exportJson()], { type: 'application/json' }));
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `vsinger-xross-usage-${new Date().toISOString().slice(0, 10)}.json`;
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          this.status.textContent = '利用状況をこの端末へ書き出しました';
+        } catch (error) {
+          this.status.textContent = error instanceof Error ? error.message : '書き出せませんでした';
+        }
+      }));
+      if (data.events.length) section.appendChild(this.button('利用状況の記録を削除', () => {
+        if (!window.confirm('利用状況の記録だけをこの端末から削除しますか？ お気に入りや履歴は残ります。')) return;
+        try { this.metrics.clear(); this.render(); this.status.textContent = '利用状況の記録を削除しました'; }
+        catch (error) { this.status.textContent = error instanceof Error ? error.message : '削除できませんでした'; }
+      }));
+    } catch {
+      const error = document.createElement('p');
+      error.textContent = '利用状況のデータを読み取れません。お気に入りや再生には影響しません。';
+      section.appendChild(error);
+    }
+    this.content.appendChild(section);
+  }
+
   private section(title: string, videoIds: string[], remove: (videoId: string) => void) {
     const section = document.createElement('section');
     const heading = document.createElement('h3');
@@ -376,7 +432,7 @@ export class LibraryPanel {
       label.textContent = song ? `${song.title} · ${song.singers?.join(' / ') || song.singer_name || ''}`
         : `${videoId}（現在のカタログにない動画）`;
       row.appendChild(label);
-      if (song) row.appendChild(this.button('再生', () => { this.hide(); this.onPlay(song); }));
+      if (song) row.appendChild(this.button('再生', () => { this.hide(); this.onPlay(song, 'saved'); }));
       const link = document.createElement('a');
       link.href = `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`;
       link.target = '_blank';

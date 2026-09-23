@@ -24,3 +24,12 @@ test('share cancellation does not copy, while unsupported and failed sharing fal
   assert.equal(copied, 2);
   assert.equal(await shareWithCopy(url, 'song', undefined, () => Promise.reject(new Error('blocked'))), 'manual');
 });
+
+test('usage callback records successful sharing or copying only', async () => {
+  const methods = [];
+  const report = method => methods.push(method);
+  await shareWithCopy(url, 'song', async () => {}, async () => {}, report);
+  await shareWithCopy(url, 'song', undefined, async () => {}, report);
+  await shareWithCopy(url, 'song', undefined, async () => { throw new Error('blocked'); }, report);
+  assert.deepEqual(methods, ['shared', 'copied']);
+});

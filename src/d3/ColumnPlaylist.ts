@@ -7,6 +7,7 @@ import type { SavedCollection } from '../storage/libraryStore';
 import { validateMomentRange } from '../utils/momentRange';
 
 const youtubeIdPattern = /^[a-zA-Z0-9_-]{11}$/;
+export type PlaybackSource = 'browse' | 'comparison' | 'saved' | 'history' | 'collection' | 'recommendation';
 
 export function columnVideoIds(category: Category | null): string[] {
   if (!category) return [];
@@ -51,9 +52,11 @@ export class ColumnPlaylist {
   private activeCollectionId: string | null = null;
   private rangeError = false;
   private rangeCompleted = false;
+  private sourceByEntry = new Map<string, PlaybackSource>();
+  private measuredRevision = -1;
 
   constructor(parent: HTMLElement, private onClose: () => void, private clientId?: string,
-    private library?: LibraryStore) {
+    private library?: LibraryStore, private onActualPlay?: (videoId: string, source: PlaybackSource) => void) {
     this.panel = document.createElement('div');
     this.panel.className = 'column-playlist-panel';
     this.panel.hidden = true;
@@ -70,6 +73,12 @@ export class ColumnPlaylist {
       onPlaying: () => {
         if (!this.checkCurrentRange()) return;
         this.rangeCompleted = false;
+        const current = this.queue.current;
+        if (current && this.measuredRevision !== this.loadRevision) {
+          this.measuredRevision = this.loadRevision;
+          try { this.onActualPlay?.(current.videoId, this.sourceByEntry.get(current.entryId) || 'browse'); }
+          catch { /* Measurement must not interrupt playback. */ }
+        }
         this.status.textContent = `再生中 · キュー ${this.queuePosition()}`; this.startTracking();
       },
       onPaused: () => {
@@ -233,7 +242,8 @@ export class ColumnPlaylist {
     document.addEventListener('keydown', this.handleKeyDown);
   }
 
-  show(category: Category, videoIds: string[], startSeconds?: number, endSeconds?: number) {
+  show(category: Category, videoIds: string[], startSeconds?: number, endSeconds?: number,
+    source: PlaybackSource = 'browse') {
     this.stopTracking();
     this.category = category;
     this.activeCollectionId = null;
@@ -244,6 +254,7 @@ export class ColumnPlaylist {
     this.songsByVideoId = new Map(category.items.map(song => [song.video_url, song]));
     this.failedEntries.clear();
     this.queue.replace(videoIds, startSeconds, endSeconds);
+    this.sourceByEntry = new Map(this.queue.items.map(entry => [entry.entryId, source]));
     this.title.textContent = category.type === 'artists'
       ? `${category.title} の楽曲を歌った動画` : `${category.title} の歌ってみた`;
     this.panel.hidden = false;
@@ -254,7 +265,7 @@ export class ColumnPlaylist {
     this.panel.querySelector('button')?.focus();
   }
 
-  showCollection(collection: SavedCollection, songs: Song[]) {
+  showCollection(collection: SavedCollection, songs: Song[], source: PlaybackSource = 'saved') {
     this.stopTracking();
     this.category = { id: `collection_${collection.id}`, title: collection.name, items: songs, type: 'songs' };
     this.activeCollectionId = collection.id;
@@ -263,6 +274,7 @@ export class ColumnPlaylist {
     this.songsByVideoId = new Map(songs.map(song => [song.video_url, song]));
     this.failedEntries.clear();
     this.queue.replaceEntries(collection.entries);
+    this.sourceByEntry = new Map(this.queue.items.map(entry => [entry.entryId, source]));
     this.title.textContent = collection.name;
     if (this.momentStatus) this.momentStatus.textContent = '';
     if (this.collectionStatus) this.collectionStatus.textContent = '';
@@ -273,10 +285,11 @@ export class ColumnPlaylist {
     this.panel.querySelector('button')?.focus();
   }
 
-  enqueue(song: Song, intent: 'append' | 'play-next' = 'append'): boolean {
+  enqueue(song: Song, intent: 'append' | 'play-next' = 'append', source: PlaybackSource = 'browse'): boolean {
     const wasHidden = this.panel.hidden;
     const entry = this.queue.append(song.video_url, intent);
     if (!entry) return false;
+    this.sourceByEntry.set(entry.entryId, source);
     this.songsByVideoId.set(song.video_url, song);
     if (!this.category) {
       this.category = { id: 'queue', title: '再生キュー', type: 'songs', items: [song] };

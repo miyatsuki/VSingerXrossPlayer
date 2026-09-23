@@ -22,7 +22,8 @@ export class EditorialPanel {
     private onPlayAll: (category: Category, videoIds: string[]) => void,
     private onQueueAll: (songs: Song[]) => void,
     private collections: EditorialCollection[],
-    private onPlayMoment: (song: Song, startSeconds: number, endSeconds?: number) => void) {
+    private onPlayMoment: (song: Song, startSeconds: number, endSeconds?: number) => void,
+    private onShareSuccess?: (method: 'shared' | 'copied') => void) {
     this.panel = document.createElement('div');
     this.panel.className = 'editorial-panel';
     this.panel.hidden = true;
@@ -236,7 +237,7 @@ export class EditorialPanel {
       const share = useNative && typeof navigator.share === 'function' ? navigator.share.bind(navigator) : undefined;
       const copy = navigator.clipboard?.writeText
         ? (value: string) => navigator.clipboard.writeText(value) : () => Promise.reject(new Error('コピーを利用できません'));
-      const result = await shareWithCopy(url, name, share, copy);
+      const result = await shareWithCopy(url, name, share, copy, this.onShareSuccess);
       this.manualLink.hidden = result !== 'manual';
       if (result === 'manual') {
         this.manualLink.value = url;

@@ -24,6 +24,27 @@ test('favorites and watch later persist independently and notify subscribers', (
   restored.destroy();
 });
 
+test('favorite action observers run only after successful local writes', () => {
+  const values = new Map();
+  let failWrites = false;
+  const store = new LibraryStore({
+    getItem: key => values.get(key) ?? null,
+    setItem: (key, value) => {
+      if (failWrites) throw new Error('容量不足');
+      values.set(key, value);
+    },
+  });
+  const actions = [];
+  store.subscribeAction(action => actions.push(action));
+  const ref = { kind: 'video', id: 'aaaaaaaaaaa' };
+  store.toggleFavorite(ref);
+  failWrites = true;
+  assert.throws(() => store.toggleFavorite(ref), /容量不足/);
+  assert.deepEqual(actions, [{ type: 'favorite', ref, saved: true }]);
+  assert.equal(store.isFavorite(ref), true);
+  store.destroy();
+});
+
 test('separate tabs retain different favorites and observe the latest removal', () => {
   const values = new Map();
   const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };

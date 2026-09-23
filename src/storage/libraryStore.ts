@@ -45,6 +45,8 @@ export interface LibraryData {
   collections: SavedCollection[];
 }
 
+export type LibraryAction = { type: 'favorite'; ref: LibraryRef; saved: boolean };
+
 export const libraryKey = 'vsxp:library:v1';
 export const maxLibraryFileBytes = 2 * 1024 * 1024;
 const videoIdPattern = /^[a-zA-Z0-9_-]{11}$/;
@@ -129,6 +131,7 @@ export function parseLibrary(raw: string): LibraryData {
 export class LibraryStore {
   private storage: Storage;
   private listeners = new Set<() => void>();
+  private actionListeners = new Set<(action: LibraryAction) => void>();
   private storageHandler = (event: StorageEvent) => {
     if (event.key === libraryKey) this.notify();
   };
@@ -215,7 +218,12 @@ export class LibraryStore {
     if (index >= 0) data.favorites.splice(index, 1);
     else data.favorites.push({ ref, savedAt: new Date().toISOString() });
     this.write(data);
-    return index < 0;
+    const saved = index < 0;
+    this.actionListeners.forEach(listener => {
+      try { listener({ type: 'favorite', ref, saved }); }
+      catch { /* A metrics observer must not turn a completed save into an error. */ }
+    });
+    return saved;
   }
 
   toggleWatchLater(videoId: string): boolean {
@@ -352,9 +360,15 @@ export class LibraryStore {
     return () => this.listeners.delete(listener);
   }
 
+  subscribeAction(listener: (action: LibraryAction) => void): () => void {
+    this.actionListeners.add(listener);
+    return () => this.actionListeners.delete(listener);
+  }
+
   destroy() {
     if (typeof window !== 'undefined') window.removeEventListener('storage', this.storageHandler);
     this.listeners.clear();
+    this.actionListeners.clear();
   }
 
   private write(data: LibraryData) {
