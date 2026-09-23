@@ -44,3 +44,27 @@ test('listening tag filters are OR within a kind and AND across kinds', () => {
   assert.equal(matchesListeningTags(undefined, new Map(), byId), true);
   assert.equal(matchesListeningTags(undefined, selected, byId), false);
 });
+
+test('draft annotations never match filters and zero-second moments remain valid', () => {
+  const zeroMoment = { ...valid, moments: [{ startSeconds: 0, endSeconds: 10, label: '冒頭' }] };
+  assert.equal(parseVideoAnnotations([zeroMoment], tags, videoIds).length, 1);
+  for (const startSeconds of [-1, NaN, Infinity]) {
+    assert.throws(() => parseVideoAnnotations([{ ...valid,
+      moments: [{ startSeconds, label: '不正' }] }], tags, videoIds));
+  }
+  const draft = { ...valid, status: 'draft', sourceUrls: [] };
+  const parsed = parseVideoAnnotations([draft], tags, videoIds);
+  assert.equal(matchesListeningTags(parsed[0], new Map([['voice', new Set(['voice-clear'])]]),
+    new Map(tags.map(tag => [tag.id, tag]))), false);
+});
+
+test('identical labels in different tag kinds stay separate by stable ID', () => {
+  const dictionary = parseListeningTags([
+    { id: 'voice-soft', label: '柔らかい', kind: 'voice', description: '声' },
+    { id: 'mood-soft', label: '柔らかい', kind: 'mood', description: '気分' },
+  ]);
+  const selected = new Map([['mood', new Set(['mood-soft'])]]);
+  const byId = new Map(dictionary.map(tag => [tag.id, tag]));
+  assert.equal(matchesListeningTags({ ...valid, tagIds: ['voice-soft'] }, selected, byId), false);
+  assert.equal(matchesListeningTags({ ...valid, tagIds: ['mood-soft'] }, selected, byId), true);
+});

@@ -41,8 +41,8 @@ export class RadarChart {
 
     const data: RadarDataPoint[] = axes.map(axis => ({
       axis: axis.label,
-      value: stats[axis.key] || 0,
-      avgValue: averageStats ? averageStats[axis.key] || 0 : undefined,
+      value: stats[axis.key],
+      avgValue: averageStats?.[axis.key],
     }));
 
     const angleSlice = (Math.PI * 2) / data.length;
@@ -111,7 +111,7 @@ export class RadarChart {
     // Calculate path
     const pathCoords = data.map((d, i) => {
       const angle = angleSlice * i - Math.PI / 2;
-      const value = valueKey === 'value' ? d.value : (d.avgValue || 0);
+      const value = valueKey === 'value' ? d.value : (d.avgValue ?? 0);
       const r = rScale(value);
       return {
         x: Math.cos(angle) * r,

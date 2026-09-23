@@ -15,6 +15,22 @@ from collector.youtube_client import YouTubeClient
 
 
 class CollectionTest(unittest.TestCase):
+    def test_snapshot_publish_preserves_curated_editorial_files(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            public = root / 'public'
+            public.mkdir()
+            curated = {
+                name: '[{"editorNote":"keep exactly"}]'
+                for name in ('video-annotations.json', 'editorial-collections.json', 'original-songs.json')
+            }
+            for name, content in curated.items():
+                (root / name).write_text(content, encoding='utf-8')
+            store = LocalJsonStore(root / 'private.json', public)
+            store.save()
+            for name, content in curated.items():
+                self.assertEqual((root / name).read_text(encoding='utf-8'), content)
+
     def test_channel_registration_resolves_and_persists_canonical_id(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'channels.json'

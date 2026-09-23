@@ -2,6 +2,7 @@ import { Category, Singer, Song } from '../types';
 import { fetchVideos, fetchSingers, fetchOriginalSongs, fetchSingerMetadata, fetchSingerProfiles, fetchVerifiedAnnotations, fetchEditorialCollections, SingerMetadata } from '../api/client';
 import { matchesListeningTags } from '../domain/listeningTags';
 import { VerifiedTagIndex } from '../domain/tagEvidence';
+import { normalizeAIStats } from '../domain/analysisStats';
 import type { EditorialCollection } from '../domain/editorialCollections';
 import type { ListeningTag, ListeningTagKind } from '../domain/listeningTags';
 import { Catalog, createCatalog, SingerRegistry } from '../domain/catalog';
@@ -271,7 +272,7 @@ export class App {
         source_singer_names: v.sourceSingerNames,
         published_at: v.published_at,
         first_seen_at: v.first_seen_at,
-        ai_stats: v.ai_stats,
+        ai_stats: normalizeAIStats(v.ai_stats),
         comment_cloud: v.comment_cloud,
         chorus_start_time: v.chorus_start_time,
         chorus_end_time: v.chorus_end_time,
