@@ -73,23 +73,58 @@ class CollectionTest(unittest.TestCase):
                 'channel', 'video', 'Song', ['Singer'], True,
                 original_song_id='song-id', original_artist_name='Artist',
             )
+            self.assertEqual(json.loads((root / 'public' / 'videos.json').read_text()), [])
             index.upsert_singer_video_index(
                 video_id='video', video_title='Cover', channel_id='channel',
                 song_title='Song', original_song_id='song-id',
                 original_song_title='Song', original_artist_name='Artist',
                 published_at='2026-01-01', thumbnail_url='thumb', singers=['Singer'],
+                view_count=1, like_count=2, comment_count=3, channel_title='Singer',
             )
             public = json.loads((root / 'public' / 'videos.json').read_text())
             self.assertEqual(public[0]['original_song_id'], 'song-id')
             self.assertNotIn('grounding', public[0])
+            self.assertEqual(public[0]['view_count'], 1)
+            self.assertEqual(public[0]['channel_title'], 'Singer')
             singers = json.loads((root / 'public' / 'singers.json').read_text())
             self.assertEqual(singers[0]['avatar_url'], 'avatar')
             self.assertIn('private evidence', (root / 'private.json').read_text())
+
+    def test_local_index_replacement_keeps_old_snapshot_until_upsert(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            store = LocalJsonStore(root / 'private.json', root / 'public')
+            index = LocalSingerVideoIndexRepository(store)
+            fields = {
+                'video_id': 'video', 'video_title': 'Cover', 'song_title': 'Song',
+                'published_at': '2026-01-01',
+            }
+            index.upsert_singer_video_index(**fields, singers=['First'])
+            index.delete_singer_video_index('video')
+            self.assertEqual(store.data['index']['video'][0]['singer_name'], 'First')
+            index.upsert_singer_video_index(**fields, singers=['Second'])
+            public = json.loads((root / 'public' / 'videos.json').read_text())
+            self.assertEqual(public[0]['singers'], ['Second'])
 
     def test_storage_check_uses_describe_table(self):
         db = Mock()
         VideoRepository(db, 'videos').verify_table_access()
         db.describe_table.assert_called_once_with(TableName='videos')
+
+    def test_dynamodb_read_paths_keep_video_statistics(self):
+        item = {
+            'video_id': {'S': 'video'}, 'video_title': {'S': 'Cover'},
+            'thumbnail_url': {'S': 'thumb'}, 'view_count': {'N': '12'},
+            'like_count': {'N': '3'}, 'comment_count': {'N': '2'},
+            'channel_title': {'S': 'Singer'},
+        }
+        db = Mock()
+        db.get_item.return_value = {'Item': item}
+        db.query.return_value = {'Items': [item]}
+        repo = VideoRepository(db, 'videos')
+        for video in [repo.get_video('channel', 'video'), *repo.list_videos_by_channel('channel')]:
+            self.assertEqual((video.thumbnail_url, video.view_count, video.like_count,
+                              video.comment_count, video.channel_title), ('thumb', 12, 3, 2, 'Singer'))
 
     def test_youtube_refresh_preserves_enrichment_attributes(self):
         db = Mock()

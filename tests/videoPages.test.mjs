@@ -1,11 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readFileSync } from 'node:fs';
-import ts from 'typescript';
-const { outputText } = ts.transpileModule(readFileSync(new URL('../src/utils/videoPages.ts', import.meta.url), 'utf8'), {
-  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
-});
-const { fetchVideoPages } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
+import { moduleUrl } from './loadTypeScript.mjs';
+
+const url = moduleUrl(new URL('../src/utils/videoPages.ts', import.meta.url));
+const { fetchVideoPages } = await import(url);
 
 test('loads beyond 50 videos and merges collaboration records across pages', async t => {
   const calls = [];

@@ -1,6 +1,7 @@
 import { fetchVideoPages } from '../utils/videoPages';
 import { parseOriginalSongs } from '../utils/singerSimilarity';
 import type { OriginalSong } from '../utils/singerSimilarity';
+import type { AIStats, CommentWord } from '../types';
 
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
@@ -18,44 +19,15 @@ export interface ApiVideo {
   original_artist_name?: string;
   singers?: string[];
   tags?: string[];
-  ai_stats?: ApiAIStats;
-  comment_cloud?: ApiCommentWord[];
+  ai_stats?: AIStats;
+  comment_cloud?: CommentWord[];
   chorus_start_time?: number;  // サビ開始時間（秒）
   chorus_end_time?: number;    // サビ終了時間（秒）
   thumbnail_url?: string;
-}
-
-export interface ApiAIStats {
-  cool: number;        // かっこいい (0-100)
-  cute: number;        // かわいい (0-100)
-  energetic: number;   // 元気 (0-100)
-  surprising: number;  // 意外性 (0-100)
-  emotional: number;   // エモい (0-100)
-}
-
-export interface ApiCommentWord {
-  word: string;
-  importance: number;  // 重要度 (0-100)
-}
-
-export interface ApiSinger {
-  id: string;
-  name: string;
-  avatar_url: string;
-  description?: string;
-  ai_characteristics?: ApiAIStats;
-}
-
-export interface ApiSong {
-  id: string;
-  title: string;
-  video_url: string;
-  singer_id: string;
-  thumbnail_url?: string;
-  ai_tags?: string[];
-  ai_stats?: ApiAIStats;
-  average_stats?: ApiAIStats;
-  published_at?: string;
+  view_count?: number;
+  like_count?: number;
+  comment_count?: number;
+  channel_title?: string;
 }
 
 export interface ApiSingerSummary {

@@ -2,13 +2,12 @@
 
 import argparse
 import json
-import os
 import sys
-import tempfile
 from pathlib import Path
 from typing import Dict, TypedDict
 
 from .config import get_collector_settings
+from .json_file import write_json_atomic
 from .youtube_client import YouTubeClient
 
 
@@ -40,23 +39,7 @@ def save_channel_registry(
     path: str | Path,
     channels: Dict[str, ChannelRegistration],
 ) -> None:
-    registry_path = Path(path)
-    registry_path.parent.mkdir(parents=True, exist_ok=True)
-    handle, temporary = tempfile.mkstemp(
-        dir=registry_path.parent,
-        prefix=f".{registry_path.name}.",
-    )
-    try:
-        with os.fdopen(handle, "w", encoding="utf-8") as output:
-            json.dump(channels, output, ensure_ascii=False, indent=2)
-            output.write("\n")
-        os.replace(temporary, registry_path)
-    except Exception:
-        try:
-            os.unlink(temporary)
-        except FileNotFoundError:
-            pass
-        raise
+    write_json_atomic(path, channels)
 
 
 def register_channel(

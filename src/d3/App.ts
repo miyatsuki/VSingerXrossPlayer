@@ -1,6 +1,7 @@
 import { Category, Singer, Song } from '../types';
 import { fetchVideos, fetchSingers, fetchOriginalSongs, fetchSingerMetadata, SingerMetadata } from '../api/client';
-import { NavigationController } from './NavigationController';
+import { groupVideosByOriginal } from '../utils/browseGroups';
+import { NavigationController, NavigationState } from './NavigationController';
 import { XMBInterface } from './XMBInterface';
 import { VideoDetailCard } from './VideoDetailCard';
 import { RadarChart } from './RadarChart';
@@ -35,6 +36,7 @@ export class App {
   private selectedTag = '';
   private selectedArtist = '';
   private singers: Singer[] = [];
+  private singerMap = new Map<string, Singer>();
   private similarity = new SingerSimilarity([]);
   private singerDiscovery: SingerDiscovery | null = null;
 
@@ -148,6 +150,10 @@ export class App {
         chorus_start_time: v.chorus_start_time,
         chorus_end_time: v.chorus_end_time,
         thumbnail_url: v.thumbnail_url,
+        view_count: v.view_count,
+        like_count: v.like_count,
+        comment_count: v.comment_count,
+        channel_title: v.channel_title,
         original_song_title: v.original_song_title,
         original_artist_name: originalArtist,
         artist_tags: metadata.artistTags[originalArtist || ''] || metadata.tags[originalArtist || ''] || [],
@@ -156,13 +162,13 @@ export class App {
     const songs = Array.from(songsByVideo.values());
 
     this.singers = Array.from(singerMap.values());
+    this.singerMap = singerMap;
 
     // Build song categories
-    const uniqueTitles = Array.from(new Set(songs.map(s => s.title)));
-    const songCategories: Category[] = uniqueTitles.map(title => {
-      const covers = songs.filter(s => s.title === title);
+    const songCategories: Category[] = Array.from(groupVideosByOriginal(apiVideos, originalSongs), ([key, group]) => {
+      const covers = group.videoIds.map(videoId => songsByVideo.get(videoId)!);
       const items = covers.map(cover => {
-        const singer = this.singers.find(s => s.id === cover.singer_id);
+        const singer = singerMap.get(cover.singer_id);
         return {
           ...cover,
           singer_name: singer?.name,
@@ -170,11 +176,11 @@ export class App {
         };
       });
       return {
-        id: `cat_song_${title}`,
-        title: title,
+        id: `cat_song_${key}`,
+        title: group.title,
         items: items,
         type: 'songs',
-        artist: covers[0]?.original_artist_name || '',
+        artist: group.artist || covers[0]?.original_artist_name || '',
         tags: Array.from(new Set(covers.flatMap(cover => cover.artist_tags || []))),
         icon: '🎵',
       };
@@ -320,14 +326,12 @@ export class App {
     const matches = (value: string) => value.normalize('NFKC').toLocaleLowerCase().includes(this.searchText);
     this.categories = source.flatMap(category => {
       if (mode === 'singers' && this.selectedTag && !category.tags?.includes(this.selectedTag)) return [];
-      const items = category.items.filter(item => {
-        if (!('video_url' in item)) return false;
-        const song = item as Song;
+      const items = category.items.filter(song => {
         if (this.selectedArtist && song.original_artist_name !== this.selectedArtist) return false;
         if (this.selectedTag && !song.artist_tags?.includes(this.selectedTag)
-          && !song.singers?.some(name => this.singers.find(singer => singer.name === name)?.tags?.includes(this.selectedTag))) return false;
+          && !song.singers?.some(name => this.singerMap.get(name)?.tags?.includes(this.selectedTag))) return false;
         if (!this.searchText) return true;
-        const singer = this.singers.find(value => value.id === song.singer_id);
+        const singer = this.singerMap.get(song.singer_id);
         return [category.title, song.title, song.original_artist_name || '', singer?.name || '',
           ...(song.singers || []),
           ...(category.tags || [])].some(matches);
@@ -356,18 +360,18 @@ export class App {
     this.transposeButton.setAttribute('aria-label', `トップビューを${target}ごとの表示に切り替える`);
   }
 
-  private handleItemSelection = (_state: any, currentItem: Song | null) => {
+  private handleItemSelection = (_state: NavigationState, currentItem: Song | null) => {
     console.log('[App] Item selected:', currentItem?.id);
     this.updatePlaylistButton();
 
-    if (!currentItem || !('video_url' in currentItem)) {
+    if (!currentItem) {
       this.videoDetailCard?.hide();
       this.destroyVisualizations();
       return;
     }
 
-    const song = currentItem as Song;
-    const singer = this.singers.find(s => s.id === song.singer_id);
+    const song = currentItem;
+    const singer = this.singerMap.get(song.singer_id);
 
     if (singer) this.singerDiscovery?.setSinger(singer.name);
     this.singerDiscovery?.setSong(song.id);

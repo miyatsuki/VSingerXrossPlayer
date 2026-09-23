@@ -44,7 +44,6 @@ export class XMBInterface {
     this.horizontalContainer = this.container.append('div')
       .attr('class', 'horizontal-axis')
       .style('position', 'absolute')
-      .style('top', '15%')
       .style('left', '20%')
       .style('display', 'flex')
       .style('gap', `${this.CATEGORY_GAP}px`)
@@ -67,7 +66,6 @@ export class XMBInterface {
     this.verticalContainer = verticalWindow.append('div')
       .attr('class', 'vertical-axis')
       .style('position', 'absolute')
-      .style('top', '40%')
       .style('left', '20%')
       .style('display', 'flex')
       .style('flex-direction', 'column')
@@ -117,7 +115,7 @@ export class XMBInterface {
       .attr('class', 'category-icon')
       .style('font-size', '20px')
       .style('margin-bottom', '5px')
-      .text((d) => typeof d.icon === 'string' ? d.icon : '');
+      .text((d) => d.icon || '');
 
     // Title
     categoryEnter.append('div')

@@ -119,34 +119,27 @@ class DynamoVideoRepository:
         )
 
     def _item_to_video(self, item: dict) -> Video:
-        return Video(
-            video_id=item["video_id"]["S"],
-            video_title=item["video_title"]["S"],
-            channel_id=item.get("channel_id", {}).get("S"),
-            description=item.get("description", {}).get("S"),
-            duration=int(item["duration"]["N"]) if "duration" in item else None,
-            published_at=item.get("published_at", {}).get("S"),
-            song_title=item.get("song_title", {}).get("S"),
-            original_song_id=item.get("original_song_id", {}).get("S"),
-            singers=self._parse_list(item.get("singers")),
-            tags=self._parse_list(item.get("tags")),
-            is_cover=item.get("is_cover", {}).get("BOOL"),
-            link=item.get("link", {}).get("S"),
-            game_title=item.get("game_title", {}).get("S"),
-            genre=item.get("genre", {}).get("S"),
-            original_song_title=item.get("original_song_title", {}).get("S"),
-            original_artist_name=item.get("original_artist_name", {}).get("S"),
-            ai_stats=self._parse_ai_stats(item.get("ai_stats")),
-            comment_cloud=self._parse_comment_cloud(item.get("comment_cloud")),
-            chorus_start_time=(
-                int(item["chorus_start_time"]["N"])
-                if "chorus_start_time" in item
-                else None
-            ),
-            chorus_end_time=(
-                int(item["chorus_end_time"]["N"]) if "chorus_end_time" in item else None
-            ),
-        )
+        video = self._singer_video_item_to_video(item)
+        video.description = item.get("description", {}).get("S")
+        video.duration = int(item["duration"]["N"]) if "duration" in item else None
+        video.singers = self._parse_list(item.get("singers"))
+        video.tags = self._parse_list(item.get("tags"))
+        video.game_title = item.get("game_title", {}).get("S")
+        video.genre = item.get("genre", {}).get("S")
+        return video
+
+    def _merge_index_items(self, items: list[dict]) -> List[Video]:
+        videos: dict[str, Video] = {}
+        for item in items:
+            video_id = item["video_id"]["S"]
+            singer = item.get("singer_name", {}).get("S", "")
+            if video_id not in videos:
+                video = self._singer_video_item_to_video(item)
+                video.singers = [singer] if singer else []
+                videos[video_id] = video
+            elif singer and singer not in videos[video_id].singers:
+                videos[video_id].singers.append(singer)
+        return list(videos.values())
 
     def list_video_page(self, limit=200, cursor=None) -> VideoPage:
         # Limit refers to index records; a collaboration can span several pages.
@@ -163,17 +156,10 @@ class DynamoVideoRepository:
             except Exception as error:
                 raise ValueError('Invalid video cursor') from error
         response = self._client.scan(**kwargs)
-        videos = {}
-        for item in response.get('Items', []):
-            video = self._singer_video_item_to_video(item)
-            if video.video_id not in videos:
-                videos[video.video_id] = video
-            else:
-                existing = videos[video.video_id]
-                existing.singers = list(dict.fromkeys([*existing.singers, *video.singers]))
+        videos = self._merge_index_items(response.get('Items', []))
         key = response.get('LastEvaluatedKey')
         next_cursor = base64.urlsafe_b64encode(json.dumps(key).encode()).decode() if key else None
-        return VideoPage(videos=list(videos.values()), next_cursor=next_cursor)
+        return VideoPage(videos=videos, next_cursor=next_cursor)
 
     def list_videos(
         self,
@@ -193,22 +179,7 @@ class DynamoVideoRepository:
                 Limit=limit * 2,  # Get more to account for deduplication
             )
 
-            items = response.get("Items", [])
-
-            # Group by video_id and merge singers
-            video_map = {}
-            for item in items:
-                video_id = item["video_id"]["S"]
-                if video_id not in video_map:
-                    video = self._singer_video_item_to_video(item)
-                    video_map[video_id] = video
-                else:
-                    # Add singer to existing video
-                    singer_name = item.get("singer_name", {}).get("S", "")
-                    if singer_name and singer_name not in video_map[video_id].singers:
-                        video_map[video_id].singers.append(singer_name)
-
-            videos = list(video_map.values())
+            videos = self._merge_index_items(response.get("Items", []))
             return videos[:limit]
 
         # Scan singer-videos table for all videos
@@ -230,22 +201,7 @@ class DynamoVideoRepository:
             scan_kwargs["ExpressionAttributeValues"] = expr_attr_values
 
         response = self._client.scan(**scan_kwargs)
-        items = response.get("Items", [])
-
-        # Group by video_id and merge singers
-        video_map = {}
-        for item in items:
-            video_id = item["video_id"]["S"]
-            if video_id not in video_map:
-                video = self._singer_video_item_to_video(item)
-                video_map[video_id] = video
-            else:
-                # Add singer to existing video
-                singer_name = item.get("singer_name", {}).get("S", "")
-                if singer_name and singer_name not in video_map[video_id].singers:
-                    video_map[video_id].singers.append(singer_name)
-
-        videos = list(video_map.values())
+        videos = self._merge_index_items(response.get("Items", []))
         return videos[:limit]
 
     def get_video(self, video_id: str) -> Optional[Video]:
@@ -257,20 +213,8 @@ class DynamoVideoRepository:
             ExpressionAttributeValues={":video_id": {"S": video_id}},
         )
 
-        items = response.get("Items", [])
-        if not items:
-            return None
-
-        # Merge all singer records into one video
-        video = self._singer_video_item_to_video(items[0])
-        video.singers = []
-
-        for item in items:
-            singer_name = item.get("singer_name", {}).get("S", "")
-            if singer_name and singer_name not in video.singers:
-                video.singers.append(singer_name)
-
-        return video
+        videos = self._merge_index_items(response.get("Items", []))
+        return videos[0] if videos else None
 
     def list_singers(self) -> List[SingerSummary]:
         # Use singer-videos table for efficient singer aggregation

@@ -1,12 +1,11 @@
 """Local JSON persistence and public snapshots for small, read-mostly datasets."""
 
 import json
-import os
-import tempfile
 from pathlib import Path
 from threading import RLock
 
 from .db import VideoRecord
+from .json_file import write_json_atomic
 
 
 class LocalJsonStore:
@@ -15,6 +14,7 @@ class LocalJsonStore:
         self.public_dir = Path(public_dir)
         self.lock = RLock()
         self.data = self._load()
+        self._verified = False
 
     def _load(self):
         if not self.path.exists():
@@ -28,29 +28,17 @@ class LocalJsonStore:
             "index": value.get("index", {}),
         }
 
-    def save(self):
+    def save(self, publish=True):
         with self.lock:
             self.path.parent.mkdir(parents=True, exist_ok=True)
-            self._atomic_json(self.path, self.data)
-            self._export_public()
+            write_json_atomic(self.path, self.data)
+            if publish:
+                self._export_public()
 
     def verify(self):
-        self.save()
-
-    def _atomic_json(self, path: Path, value):
-        path.parent.mkdir(parents=True, exist_ok=True)
-        handle, temporary = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.")
-        try:
-            with os.fdopen(handle, "w", encoding="utf-8") as output:
-                json.dump(value, output, ensure_ascii=False, indent=2)
-                output.write("\n")
-            os.replace(temporary, path)
-        except Exception:
-            try:
-                os.unlink(temporary)
-            except FileNotFoundError:
-                pass
-            raise
+        if not self._verified:
+            self.save()
+            self._verified = True
 
     def _export_public(self):
         metadata_path = self.public_dir.parent / "singer-metadata.json"
@@ -62,7 +50,9 @@ class LocalJsonStore:
             return list(dict.fromkeys(
                 member
                 for name in names
-                for member in units.get(aliases.get(name, name), [aliases.get(name, name)])
+                for canonical in [aliases.get(name.strip(), name.strip())]
+                for member in units.get(canonical, [canonical])
+                if member
             ))
 
         videos = []
@@ -80,7 +70,8 @@ class LocalJsonStore:
                     "video_id", "video_title", "channel_id", "song_title",
                     "original_song_id", "original_song_title", "original_artist_name",
                     "published_at", "thumbnail_url", "ai_stats", "comment_cloud",
-                    "chorus_start_time", "chorus_end_time",
+                    "chorus_start_time", "chorus_end_time", "view_count",
+                    "like_count", "comment_count", "channel_title",
                 )
                 if first.get(key) is not None
             } | {"singers": singers})
@@ -98,8 +89,8 @@ class LocalJsonStore:
             "latest_video_id": singer_latest.get(name, ("", None))[1],
             "avatar_url": singer_avatar.get(name),
         } for name, count in sorted(singer_counts.items(), key=lambda item: item[0].lower())]
-        self._atomic_json(self.public_dir / "videos.json", videos)
-        self._atomic_json(self.public_dir / "singers.json", singers)
+        write_json_atomic(self.public_dir / "videos.json", videos)
+        write_json_atomic(self.public_dir / "singers.json", singers)
 
 
 _stores = {}
@@ -144,7 +135,7 @@ class LocalVideoRepository:
                 video, "has_live_streaming_details", False
             ),
         }
-        self.store.save()
+        self.store.save(publish=False)
 
     def upsert_channel_info(self, channel_id, channel_name, channel_icon_url, subscriber_count=0):
         self.store.data["channels"][channel_id] = {
@@ -176,13 +167,13 @@ class LocalVideoRepository:
 
     def update_video_type(self, channel_id, video_id, video_type):
         self.store.data["videos"][channel_id][video_id]["video_type"] = video_type
-        self.store.save()
+        self.store.save(publish=False)
 
     def update_grounding(self, channel_id, video_id, grounding):
         video = self.store.data["videos"][channel_id][video_id]
         video["grounding_status"] = grounding.get("status", "unresolved")
         video["grounding"] = grounding
-        self.store.save()
+        self.store.save(publish=False)
 
     def update_song_info(self, channel_id, video_id, song_title, singers, is_cover,
                          link=None, ai_stats=None, comment_cloud=None,
@@ -201,7 +192,7 @@ class LocalVideoRepository:
         }.items():
             if value is not None:
                 video[key] = value
-        self.store.save()
+        self.store.save(publish=False)
 
 
 class LocalSingerVideoIndexRepository:
@@ -212,8 +203,9 @@ class LocalSingerVideoIndexRepository:
         self.store.verify()
 
     def delete_singer_video_index(self, video_id):
-        self.store.data["index"].pop(video_id, None)
-        self.store.save()
+        # A local upsert replaces every singer record for this video at once.
+        # Keep the previous records until the replacement is ready.
+        pass
 
     def upsert_singer_video_index(self, **values):
         records = []

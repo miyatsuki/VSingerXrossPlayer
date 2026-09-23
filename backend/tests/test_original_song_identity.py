@@ -16,6 +16,11 @@ class OriginalSongIdentityTest(unittest.TestCase):
             'original_song_id': {'S': 'original-1'},
             'original_song_title': {'S': 'Original title'},
             'original_artist_name': {'S': 'Original artist'},
+            'thumbnail_url': {'S': 'https://example.test/thumb.jpg'},
+            'view_count': {'N': '12'},
+            'like_count': {'N': '3'},
+            'comment_count': {'N': '2'},
+            'channel_title': {'S': 'Singer channel'},
         }
 
     def test_both_read_paths_preserve_original_identity(self):
@@ -27,6 +32,11 @@ class OriginalSongIdentityTest(unittest.TestCase):
                 self.assertEqual(data['original_song_id'], 'original-1')
                 self.assertEqual(data['original_song_title'], 'Original title')
                 self.assertEqual(data['original_artist_name'], 'Original artist')
+                self.assertEqual(data['thumbnail_url'], 'https://example.test/thumb.jpg')
+                self.assertEqual(data['view_count'], 12)
+                self.assertEqual(data['like_count'], 3)
+                self.assertEqual(data['comment_count'], 2)
+                self.assertEqual(data['channel_title'], 'Singer channel')
 
     def test_legacy_records_remain_readable(self):
         item = {key: value for key, value in self.item.items()

@@ -10,8 +10,8 @@
   width: min(780px, calc(100vw - 40px));
 }
 
-.xmb-container .horizontal-axis { top: 205px !important; }
-.xmb-container .vertical-axis { top: 265px !important; }
+.xmb-container .horizontal-axis { top: 205px; }
+.xmb-container .vertical-axis { top: 265px; }
 
 .browse-controls input,
 .browse-controls select,
@@ -104,6 +104,6 @@
   .browse-controls { top: 116px; justify-content: flex-start; }
   .browse-controls input { flex-basis: 100%; }
   .browse-controls select { flex: 1 1 145px; }
-  .xmb-container .horizontal-axis { top: 315px !important; }
-  .xmb-container .vertical-axis { top: 375px !important; }
+  .xmb-container .horizontal-axis { top: 315px; }
+  .xmb-container .vertical-axis { top: 375px; }
 }

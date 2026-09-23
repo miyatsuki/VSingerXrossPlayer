@@ -26,6 +26,7 @@ export interface Song {
   video_url: string; // YouTube Video ID
   singer_id: string;
   singer_name?: string;
+  singer_avatar?: string;
   singers?: string[];
   thumbnail_url?: string;
   ai_tags?: string[];
@@ -48,10 +49,10 @@ export interface Song {
 export interface Category {
   id: string;
   title: string;
-  icon?: React.ReactNode;
+  icon?: string;
   avatar_url?: string; // For singer categories
   tags?: string[];
   artist?: string;
-  items: (Singer | Song)[];
-  type: 'singers' | 'songs' | 'artists' | 'settings' | 'search';
+  items: Song[];
+  type: 'singers' | 'songs' | 'artists';
 }

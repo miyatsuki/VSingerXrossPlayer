@@ -45,6 +45,7 @@ CHANNELS_PATH=../public/channels.json
 ローカルJSONでは、再処理用のgrounding根拠を `LOCAL_STORE_PATH` に保存し、Git管理しません。
 画面用に必要な項目だけを `PUBLIC_DATA_DIR/videos.json` と `singers.json` へ自動出力します。
 フロントエンドは既定でこの公開スナップショットを読みます。
+動画の統計値とチャンネル名も画面用データに含めます。公開スナップショットは歌手別索引またはチャンネル情報の更新が完了した時点で書き換え、処理途中の非公開ストアは別途保存します。
 
 `CHANNELS_PATH` は収集対象のチャンネルIDとYouTube上のチャンネル名だけを保存します。
 歌手名は登録せず、動画タイトル・説明・チャンネル名とGeminiのgrounding結果から動画ごとに
@@ -176,8 +177,6 @@ FastAPIの `/video-pages?limit=200&cursor=...` が歌手別索引をページン
 
 ```bash
 uv run python -m unittest discover -s tests -v
-uv run python -m collector.test_url_parser
-uv run python -m collector.test_resolution
 ```
 
 実APIでの検索品質や権限の確認には、APIキー・AWS認証・収集対象チャンネルを用意した少量の実行が別途必要です。

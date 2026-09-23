@@ -210,6 +210,9 @@ export class SingerSimilarity {
   private artistSingerWeights = new Map<string, number>();
   private artistProfileNorms = new Map<string, number>();
   private videoToSongKey = new Map<string, string>();
+  private singerMapPoints?: SingerMapPoint[];
+  private songMapPoints?: SongMapPoint[];
+  private artistMapPoints?: ArtistMapPoint[];
 
   constructor(videos: ApiVideo[], catalog: OriginalSong[] = []) {
     const resolver = new OriginalSongResolver(catalog);
@@ -422,17 +425,7 @@ export class SingerSimilarity {
   }
 
   songSimilarityScore(first: string, second: string): number {
-    if (first === second) return this.songProfiles.has(first) ? 1 : 0;
-    const source = this.songProfiles.get(first);
-    const target = this.songProfiles.get(second);
-    const sourceNorm = this.songNorms.get(first);
-    const targetNorm = this.songNorms.get(second);
-    if (!source || !target || !sourceNorm || !targetNorm) return 0;
-    let dot = 0;
-    for (const singer of source.singers) {
-      if (target.singers.has(singer)) dot += this.songSingerWeights.get(singer)! ** 2;
-    }
-    return Math.min(1, dot / (sourceNorm * targetNorm));
+    return this.profileSimilarityScore(first, second, this.songProfiles, this.songSingerWeights, this.songNorms);
   }
 
   findSimilarArtists(key: string, limit = 5): SimilarArtist[] {
@@ -461,43 +454,57 @@ export class SingerSimilarity {
   }
 
   artistProfileSimilarityScore(first: string, second: string): number {
-    if (first === second) return this.artistProfiles.has(first) ? 1 : 0;
-    const source = this.artistProfiles.get(first);
-    const target = this.artistProfiles.get(second);
-    const sourceNorm = this.artistProfileNorms.get(first);
-    const targetNorm = this.artistProfileNorms.get(second);
+    return this.profileSimilarityScore(first, second, this.artistProfiles,
+      this.artistSingerWeights, this.artistProfileNorms);
+  }
+
+  private profileSimilarityScore(
+    first: string,
+    second: string,
+    profiles: Map<string, { singers: Set<string> }>,
+    weights: Map<string, number>,
+    norms: Map<string, number>,
+  ): number {
+    if (first === second) return profiles.has(first) ? 1 : 0;
+    const source = profiles.get(first);
+    const target = profiles.get(second);
+    const sourceNorm = norms.get(first);
+    const targetNorm = norms.get(second);
     if (!source || !target || !sourceNorm || !targetNorm) return 0;
     let dot = 0;
     for (const singer of source.singers) {
-      if (target.singers.has(singer)) dot += this.artistSingerWeights.get(singer)! ** 2;
+      if (target.singers.has(singer)) dot += weights.get(singer)! ** 2;
     }
     return Math.min(1, dot / (sourceNorm * targetNorm));
   }
 
   /** Deterministic force layout: similar repertoires attract, all nodes repel. */
   createMap(): SingerMapPoint[] {
+    if (this.singerMapPoints) return this.singerMapPoints;
     const layout = createSimilarityMap(
       Array.from(this.repertoires.keys()).map(singer => ({
         id: singer, label: singer, count: this.repertoires.get(singer)!.songs.size,
       })),
       (first, second) => this.similarityScore(first, second),
     );
-    return layout.map(point => ({
+    this.singerMapPoints = layout.map(point => ({
       singer: point.id,
       x: point.x,
       y: point.y,
       songCount: point.count,
     }));
+    return this.singerMapPoints;
   }
 
   createSongMap(): SongMapPoint[] {
+    if (this.songMapPoints) return this.songMapPoints;
     const layout = createSimilarityMap(
       Array.from(this.songProfiles.values()).map(song => ({
         id: song.key, label: `${song.title}\u0000${song.artist || ''}`, count: song.singers.size,
       })),
       (first, second) => this.songSimilarityScore(first, second),
     );
-    return layout.map(point => {
+    this.songMapPoints = layout.map(point => {
       const song = this.songProfiles.get(point.id)!;
       return {
         key: song.key,
@@ -508,9 +515,11 @@ export class SingerSimilarity {
         singerCount: point.count,
       };
     });
+    return this.songMapPoints;
   }
 
   createArtistMap(): ArtistMapPoint[] {
+    if (this.artistMapPoints) return this.artistMapPoints;
     const singers = new Map(this.createMap().map(point => [point.singer, point]));
     const artists = Array.from(this.artistProfiles.values())
       .sort((a, b) => a.name.localeCompare(b.name, 'ja'));
@@ -561,13 +570,14 @@ export class SingerSimilarity {
         point.y = clamp(point.y + (point.anchorY - point.y) * 0.008);
       }
     }
-    return points.map(point => ({
+    this.artistMapPoints = points.map(point => ({
       key: point.artist.key,
       name: point.artist.name,
       x: point.x,
       y: point.y,
       singerCount: point.artist.singers.size,
     }));
+    return this.artistMapPoints;
   }
 }
 

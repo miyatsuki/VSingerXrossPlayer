@@ -1,4 +1,4 @@
-import { Category, Song } from '../types';
+import { Category } from '../types';
 import { PlaylistSaveError, saveYoutubePlaylist } from '../utils/youtubePlaylist';
 
 const youtubeIdPattern = /^[a-zA-Z0-9_-]{11}$/;
@@ -6,8 +6,7 @@ const youtubeIdPattern = /^[a-zA-Z0-9_-]{11}$/;
 export function columnVideoIds(category: Category | null): string[] {
   if (!category) return [];
   return Array.from(new Set(category.items.flatMap(item => {
-    if (!('video_url' in item)) return [];
-    const videoId = (item as Song).video_url;
+    const videoId = item.video_url;
     return youtubeIdPattern.test(videoId) ? [videoId] : [];
   })));
 }
@@ -74,9 +73,8 @@ export class ColumnPlaylist {
   show(category: Category, videoIds: string[]) {
     this.category = category;
     this.videoIds = videoIds;
-    this.title.textContent = category.type === 'songs' ? `${category.title} の歌ってみた`
-      : category.type === 'artists' ? `${category.title} の楽曲を歌った動画`
-        : `${category.title} の歌ってみた`;
+    this.title.textContent = category.type === 'artists'
+      ? `${category.title} の楽曲を歌った動画` : `${category.title} の歌ってみた`;
     this.count.textContent = `${videoIds.length}本 · 現在の絞り込みを反映 · この画面での再生はログイン不要`;
     if (this.saveButton) this.saveButton.disabled = false;
     if (this.saveStatus) this.saveStatus.textContent = '';

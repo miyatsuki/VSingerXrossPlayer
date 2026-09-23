@@ -1,13 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readFileSync } from 'node:fs';
-import ts from 'typescript';
+import { moduleUrl } from './loadTypeScript.mjs';
 
-const source = readFileSync(new URL('../src/utils/singerSimilarity.ts', import.meta.url), 'utf8');
-const { outputText } = ts.transpileModule(source, {
-  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
-});
-const { SingerSimilarity, groupOriginalArtist } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
+const url = moduleUrl(new URL('../src/utils/singerSimilarity.ts', import.meta.url));
+const { SingerSimilarity, groupOriginalArtist } = await import(url);
 const video = (song_title, singers, video_id = song_title) => ({ song_title, singers, video_id, video_title: 'video title' });
 
 test('groups confirmed synthetic singers under the credited creator', () => {

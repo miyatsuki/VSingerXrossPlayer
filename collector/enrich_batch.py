@@ -28,6 +28,7 @@ def enrich_channel(
     sleep_seconds: float = 1.0,
     overwrite: bool = False,
     metadata_only: bool = False,
+    channel_registry_path: str | None = None,
 ) -> None:
     """
     Enrich videos from a single channel.
@@ -51,7 +52,7 @@ def enrich_channel(
         index_repo,
         youtube_client,
         analyze_features=not metadata_only,
-        channel_registry_path=get_collector_settings().channels_path,
+        channel_registry_path=channel_registry_path,
     )
 
     # Get all videos from channel (unenriched videos have no song_title)
@@ -144,6 +145,7 @@ def main(
                 max_videos,
                 overwrite=overwrite,
                 metadata_only=metadata_only,
+                channel_registry_path=settings.channels_path,
             )
         except Exception as e:
             failures += 1

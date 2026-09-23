@@ -6,6 +6,19 @@ import boto3
 from .youtube_client import YouTubeVideo
 
 
+def _ai_stats_attribute(stats: Dict[str, int]) -> Dict[str, Any]:
+    return {"M": {name: {"N": str(stats[name])} for name in (
+        "cool", "cute", "energetic", "surprising", "emotional"
+    )}}
+
+
+def _comment_cloud_attribute(words: List[Dict[str, Any]]) -> Dict[str, Any]:
+    return {"L": [{"M": {
+        "word": {"S": word["word"]},
+        "importance": {"N": str(word["importance"])},
+    }} for word in words]}
+
+
 class VideoRecord:
     """Simple video record for enrichment."""
 
@@ -179,26 +192,8 @@ class VideoRepository:
 
         self._client.put_item(TableName=self._table_name, Item=item)
 
-    def get_video(self, channel_id: str, video_id: str) -> Optional[VideoRecord]:
-        """
-        Get a single video from DynamoDB.
-
-        Args:
-          channel_id: YouTube channel ID
-          video_id: YouTube video ID
-
-        Returns:
-          VideoRecord or None if not found
-        """
-        response = self._client.get_item(
-            TableName=self._table_name,
-            Key={"channel_id": {"S": channel_id}, "video_id": {"S": video_id}},
-        )
-
-        item = response.get("Item")
-        if not item:
-            return None
-
+    @staticmethod
+    def _record_from_item(item: dict) -> VideoRecord:
         return VideoRecord(
             video_id=item["video_id"]["S"],
             video_title=item["video_title"]["S"],
@@ -217,7 +212,20 @@ class VideoRepository:
             has_live_streaming_details=item.get(
                 "has_live_streaming_details", {}
             ).get("BOOL", False),
+            thumbnail_url=item.get("thumbnail_url", {}).get("S", ""),
+            view_count=int(item.get("view_count", {}).get("N", 0)),
+            like_count=int(item.get("like_count", {}).get("N", 0)),
+            comment_count=int(item.get("comment_count", {}).get("N", 0)),
+            channel_title=item.get("channel_title", {}).get("S", ""),
         )
+
+    def get_video(self, channel_id: str, video_id: str) -> Optional[VideoRecord]:
+        response = self._client.get_item(
+            TableName=self._table_name,
+            Key={"channel_id": {"S": channel_id}, "video_id": {"S": video_id}},
+        )
+        item = response.get("Item")
+        return self._record_from_item(item) if item else None
 
     def list_videos_by_channel(self, channel_id: str) -> List[VideoRecord]:
         """
@@ -243,29 +251,7 @@ class VideoRepository:
             for item in response.get("Items", []):
                 if item.get("video_id", {}).get("S") == "CHANNEL_INFO":
                     continue
-                videos.append(
-                    VideoRecord(
-                        video_id=item["video_id"]["S"],
-                        video_title=item["video_title"]["S"],
-                        channel_id=item.get("channel_id", {}).get("S", ""),
-                        description=item.get("description", {}).get("S", ""),
-                        duration=(
-                            int(item["duration"]["N"]) if "duration" in item else None
-                        ),
-                        published_at=item.get("published_at", {}).get("S", ""),
-                        song_title=item.get("song_title", {}).get("S", ""),
-                        game_title=item.get("game_title", {}).get("S", ""),
-                        original_song_id=item.get("original_song_id", {}).get("S", ""),
-                        grounding_status=item.get("grounding_status", {}).get("S", ""),
-                        video_type=item.get("video_type", {}).get("S", ""),
-                        live_broadcast_content=item.get(
-                            "live_broadcast_content", {}
-                        ).get("S", "none"),
-                        has_live_streaming_details=item.get(
-                            "has_live_streaming_details", {}
-                        ).get("BOOL", False),
-                    )
-                )
+                videos.append(self._record_from_item(item))
 
             if "LastEvaluatedKey" in response:
                 query_kwargs["ExclusiveStartKey"] = response["LastEvaluatedKey"]
@@ -359,29 +345,11 @@ class VideoRepository:
 
         if ai_stats:
             update_expr += ", ai_stats = :ai_stats"
-            attr_values[":ai_stats"] = {
-                "M": {
-                    "cool": {"N": str(ai_stats["cool"])},
-                    "cute": {"N": str(ai_stats["cute"])},
-                    "energetic": {"N": str(ai_stats["energetic"])},
-                    "surprising": {"N": str(ai_stats["surprising"])},
-                    "emotional": {"N": str(ai_stats["emotional"])},
-                }
-            }
+            attr_values[":ai_stats"] = _ai_stats_attribute(ai_stats)
 
         if comment_cloud:
             update_expr += ", comment_cloud = :comment_cloud"
-            attr_values[":comment_cloud"] = {
-                "L": [
-                    {
-                        "M": {
-                            "word": {"S": kw["word"]},
-                            "importance": {"N": str(kw["importance"])},
-                        }
-                    }
-                    for kw in comment_cloud
-                ]
-            }
+            attr_values[":comment_cloud"] = _comment_cloud_attribute(comment_cloud)
 
         if chorus_start_time is not None and chorus_end_time is not None:
             update_expr += ", chorus_start_time = :chorus_start_time"
@@ -550,27 +518,9 @@ class SingerVideoIndexRepository:
             if original_artist_name:
                 item["original_artist_name"] = {"S": original_artist_name}
             if ai_stats:
-                item["ai_stats"] = {
-                    "M": {
-                        "cool": {"N": str(ai_stats["cool"])},
-                        "cute": {"N": str(ai_stats["cute"])},
-                        "energetic": {"N": str(ai_stats["energetic"])},
-                        "surprising": {"N": str(ai_stats["surprising"])},
-                        "emotional": {"N": str(ai_stats["emotional"])},
-                    }
-                }
+                item["ai_stats"] = _ai_stats_attribute(ai_stats)
             if comment_cloud:
-                item["comment_cloud"] = {
-                    "L": [
-                        {
-                            "M": {
-                                "word": {"S": kw["word"]},
-                                "importance": {"N": str(kw["importance"])},
-                            }
-                        }
-                        for kw in comment_cloud
-                    ]
-                }
+                item["comment_cloud"] = _comment_cloud_attribute(comment_cloud)
             if chorus_start_time is not None:
                 item["chorus_start_time"] = {"N": str(chorus_start_time)}
             if chorus_end_time is not None:

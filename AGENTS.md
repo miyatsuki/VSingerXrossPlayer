@@ -1,51 +1,26 @@
 # Repository Guidelines
 
-This repository contains the VSingerXrossPlayer front-end (Vite + React + TypeScript) and legacy backend utilities under `archive/`. Keep changes focused and incremental.
+VSingerXrossPlayer has a Vite + D3 + TypeScript browser app in `src/`, a FastAPI read API in `backend/`, and an independent Python collector in `collector/`. Keep changes focused and incremental.
 
-## Project Structure & Module Organization
+## Structure
 
-- `src/`: SPA entry (`index.tsx`), root layout (`App.tsx`), global styles.
-- `src/components/`: UI components (XMB navigation, AI visualizer, background video).
-- `src/hooks/`: Shared logic such as `useData` and `useXMBNavigation`.
-- `src/types/`: Domain types for singers, songs, categories, etc.
-- `public/`: Static assets served as-is.
-- `archive/`: Legacy Python services (admin, collector, inference); treat as read-mostly unless you are working on backend tooling.
+- `src/main.ts` starts the D3 app. `src/d3/` owns UI and keyboard navigation; `src/utils/` owns data grouping, original-song resolution, similarity, and playlist helpers.
+- `public/data/` contains the collector's public snapshots. `public/original-songs.json`, `public/singer-metadata.json`, and `public/channels.json` are curated input data.
+- `backend/` reads DynamoDB for API mode. `collector/` writes either local JSON (default) or DynamoDB. Private collector state belongs in the ignored `data/collector-store.json`.
+- `tests/`, `backend/tests/`, and `collector/tests/` contain offline tests.
 
-## Build, Test, and Development Commands
+## Commands
 
-- `npm install` — install Node.js dependencies.
-- `npm run dev` (or `npm run start`) — run the Vite dev server (default `http://localhost:5173`).
-- `npm run build` — create a production build under `dist/`.
-- `npm run preview` — locally preview the built assets.
-- Tests: React Testing Library + Jest types exist, but no test runner/npm script is wired yet; add one if you introduce tests.
+- Node.js 20.19+: `npm install`, `npm run dev`, `npm test`, `npm run build`, and `npx tsc --noEmit`.
+- Python 3.11+ and uv: `uv sync --project backend --extra dev` and `uv sync --project collector --extra dev`.
+- Backend tests: `uv run --project backend --extra dev python -m unittest discover -s backend/tests -v`.
+- Collector tests: `uv run --project collector --extra dev python -m unittest discover -s collector/tests -v`. The offline suite does not require API keys.
+- Collection setup and commands: see `collector/README.md`.
 
-## Coding Style & Naming Conventions
+## Conventions
 
-- Use TypeScript, React function components, and hooks for stateful logic.
-- Follow existing formatting: 2-space indentation, semicolons, single quotes.
-- Components and types are PascalCase (`XMBContainer`, `Singer`); variables and functions are camelCase.
-- Prefer Emotion + MUI for styling (`@emotion/styled`, `@mui/material`); keep components small and focused.
-
-## Testing Guidelines
-
-- Place component tests alongside source files as `*.test.tsx` (see `src/App.test.tsx`).
-- Use React Testing Library for behavior-focused tests (keyboard navigation, selection, data mapping).
-- If you add tests, also configure a test runner (e.g., Vitest or Jest) and an `npm test` script; ensure all tests pass before merging.
-
-## Commit & Pull Request Guidelines
-
-- Follow conventional commit style where practical: `feat: ...`, `fix: ...`, `build(deps): ...`.
-- Keep commits and PRs narrowly scoped; avoid mixing refactors with feature work.
-- PRs should include a clear summary, screenshots or GIFs for UI changes, and reproduction/verification steps (`npm run dev`, `npm run build`).
-
-## Security & Configuration Tips
-
-- Never commit API keys or secrets. Use Vite env vars (`VITE_SUPABASE_URL`, `VITE_SUPABASE_KEY`, `VITE_GOOGLE_API_KEY`) via `.env.local` or similar ignored files.
-- Document any new environment variables in `README.md` and provide example values where possible.
-
-## Agent-Specific Instructions
-
-- Match the existing style and avoid reformatting unrelated files.
-- Prefer small, behavior-preserving changes over large refactors.
-- When editing `archive/`, do not modify runtime behavior unless explicitly required; keep infrastructure changes minimal and well-documented.
-
+- Use TypeScript and D3 for UI; match the surrounding 2-space indentation, semicolons, and single quotes. Keep DOM components focused and data transforms testable.
+- Keep Python backend and collector storage contracts in sync with `src/api/client.ts`. When changing an original-song ID or curated mapping, preserve identity precedence and test homonymous songs.
+- Prefer behavior-preserving simplification. Avoid reformatting unrelated files or removing curated data based on name similarity alone.
+- Keep secrets in ignored `.env` or `.env.local` files. Document new variables in the relevant `.env.example` and README.
+- Use conventional commit prefixes where practical. UI PRs should include verification steps and screenshots or GIFs.

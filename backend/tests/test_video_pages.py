@@ -35,6 +35,12 @@ class VideoPageTest(unittest.TestCase):
                 repo.list_video_page(cursor=cursor)
         db.scan.assert_not_called()
 
+    def test_video_lookup_merges_distinct_singers_once(self):
+        db = Mock()
+        db.query.return_value = {'Items': [item('video', 'A'), item('video', 'B'), item('video', 'A')]}
+        video = DynamoVideoRepository(db, 'videos', 'index').get_video('video')
+        self.assertEqual(video.singers, ['A', 'B'])
+
     def test_singer_list_reads_all_pages(self):
         db = Mock()
         db.scan.side_effect = [

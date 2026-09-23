@@ -1,11 +1,11 @@
-import { Category } from '../types';
+import { Category, Song } from '../types';
 
 export interface NavigationState {
   cursorX: number;
   cursorY: number;
 }
 
-export type NavigationCallback = (state: NavigationState, currentItem: any) => void;
+export type NavigationCallback = (state: NavigationState, currentItem: Song | null) => void;
 
 export class NavigationController {
   private state: NavigationState = { cursorX: 0, cursorY: 0 };
@@ -43,7 +43,7 @@ export class NavigationController {
     return { ...this.state };
   }
 
-  getCurrentItem(): any {
+  getCurrentItem(): Song | null {
     const { cursorX, cursorY } = this.state;
     if (cursorX < 0 || cursorX >= this.categories.length) return null;
     const category = this.categories[cursorX];
@@ -95,27 +95,27 @@ export class NavigationController {
     switch (e.key) {
       case 'ArrowLeft':
         e.preventDefault();
-        this.moveLeft();
+        this.moveHorizontal(-1);
         break;
       case 'ArrowRight':
         e.preventDefault();
-        this.moveRight();
+        this.moveHorizontal(1);
         break;
       case 'ArrowUp':
         e.preventDefault();
-        this.moveUp();
+        this.moveVertical(-1);
         break;
       case 'ArrowDown':
         e.preventDefault();
-        this.moveDown();
+        this.moveVertical(1);
         break;
     }
   };
 
-  private moveLeft() {
+  private moveHorizontal(direction: -1 | 1) {
     if (this.categories.length === 0) return;
 
-    const newX = (this.state.cursorX - 1 + this.categories.length) % this.categories.length;
+    const newX = (this.state.cursorX + direction + this.categories.length) % this.categories.length;
     const targetCategory = this.categories[newX];
     const itemsLength = targetCategory?.items.length ?? 0;
     const newY = itemsLength > 0 ? Math.min(this.state.cursorY, itemsLength - 1) : 0;
@@ -124,35 +124,12 @@ export class NavigationController {
     this.notifyListeners();
   }
 
-  private moveRight() {
-    if (this.categories.length === 0) return;
-
-    const newX = (this.state.cursorX + 1) % this.categories.length;
-    const targetCategory = this.categories[newX];
-    const itemsLength = targetCategory?.items.length ?? 0;
-    const newY = itemsLength > 0 ? Math.min(this.state.cursorY, itemsLength - 1) : 0;
-
-    this.state = { cursorX: newX, cursorY: newY };
-    this.notifyListeners();
-  }
-
-  private moveUp() {
+  private moveVertical(direction: -1 | 1) {
     const currentCategory = this.categories[this.state.cursorX];
     if (!currentCategory || currentCategory.items.length === 0) return;
 
     const length = currentCategory.items.length;
-    const newY = (this.state.cursorY - 1 + length) % length;
-
-    this.state = { ...this.state, cursorY: newY };
-    this.notifyListeners();
-  }
-
-  private moveDown() {
-    const currentCategory = this.categories[this.state.cursorX];
-    if (!currentCategory || currentCategory.items.length === 0) return;
-
-    const length = currentCategory.items.length;
-    const newY = (this.state.cursorY + 1) % length;
+    const newY = (this.state.cursorY + direction + length) % length;
 
     this.state = { ...this.state, cursorY: newY };
     this.notifyListeners();

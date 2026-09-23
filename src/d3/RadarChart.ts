@@ -31,7 +31,7 @@ export class RadarChart {
     this.svg.selectAll('*').remove();
 
     // Prepare data
-    const axes = [
+    const axes: { key: keyof AIStats; label: string }[] = [
       { key: 'cool', label: 'かっこいい' },
       { key: 'cute', label: 'かわいい' },
       { key: 'energetic', label: '元気' },
@@ -41,8 +41,8 @@ export class RadarChart {
 
     const data: RadarDataPoint[] = axes.map(axis => ({
       axis: axis.label,
-      value: (stats as any)[axis.key] || 0,
-      avgValue: averageStats ? (averageStats as any)[axis.key] || 0 : undefined,
+      value: stats[axis.key] || 0,
+      avgValue: averageStats ? averageStats[axis.key] || 0 : undefined,
     }));
 
     const angleSlice = (Math.PI * 2) / data.length;
