@@ -53,10 +53,15 @@ export interface SingerMetadata {
   artistTags: Record<string, string[]>;
 }
 
+async function readPublicJson(response: Response, filename: string): Promise<unknown> {
+  try { return await response.json(); }
+  catch { throw new Error(`${filename}のJSON形式が不正です`); }
+}
+
 export async function fetchSingerMetadata(): Promise<SingerMetadata> {
   const response = await fetch(`${import.meta.env.BASE_URL}singer-metadata.json`);
   if (!response.ok) throw new Error(`Failed to fetch singer metadata: ${response.status}`);
-  return response.json() as Promise<SingerMetadata>;
+  return readPublicJson(response, 'singer-metadata.json') as Promise<SingerMetadata>;
 }
 
 export async function fetchCatalogSnapshot(): Promise<{ videos: ApiVideo[]; singers: ApiSingerSummary[] }> {
@@ -72,7 +77,7 @@ export async function fetchCatalogSnapshot(): Promise<{ videos: ApiVideo[]; sing
 export async function fetchSingerProfiles(): Promise<SingerProfile[]> {
   const response = await fetch(`${import.meta.env.BASE_URL}singer-profiles.json`);
   if (!response.ok) throw new Error(`Failed to fetch singer profiles: ${response.status}`);
-  return parseSingerProfiles(await response.json());
+  return parseSingerProfiles(await readPublicJson(response, 'singer-profiles.json'));
 }
 
 export async function fetchVideoParticipants(videoIds: ReadonlySet<string>): Promise<Map<string, VideoParticipant[]>> {
@@ -106,7 +111,7 @@ export async function fetchEditorialCollections(refs: EditorialReferences): Prom
 export async function fetchOriginalSongs(): Promise<OriginalSong[]> {
   const res = await fetch(`${import.meta.env.BASE_URL}original-songs.json`);
   if (!res.ok) throw new Error(`Failed to fetch original song catalog: ${res.status}`);
-  return parseOriginalSongs(await res.json());
+  return parseOriginalSongs(await readPublicJson(res, 'original-songs.json'));
 }
 
 export async function fetchOriginalSongDetails(knownOriginalKeys: ReadonlySet<string>): Promise<Map<string, OriginalSongDetail>> {

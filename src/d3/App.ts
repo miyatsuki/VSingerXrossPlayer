@@ -51,6 +51,7 @@ export class App {
   private groupingSelect: HTMLSelectElement | null = null;
   private resultCount: HTMLSpanElement | null = null;
   private routeNotice: HTMLSpanElement | null = null;
+  private dataWarnings: string[] = [];
   private playlistButton: HTMLButtonElement | null = null;
   private columnPlaylist: ColumnPlaylist | null = null;
   private songComparison: SongComparison | null = null;
@@ -176,7 +177,7 @@ export class App {
       console.log('[App] Initialization complete');
     } catch (error) {
       console.error('[App] Failed to initialize:', error);
-      this.showError('Failed to load data');
+      this.showError(error instanceof Error ? error.message : '原因を特定できませんでした');
     }
   }
 
@@ -204,6 +205,7 @@ export class App {
     } catch (error) {
       this.originalSongDetailsError = true;
       console.warn('[App] Original song details are unavailable:', error);
+      this.dataWarnings.push('原曲公式動画の編集データを読み込めませんでした。original-song-details.jsonを確認してください。');
     }
     const apiVideos = Array.from(catalog.videos.values());
     try {
@@ -211,6 +213,7 @@ export class App {
       for (const video of apiVideos) video.participants = participants.get(video.video_id) || video.participants;
     } catch (error) {
       console.warn('[App] Participant evidence is unavailable:', error);
+      this.dataWarnings.push('共演者の編集データを読み込めませんでした。video-participants.jsonを確認してください。');
     }
     let annotations: Awaited<ReturnType<typeof fetchVerifiedAnnotations>> = { tags: [], annotations: [] };
     try {
@@ -219,6 +222,7 @@ export class App {
           ? [[video.video_id, video.duration] as const] : [])));
     } catch (error) {
       console.warn('[App] Verified listening annotations are unavailable:', error);
+      this.dataWarnings.push('歌唱タグの編集データを読み込めませんでした。listening-tags.jsonとvideo-annotations.jsonを確認してください。');
     }
     const usedTagIds = new Set(annotations.annotations.flatMap(item => item.tagIds));
     this.listeningTags = new Map(annotations.tags.filter(tag => usedTagIds.has(tag.id))
@@ -234,6 +238,7 @@ export class App {
       });
     } catch (error) {
       console.warn('[App] Editorial collections are unavailable:', error);
+      this.dataWarnings.push('編集特集のデータを読み込めませんでした。editorial-collections.jsonを確認してください。');
     }
 
     this.similarity = new SingerSimilarity(apiVideos, originalSongs);
@@ -509,6 +514,10 @@ export class App {
     this.routeNotice = document.createElement('span');
     this.routeNotice.className = 'browse-route-notice';
     this.routeNotice.setAttribute('role', 'status');
+    const dataNotice = document.createElement('span');
+    dataNotice.className = 'browse-route-notice';
+    dataNotice.setAttribute('role', 'alert');
+    dataNotice.textContent = this.dataWarnings.join(' ');
     this.playlistButton = document.createElement('button');
     this.playlistButton.type = 'button';
     this.playlistButton.className = 'column-playlist-trigger';
@@ -550,7 +559,7 @@ export class App {
     this.singerPageButton.onclick = () => this.openCurrentSingerPage();
     this.controls.append(this.searchInput, this.groupingSelect, this.filterDetails,
       this.resultCount, this.playlistButton, this.comparisonButton, this.singerPageButton,
-      this.editorialButton, this.omakaseButton, this.libraryButton, this.routeNotice);
+      this.editorialButton, this.omakaseButton, this.libraryButton, this.routeNotice, dataNotice);
     parent.appendChild(this.controls);
     this.updateBrowseControls();
     this.applyFilters();
@@ -854,23 +863,18 @@ export class App {
   private showError(message: string) {
     const appContainer = document.getElementById('app');
     if (appContainer) {
-      appContainer.innerHTML = `
-        <div style="
-          color: white;
-          padding: 20px;
-          background: #1d1d1d;
-          min-height: 100vh;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        ">
-          <div style="text-align: center;">
-            <h1 style="font-size: 24px; margin-bottom: 20px;">Error</h1>
-            <p style="font-size: 16px; color: rgba(255,255,255,0.8);">${message}</p>
-          </div>
-        </div>
-      `;
+      const panel = document.createElement('div');
+      panel.className = 'app-load-error';
+      const heading = document.createElement('h1');
+      heading.textContent = 'データを読み込めませんでした';
+      const detail = document.createElement('p');
+      detail.textContent = message;
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.textContent = '再読み込み';
+      retry.onclick = () => window.location.reload();
+      panel.append(heading, detail, retry);
+      appContainer.replaceChildren(panel);
     }
   }
 
