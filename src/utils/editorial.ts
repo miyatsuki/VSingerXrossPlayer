@@ -11,7 +11,7 @@ export function recentCovers(songs: readonly Song[], limit = 5, allowedSingerNam
   for (const song of sorted) {
     if (seenVideos.has(song.video_url)) continue;
     const lead = song.singers?.[0] || song.singer_name || '';
-    if ((singerCounts.get(lead) || 0) >= 2) continue;
+    if (!allowedSingerNames && (singerCounts.get(lead) || 0) >= 2) continue;
     selected.push(song);
     seenVideos.add(song.video_url);
     singerCounts.set(lead, (singerCounts.get(lead) || 0) + 1);

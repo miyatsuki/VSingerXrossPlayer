@@ -14,5 +14,6 @@ test('recent covers are deterministic, omit unknown dates, and diversify singers
   ];
   assert.deepEqual(recentCovers(songs, 3).map(song => song.id), ['1', '2', '4']);
   assert.deepEqual(recentCovers(songs, 5, new Set(['B'])).map(song => song.id), ['4']);
+  assert.deepEqual(recentCovers(songs, 5, new Set(['A'])).map(song => song.id), ['1', '2', '3']);
   assert.deepEqual(recentCovers([], 5), []);
 });
