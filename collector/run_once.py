@@ -15,18 +15,21 @@ Supported URL formats:
 """
 
 import argparse
+import json
+import os
 import sys
 import time
 from typing import List
+from pathlib import Path
 
 from .channel_registry import load_channel_registry
+from .candidates import ROOT, known_video_ids, load_candidate_urls, plan_explicit_videos, video_id_from_url
 from .config import get_collector_settings
 from .local_db import LocalSingerVideoIndexRepository, LocalVideoRepository, get_store
 from .enricher import VideoEnricher
 from .gemini_client import GeminiClient
 from .openai_text_client import OpenAITextClient
 from more_itertools import chunked
-from .url_parser import IdentifierType, parse_youtube_url
 from .youtube_client import YouTubeClient
 
 
@@ -40,13 +43,15 @@ def collect_videos(
     """Collect and enrich only the explicitly supplied YouTube videos."""
     video_ids = []
     for value in video_urls:
-        identifier_type, video_id = parse_youtube_url(value)
-        if identifier_type != IdentifierType.VIDEO_ID:
-            raise ValueError(f"Not a YouTube video URL: {value}")
+        try:
+            video_id = video_id_from_url(value)
+        except ValueError as error:
+            raise ValueError(f"Not a YouTube video URL: {value}") from error
         if video_id not in video_ids:
             video_ids.append(video_id)
 
-    videos = youtube_client.fetch_videos(video_ids)
+    videos = [video for chunk in chunked(video_ids, 50)
+              for video in youtube_client.fetch_videos(list(chunk))]
     found_ids = {video.video_id for video in videos}
     missing_ids = [video_id for video_id in video_ids if video_id not in found_ids]
     if missing_ids:
@@ -276,6 +281,9 @@ def main(
     overwrite: bool = False,
     metadata_only: bool = False,
     song_search_results: int = 0,
+    candidate_files: List[str] | None = None,
+    max_youtube_requests: int = 0,
+    youtube_retries: int = 2,
 ) -> int:
     """
     Main entry point for the collector.
@@ -286,9 +294,20 @@ def main(
       max_song_videos: Maximum SONG videos per channel (0 = no limit)
       overwrite: Re-process existing videos (default: False)
     """
+    try:
+        explicit_urls = (video_urls or []) + load_candidate_urls(candidate_files or [])
+        explicit_plan = plan_explicit_videos(explicit_urls, known_video_ids(), overwrite)
+    except (ValueError, OSError, json.JSONDecodeError, KeyError) as error:
+        print(f"Invalid collection candidates: {error}", file=sys.stderr)
+        return 1
+    selected_urls = [f"https://www.youtube.com/watch?v={video_id}"
+                     for video_id in explicit_plan["selectedVideoIds"]]
+    if not selected_urls and not channel_urls:
+        print("No new explicit videos to collect")
+        return 0
     settings = get_collector_settings()
 
-    youtube_client = YouTubeClient(settings.youtube_api_key)
+    youtube_client = YouTubeClient(settings.youtube_api_key, max_youtube_requests, youtube_retries)
     store = get_store(settings)
     video_repo = LocalVideoRepository(store)
     index_repo = LocalSingerVideoIndexRepository(store)
@@ -322,9 +341,9 @@ def main(
     )
 
     failures = 0
-    if video_urls:
+    if selected_urls:
         try:
-            collect_videos(video_urls, youtube_client, video_repo, enricher, overwrite)
+            collect_videos(selected_urls, youtube_client, video_repo, enricher, overwrite)
         except Exception as error:
             failures += 1
             print(f"Error collecting explicit videos: {error}", file=sys.stderr)
@@ -355,6 +374,8 @@ def main(
             print(f"Error collecting channel {channel_url}: {e}", file=sys.stderr)
             continue
 
+    print(f"YouTube API HTTP requests: {youtube_client.request_count}"
+          f"{f' / {max_youtube_requests} limit' if max_youtube_requests else ''}")
     return 1 if failures else 0
 
 
@@ -375,6 +396,16 @@ def cli():
         dest="video_urls",
         help="Collect only this YouTube video (can be specified multiple times)",
     )
+    parser.add_argument("--candidate-file", action="append", default=[],
+                        help="JSON array of verified video URLs and selection reasons (repeatable)")
+    parser.add_argument("--dry-run", action="store_true",
+                        help="Plan locally without API keys or external requests")
+    parser.add_argument("--json", action="store_true",
+                        help="Print the dry-run plan as JSON")
+    parser.add_argument("--max-youtube-requests", type=int, default=0,
+                        help="Hard limit on YouTube API HTTP requests including retries (0 = unlimited)")
+    parser.add_argument("--youtube-retries", type=int, default=2,
+                        help="Retries for transient YouTube HTTP or network errors (default: 2)")
     parser.add_argument(
         "--max-videos",
         type=int,
@@ -411,11 +442,15 @@ def cli():
     )
 
     args = parser.parse_args()
+    for name in ("max_videos", "max_song_videos", "song_search_results",
+                 "max_youtube_requests", "youtube_retries"):
+        if getattr(args, name) < 0:
+            parser.error(f"--{name.replace('_', '-')} must be zero or positive")
 
-    if not args.channel_urls and not args.video_urls:
+    if not args.channel_urls and not args.video_urls and not args.candidate_file:
         # Collect every channel registered in the shared channel catalog.
-        settings = get_collector_settings()
-        registered_channels = load_channel_registry(settings.channels_path)
+        channels_path = Path(os.environ.get("CHANNELS_PATH", ROOT / "public" / "channels.json"))
+        registered_channels = load_channel_registry(channels_path)
         if not registered_channels:
             print("Error: No channels are registered", file=sys.stderr)
             print(
@@ -423,6 +458,35 @@ def cli():
             )
             sys.exit(1)
         args.channel_urls = list(registered_channels)
+
+    if args.dry_run:
+        try:
+            urls = (args.video_urls or []) + load_candidate_urls(args.candidate_file)
+            plan = plan_explicit_videos(urls, known_video_ids(), args.overwrite)
+        except (ValueError, OSError, json.JSONDecodeError, KeyError) as error:
+            print(f"Invalid collection candidates: {error}", file=sys.stderr)
+            return 1
+        report = {"explicit": plan, "channelTargets": args.channel_urls or [],
+                  "maxVideosPerChannel": args.max_videos,
+                  "maxSongVideosPerChannel": args.max_song_videos,
+                  "songSearchResultsPerChannel": args.song_search_results,
+                  "metadataOnly": args.metadata_only, "overwrite": args.overwrite,
+                  "maxYoutubeRequests": args.max_youtube_requests,
+                  "youtubeRetries": args.youtube_retries,
+                  "externalRequestsMade": 0,
+                  "note": "Channel video counts and AI/API cost need an API-backed run; this offline plan does not estimate them."}
+        if args.json:
+            print(json.dumps(report, ensure_ascii=False, indent=2))
+        else:
+            print(f"Explicit videos to collect: {len(plan['selectedVideoIds'])} "
+                  f"(duplicates {len(plan['duplicateVideoIds'])}, existing {len(plan['existingVideoIds'])})")
+            print(f"Minimum videos.list calls: {plan['minimumVideosListCalls']}")
+            print(f"Channel targets: {len(report['channelTargets'])}; max videos/channel: {args.max_videos or 'unlimited'}; "
+                  f"max songs/channel: {args.max_song_videos or 'unlimited'}")
+            print(f"YouTube HTTP request limit: {args.max_youtube_requests or 'unlimited'}; "
+                  f"retries per request: {args.youtube_retries}")
+            print("External requests made: 0. Channel counts and AI/API cost require an API-backed run.")
+        return 0
 
     return main(
         args.channel_urls or [],
@@ -432,6 +496,9 @@ def cli():
         args.overwrite,
         args.metadata_only,
         args.song_search_results,
+        args.candidate_file,
+        args.max_youtube_requests,
+        args.youtube_retries,
     )
 
 

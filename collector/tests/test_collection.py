@@ -1,20 +1,100 @@
 import unittest
 import json
 import tempfile
+import io
+import os
 from pathlib import Path
+from contextlib import redirect_stdout
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
+import requests
 
 from collector.models import VideoRecord
 from collector.channel_registry import load_channel_registry, register_channel
 from collector.enrich_batch import enrich_channel
 from collector.enricher import VideoEnricher
 from collector.local_db import LocalJsonStore, LocalSingerVideoIndexRepository, LocalVideoRepository
-from collector.run_once import collect_channel, collect_videos
+from collector.run_once import collect_channel, collect_videos, cli as collect_cli
+from collector.candidates import load_candidate_urls, plan_explicit_videos, video_id_from_url
 from collector.youtube_client import YouTubeClient
 
 
 class CollectionTest(unittest.TestCase):
+    def test_youtube_request_budget_counts_retries_and_stops_before_next_call(self):
+        client = YouTubeClient('key', max_requests=2, max_retries=2)
+        response = Mock(status_code=200)
+        response.json.return_value = {'items': []}
+        params = {'part': 'snippet'}
+        with patch('collector.youtube_client.requests.get', side_effect=[requests.Timeout(), response]) as get, \
+             patch('collector.youtube_client.time.sleep') as sleep:
+            self.assertEqual(client._get('videos', params), {'items': []})
+            self.assertEqual(get.call_count, 2)
+            self.assertEqual(get.call_args.kwargs['timeout'], 20)
+            sleep.assert_called_once()
+            with self.assertRaisesRegex(RuntimeError, 'request limit reached'):
+                client._get('videos', params)
+        self.assertEqual(client.request_count, 2)
+        self.assertEqual(params, {'part': 'snippet'})
+
+    def test_youtube_transient_http_error_respects_retry_limit(self):
+        client = YouTubeClient('key', max_retries=1)
+        failing = Mock(status_code=503)
+        failing.raise_for_status.side_effect = requests.HTTPError('unavailable')
+        with patch('collector.youtube_client.requests.get', return_value=failing) as get, \
+             patch('collector.youtube_client.time.sleep'):
+            with self.assertRaises(requests.HTTPError):
+                client._get('videos', {})
+        self.assertEqual(get.call_count, 2)
+        self.assertEqual(client.request_count, 2)
+
+    def test_candidate_urls_validate_hosts_and_deduplicate_known_videos(self):
+        video_id = 'HvAeHfEh2Xg'
+        self.assertEqual(video_id_from_url(f'https://youtu.be/{video_id}?t=10'), video_id)
+        self.assertEqual(video_id_from_url(f'https://www.youtube.com/shorts/{video_id}'), video_id)
+        for value in (f'https://youtube.com.evil.test/watch?v={video_id}',
+                      f'http://www.youtube.com/watch?v={video_id}',
+                      'https://www.youtube.com/watch?v=short',
+                      'https://www.youtube.com/channel/UCxxxxxxxxxxxxxxxxxxxxxx'):
+            with self.assertRaises(ValueError):
+                video_id_from_url(value)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'candidates.json'
+            path.write_text(json.dumps([
+                {'videoUrl': f'https://youtu.be/{video_id}', 'reason': '比較したいカバー'},
+                {'videoUrl': f'https://www.youtube.com/watch?v={video_id}', 'reason': '重複'},
+            ]), encoding='utf-8')
+            urls = load_candidate_urls([str(path)])
+            plan = plan_explicit_videos(urls, {video_id})
+            self.assertEqual(plan['selectedVideoIds'], [])
+            self.assertEqual(plan['duplicateVideoIds'], [video_id])
+            self.assertEqual(plan['existingVideoIds'], [video_id])
+            self.assertEqual(plan_explicit_videos(urls, {video_id}, overwrite=True)['selectedVideoIds'], [video_id])
+
+    def test_dry_run_needs_no_api_keys_or_network(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            candidate = root / 'candidates.json'
+            candidate.write_text(json.dumps([{'videoUrl': 'https://youtu.be/HvAeHfEh2Xg',
+                                              'reason': '比較候補'}]), encoding='utf-8')
+            output = io.StringIO()
+            with patch.dict(os.environ, {'PUBLIC_DATA_DIR': str(root),
+                                          'LOCAL_STORE_PATH': str(root / 'missing.json')}), \
+                 patch('sys.argv', ['vsxp-collect', '--candidate-file', str(candidate), '--dry-run', '--json']), \
+                 patch('collector.run_once.get_collector_settings', side_effect=AssertionError('API settings used')), \
+                 redirect_stdout(output):
+                self.assertEqual(collect_cli(), 0)
+            report = json.loads(output.getvalue())
+            self.assertEqual(report['externalRequestsMade'], 0)
+            self.assertEqual(report['explicit']['selectedVideoIds'], ['HvAeHfEh2Xg'])
+
+    def test_explicit_video_details_are_fetched_in_api_sized_batches(self):
+        youtube, repo, enricher = Mock(), Mock(), Mock()
+        youtube.fetch_videos.side_effect = [[], []]
+        urls = [f'https://www.youtube.com/watch?v={index:011d}' for index in range(51)]
+        with self.assertRaisesRegex(ValueError, 'Videos not found'):
+            collect_videos(urls, youtube, repo, enricher)
+        self.assertEqual([len(call.args[0]) for call in youtube.fetch_videos.call_args_list], [50, 1])
+
     def test_failed_public_write_keeps_previous_snapshot_selected(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

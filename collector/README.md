@@ -88,6 +88,33 @@ uv run vsxp-collect \
   --metadata-only
 ```
 
+複数の確認済み動画を収集するときは、候補ファイルを使えます。JSON配列の各行に
+`videoUrl` と選定理由 `reason` を記入します。YouTubeの正規のHTTPS動画URLだけを
+受け付けます。候補ファイルの理由は収集の判断用で、公開データには転記しません。
+
+```json
+[
+  { "videoUrl": "https://www.youtube.com/watch?v=VIDEO_ID", "reason": "同じ原曲の別歌唱として確認" }
+]
+```
+
+実行前にAPIキー不要・外部通信なしで、重複、既収録動画、実行対象、最低限の
+`videos.list` 呼び出し数を確認できます。既収録動画は通常スキップし、`--overwrite`
+を指定した場合だけ再取得します。
+
+```bash
+uv run vsxp-collect --candidate-file candidates.json --dry-run --json
+uv run vsxp-collect --candidate-file candidates.json --metadata-only \
+  --max-youtube-requests 20 --youtube-retries 1
+```
+
+`--max-youtube-requests` は再試行を含むYouTube Data APIへのHTTPリクエスト数の
+実行時上限で、到達後は追加リクエストを送らず失敗として終了します。0は無制限です。
+`--youtube-retries` は一時的な通信エラー・429・5xxへの再試行回数です。
+実行終了時にYouTubeリクエストの実数を表示します。この上限にはGemini/OpenAIの
+リクエストや各APIの料金・クォータ単位は含まれません。`--dry-run` でもチャンネルの
+動画件数とAI/API費用は外部通信せずに確定できないため表示しません。
+
 `--metadata-only` は類似度計算に必要な原曲・歌手・grounding根拠だけを収集し、
 コメント分析、AI特徴量、サビ解析を省略します。
 

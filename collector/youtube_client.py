@@ -1,4 +1,5 @@
 from typing import Any, Dict, List, Set
+import time
 
 import isodate
 import requests
@@ -49,16 +50,35 @@ class YouTubeVideo:
 class YouTubeClient:
     """Client for YouTube Data API v3."""
 
-    def __init__(self, api_key: str):
+    def __init__(self, api_key: str, max_requests: int = 0, max_retries: int = 2):
+        if max_requests < 0 or max_retries < 0:
+            raise ValueError("YouTube request limits must be non-negative")
         self.api_key = api_key
+        self.max_requests = max_requests
+        self.max_retries = max_retries
+        self.request_count = 0
 
     def _get(self, endpoint: str, params: Dict[str, Any]) -> Dict[str, Any]:
         """Make a GET request to YouTube API."""
-        params["key"] = self.api_key
+        params = {**params, "key": self.api_key}
         url = f"{BASE_URL}/{endpoint}"
-        response = requests.get(url, params=params)
-        response.raise_for_status()
-        return response.json()
+        for attempt in range(self.max_retries + 1):
+            if self.max_requests and self.request_count >= self.max_requests:
+                raise RuntimeError(f"YouTube API request limit reached: {self.max_requests}")
+            self.request_count += 1
+            try:
+                response = requests.get(url, params=params, timeout=20)
+            except (requests.Timeout, requests.ConnectionError):
+                if attempt >= self.max_retries:
+                    raise
+                time.sleep(min(2 ** attempt, 4))
+                continue
+            if response.status_code in {429, 500, 502, 503, 504} and attempt < self.max_retries:
+                time.sleep(min(2 ** attempt, 4))
+                continue
+            response.raise_for_status()
+            return response.json()
+        raise RuntimeError("YouTube API request failed")
 
     def resolve_channel_id(self, url_or_id: str) -> str:
         """
