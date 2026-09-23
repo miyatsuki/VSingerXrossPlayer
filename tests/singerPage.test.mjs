@@ -60,6 +60,7 @@ test('intro songs favor existing curated videos then fill gaps from recent uploa
     .map(song => song.id), ['a', 'c', 'b']);
   assert.equal(selectIntroSongs(songs, ['aaaaaaaaaaa']).curatedCount, 1);
   assert.deepEqual(selectIntroSongs(songs).songs.map(song => song.id), ['c', 'b', 'a']);
+  assert.deepEqual(selectIntroSongs([], ['missing']).songs, []);
 });
 
 test('artist tendencies count distinct videos without splitting joint credits', () => {
