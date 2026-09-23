@@ -10,7 +10,7 @@
 | 4. 公開データ・編集ファイル・保存互換・旧URL | コードと隔離環境で確認 | snapshot `407785d2fd56bb4325c0` は367動画・93歌い手で整合。編集注釈0件、参加者2動画、編集特集0件を検証。旧URL・ID移行・破損保存・保存済み欠損動画は[統合記録](validation-2026-09-23.md)とテストで確認。実公開版の切り戻しは未実施。 |
 | 5. READMEと運用コマンド | 現行コードに合わせて更新 | [README](../README.md)に動的特集、分析値が未公開であること、候補レビュー、公開snapshot・復元の案内を記載。[collector手順](../collector/README.md)と[公開カタログ運用](catalog-operations.md)を参照。 |
 | 6. 保存を破壊しない切り戻し | 手順作成済み、実デプロイは未確認 | [公開版の切り戻し](release-rollback.md)で端末内バックアップ、保存形式互換、snapshot復元、再確認を規定。公開サイトの実切り戻しはしていない。 |
-| 7. レビュー・画像・引き継ぎ | 記録あり、PR単位は対象なし | 今回はローカルの小さなコミットで進めておりPRは未作成。[検証記録](validation-2026-09-23.md)、[シナリオ記録](scenario-validation-2026-09-23.md)、[画面画像](validation-screenshots/)、[TODO](implementation-plans/TODO.md)を次の実装者が参照できる。PRを作成する場合は該当差分の検証手順と画像を本文へ載せる。 |
+| 7. レビュー・画像・引き継ぎ | 記録あり、PR単位は対象なし | 今回はローカルの小さなコミットで進めておりPRは未作成。[検証記録](validation-2026-09-23.md)、[シナリオ記録](scenario-validation-2026-09-23.md)、[画面画像40点](validation-screenshots/)、[TODO](implementation-plans/TODO.md)を次の実装者が参照できる。PRを作成する場合は該当差分の検証手順と画像を本文へ載せる。 |
 
 ## 今回のオフライン検証
 
