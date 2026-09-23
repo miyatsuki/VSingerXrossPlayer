@@ -3,6 +3,50 @@ import assert from 'node:assert/strict';
 import { moduleUrl } from './loadTypeScript.mjs';
 
 const { YouTubePlayer } = await import(moduleUrl('src/player/YouTubePlayer.ts'));
+const { PlaybackQueue } = await import(moduleUrl('src/player/PlaybackQueue.ts'));
+
+test('multi-song queue advances the YouTube adapter to the next video', async () => {
+  const originalWindow = globalThis.window;
+  const originalDocument = globalThis.document;
+  const calls = [];
+  let instance;
+  class FakePlayer {
+    constructor(_element, options) { this.events = options.events; instance = this; }
+    cueVideoById(options) { this.videoId = options.videoId; calls.push(['cue', options.videoId]); }
+    loadVideoById(options) { this.videoId = options.videoId; calls.push(['play', options.videoId]); }
+    getVideoData() { return { video_id: this.videoId }; }
+    destroy() {}
+  }
+  globalThis.window = {
+    YT: { Player: FakePlayer }, location: { origin: 'http://localhost' },
+    setTimeout() { return 1; }, clearTimeout() {},
+  };
+  globalThis.document = { createElement: () => ({}) };
+  const queue = new PlaybackQueue();
+  queue.replace(['AAAAAAAAAAA', 'BBBBBBBBBBB', 'CCCCCCCCCCC']);
+  const player = new YouTubePlayer({ replaceChildren() {} }, {
+    onPlaying() {}, onPaused() {}, onEnded() {}, onError() {}, onAutoplayBlocked() {},
+  });
+  try {
+    const initial = player.load(queue.current, false);
+    await Promise.resolve();
+    instance.events.onReady();
+    await initial;
+    assert.equal(queue.hasNext, true);
+    await player.load(queue.next(), true);
+    assert.equal(queue.current.videoId, 'BBBBBBBBBBB');
+    await player.load(queue.next(), true);
+    assert.equal(queue.current.videoId, 'CCCCCCCCCCC');
+    assert.equal(queue.hasNext, false);
+    assert.deepEqual(calls, [
+      ['cue', 'AAAAAAAAAAA'], ['play', 'BBBBBBBBBBB'], ['play', 'CCCCCCCCCCC'],
+    ]);
+  } finally {
+    player.destroy();
+    globalThis.window = originalWindow;
+    globalThis.document = originalDocument;
+  }
+});
 
 test('ignores stale video events and retries after an unresponsive embed', async () => {
   const originalWindow = globalThis.window;
