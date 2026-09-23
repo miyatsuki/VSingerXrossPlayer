@@ -1,6 +1,7 @@
 import { Category, Singer, Song } from '../types';
 import { fetchVideos, fetchSingers, fetchOriginalSongs, fetchSingerMetadata, fetchSingerProfiles, fetchVerifiedAnnotations, SingerMetadata } from '../api/client';
 import { matchesListeningTags } from '../domain/listeningTags';
+import { VerifiedTagIndex } from '../domain/tagEvidence';
 import type { ListeningTag, ListeningTagKind } from '../domain/listeningTags';
 import { Catalog, createCatalog, SingerRegistry } from '../domain/catalog';
 import { BrowseGroup, formatBrowseRoute, parseBrowseRoute } from '../state/browseRoute';
@@ -152,7 +153,7 @@ export class App {
             } catch {
               return { heardSingers: new Set<string>(), favoriteSingers: new Set<string>(), available: false };
             }
-          });
+          }, new VerifiedTagIndex(Array.from(this.songsByVideo.values())));
       }
 
       // Listen to navigation changes

@@ -1,5 +1,6 @@
 import { SingerSimilarity } from '../utils/singerSimilarity';
 import { buildOmakaseSequence, pickOmakaseSong, rankSingerMatches, DiscoveryOrder, DiscoveryPreferences } from '../utils/discoveryRanking';
+import { VerifiedTagIndex } from '../domain/tagEvidence';
 import './singerDiscovery.css';
 
 type DiscoveryMode = 'singers' | 'songs' | 'artists';
@@ -45,7 +46,7 @@ export class SingerDiscovery {
     private onQueueVideo?: (videoId: string) => void,
     private getPreferences: () => DiscoveryPreferences = () => ({
       heardSingers: new Set(), favoriteSingers: new Set(), available: false,
-    })) {
+    }), private tagIndex = new VerifiedTagIndex([])) {
     this.trigger.className = 'discovery-trigger';
     this.trigger.textContent = '選曲類似マップ';
     this.trigger.type = 'button';
@@ -262,6 +263,18 @@ export class SingerDiscovery {
       if (Math.min(count, match.songCount) < 3) reason.textContent += ' · 登録曲が少ないため参考値';
       const songs = document.createElement('div');
       songs.className = 'discovery-songs';
+      const sharedTags = this.tagIndex.shared(singer, match.singer).slice(0, 3);
+      let tagReason: HTMLParagraphElement | null = null;
+      if (sharedTags.length) {
+        tagReason = document.createElement('p');
+        tagReason.textContent = `別々の登録動画で共通する確認済みタグ: ${sharedTags.map(tag => tag.label).join(' · ')}。類似度の点数には加えていません。`;
+        for (const tag of sharedTags) {
+          songs.appendChild(this.youtubeLink(tag.sourceVideoId, `基準側「${tag.label}」の動画`,
+            `${singer}の確認済みタグ「${tag.label}」の動画`));
+          songs.appendChild(this.youtubeLink(tag.targetVideoId, `候補側「${tag.label}」の動画`,
+            `${match.singer}の確認済みタグ「${tag.label}」の動画`));
+        }
+      }
       for (const song of match.independentCovers) {
         songs.appendChild(this.youtubeLink(
           song.videoId,
@@ -287,7 +300,11 @@ export class SingerDiscovery {
         match.independentCovers.length ? '別動画のカバーを再生' : '同じ動画を再生',
         () => this.onPlayVideo?.(firstVideo)));
       if (firstVideo && this.onQueueVideo) actions.appendChild(this.action('次に再生', () => this.onQueueVideo?.(firstVideo)));
-      item.append(title, reason, songs, actions);
+      if (sharedTags.length && this.onPlayVideo) actions.appendChild(this.action(
+        `「${sharedTags[0].label}」の動画を再生`, () => this.onPlayVideo?.(sharedTags[0].targetVideoId)));
+      item.append(title, reason);
+      if (tagReason) item.appendChild(tagReason);
+      item.append(songs, actions);
       list.appendChild(item);
     }
     this.results.append(list, this.note('共通原曲には別動画のカバーと同じ動画での一致が含まれます。類似度の計算ではこの2種類を同じ原曲として扱い、原曲アーティストの別曲を選ぶ傾向で最大25点分を補完します。定番曲・定番アーティストの重みを下げています。'));
@@ -342,6 +359,20 @@ export class SingerDiscovery {
         : `選曲類似度 ${Math.round(match.score * 100)}/100`;
       const actions = document.createElement('div');
       actions.className = 'discovery-omakase-actions';
+      const tag = this.tagIndex.shared(this.selectedSinger, match.singer)[0];
+      let tagReason: HTMLParagraphElement | null = null;
+      let sourceTagLink: HTMLAnchorElement | null = null;
+      let tagLink: HTMLAnchorElement | null = null;
+      if (tag) {
+        tagReason = document.createElement('p');
+        tagReason.textContent = `双方の別々の登録動画に確認済みタグ「${tag.label}」。選曲類似度の点数には含めていません。`;
+        sourceTagLink = this.youtubeLink(tag.sourceVideoId, `基準側「${tag.label}」の動画を開く`,
+          `${this.selectedSinger}の確認済みタグ「${tag.label}」の動画`);
+        tagLink = this.youtubeLink(tag.targetVideoId, `候補側「${tag.label}」の動画を開く`,
+          `${match.singer}の確認済みタグ「${tag.label}」の動画`);
+        if (this.onPlayVideo) actions.appendChild(this.action(`「${tag.label}」の動画を再生`,
+          () => this.onPlayVideo?.(tag.targetVideoId)));
+      }
       if (song && this.onPlayVideo) actions.appendChild(this.action('この候補を再生', () => this.onPlayVideo?.(song.videoId)));
       if (song && this.onQueueVideo) actions.appendChild(this.action('キューの次に追加', () => this.onQueueVideo?.(song.videoId)));
       if (this.onOpenSinger) actions.appendChild(this.action('歌い手ページ', () => this.onOpenSinger?.(match.singer)));
@@ -355,7 +386,9 @@ export class SingerDiscovery {
         card.querySelector<HTMLButtonElement>('button:last-child')?.focus();
       };
       actions.appendChild(next);
-      card.append(heading, reason, detail, actions);
+      card.append(heading, reason, detail);
+      if (tagReason && sourceTagLink && tagLink) card.append(tagReason, sourceTagLink, tagLink);
+      card.appendChild(actions);
     };
     showCandidate();
     return card;
