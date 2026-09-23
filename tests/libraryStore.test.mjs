@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { moduleUrl } from './loadTypeScript.mjs';
 
-const { LibraryStore, libraryKey, maxLibraryFileBytes, parseLibrary } = await import(moduleUrl(new URL('../src/storage/libraryStore.ts', import.meta.url)));
+const { LibraryStore, emptyLibrary, libraryImportNotice, libraryKey, maxLibraryFileBytes, parseLibrary } = await import(moduleUrl(new URL('../src/storage/libraryStore.ts', import.meta.url)));
 
 test('favorites and watch later persist independently and notify subscribers', () => {
   const values = new Map();
@@ -122,6 +122,8 @@ test('the earlier v1 save without history remains readable', () => {
   assert.equal(parsed.recordHistory, true);
   assert.deepEqual(parsed.moments, []);
   assert.deepEqual(parsed.collections, []);
+  assert.match(libraryImportNotice(JSON.stringify(oldSave)), /以前の保存形式.*再生履歴.*好きな瞬間.*選曲集.*履歴の記録設定/);
+  assert.equal(libraryImportNotice(JSON.stringify(emptyLibrary())), null);
 });
 
 test('old singer names migrate without losing removed videos or duplicating favorites', () => {

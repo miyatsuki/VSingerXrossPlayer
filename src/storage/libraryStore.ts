@@ -128,6 +128,19 @@ export function parseLibrary(raw: string): LibraryData {
   } as LibraryData;
 }
 
+export function libraryImportNotice(raw: string): string | null {
+  const value = JSON.parse(raw) as Record<string, unknown>;
+  const missing = [
+    ['history', '再生履歴'],
+    ['moments', '好きな瞬間'],
+    ['collections', '選曲集'],
+  ].filter(([key]) => !(key in value)).map(([, label]) => label);
+  const historySettingMissing = !('recordHistory' in value);
+  if (!missing.length && !historySettingMissing) return null;
+  const additions = missing.length ? `${missing.join('・')}は空として補完します。` : '';
+  return `以前の保存形式です。${additions}${historySettingMissing ? '履歴の記録設定はオンとして補完します。' : ''}`;
+}
+
 export class LibraryStore {
   private storage: Storage;
   private listeners = new Set<() => void>();

@@ -1,5 +1,5 @@
 import type { Category, Singer, Song } from '../types';
-import { LibraryStore, maxLibraryFileBytes, parseLibrary } from '../storage/libraryStore';
+import { LibraryStore, libraryImportNotice, maxLibraryFileBytes, parseLibrary } from '../storage/libraryStore';
 import type { LibraryData, Moment, SavedCollection } from '../storage/libraryStore';
 import { formatVideoMomentHash } from '../state/browseRoute';
 import { formatSharedCollectionHash } from '../state/sharedCollection';
@@ -344,6 +344,12 @@ export class LibraryPanel {
         const incoming = parseLibrary(raw);
         const detail = document.createElement('p');
         detail.textContent = `読み込み内容: お気に入り ${incoming.favorites.length}件、あとで聴く ${incoming.watchLater.length}件、履歴 ${incoming.history.length}件、好きな瞬間 ${incoming.moments.length}件、選曲集 ${incoming.collections.length}件。${current ? `現在の内容: お気に入り ${current.favorites.length}件、あとで聴く ${current.watchLater.length}件、履歴 ${current.history.length}件、好きな瞬間 ${current.moments.length}件、選曲集 ${current.collections.length}件。` : '現在の内容は読み取れません。'}`;
+        const importNotice = libraryImportNotice(raw);
+        if (importNotice) {
+          const notice = document.createElement('p');
+          notice.textContent = importNotice;
+          preview.appendChild(notice);
+        }
         const apply = this.button('現在のライブラリを置き換えて読み込む', () => {
           try {
             this.store.replaceFromJson(raw);
