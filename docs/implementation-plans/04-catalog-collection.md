@@ -25,11 +25,11 @@
 
 ## 完了条件・検証
 
-- [ ] レポートはAPIキーなしで既存公開JSONから生成でき、frontendと同じ原曲照合結果を使うか共通fixtureで一致を保証する。
-- [ ] オフラインで重複、途中失敗、再試行、上限、原曲ID保持、公開フィールド整合を検証する。
-- [ ] コラボ発見時に歌手と公式チャンネルを混同しない。編集済みプロフィール・タグ・原曲リンクを収集で上書きしない。
-- [ ] privateなgrounding情報やキーが公開JSONに含まれない。
-- [ ] `uv run --project collector --extra dev python -m unittest discover -s collector/tests -v`を通す。公開契約変更時はNodeテスト・型・ビルドも通す。
+- [x] レポートはAPIキーなしで既存公開JSONから生成でき、frontendと同じ原曲照合結果を使うか共通fixtureで一致を保証する。
+- [x] オフラインで重複、途中失敗、再試行、上限、原曲ID保持、公開フィールド整合を検証する。
+- [x] コラボ発見時に歌手と公式チャンネルを混同しない。編集済みプロフィール・タグ・原曲リンクを収集で上書きしない。
+- [x] privateなgrounding情報やキーが公開JSONに含まれない。
+- [x] collectorのオフラインテストを通し、公開契約変更時はNodeテスト・型・ビルドも通す。
 - [x] 少量の実収集後、追加動画、独立カバー数、エラー、YouTube APIリクエスト数の前後差分を記録する（[実収集記録](../collection-validation-2026-09-23.md)）。AI APIの正確な消費量は未計測。
 
 クォータ見積もりは実装時の[YouTube公式資料](https://developers.google.com/youtube/v3/determine_quota_cost)を確認する。検索クォータやAPI料金があるため、上限なしの全件再解析を標準手順にしない。
@@ -45,3 +45,5 @@
 候補JSONのURLと選定理由を読み込み、YouTube動画IDの検証、重複・既収録の除外、50件ずつの動画取得を追加した。`--dry-run` はAPIキーなしで対象と最低限の動画詳細取得回数を表示する。実行時にはYouTubeへのHTTPリクエスト上限と一時エラーの再試行上限を指定でき、実リクエスト数を報告する。チャンネル件数とAI API費用の事前確定は残作業。2動画の実収集と公開差分の確認は完了した。
 
 新しい公開世代では収集時の展開前の歌手名を`source_singer_names`へ保持し、編集済みの`video-participants.json`を検証して出典・確認状態付きの`participants`を載せる。現行世代は実API収集後に公開され、この追加フィールドと取得済みdurationを含む。画面は確認記録ファイルも別途読み込める。
+
+2026-09-24にAPIキーを使わず`npm run catalog:report -- --json`を再実行し、公開367動画・原曲340群・独立した複数カバー23群を確認した。collectorのオフラインテスト56件は`uv run --no-sync --project collector --extra dev python -m unittest discover -s collector/tests -q`で通過。通常の`uv run`は作業環境のuvキャッシュがサンドボックス外にあり初期化できなかったため、既存仮想環境を利用した。共通fixtureの原曲照合、公開契約、候補重複、途中失敗・再試行、予算上限、編集データ保護、grounding除外は各テストで確認した。公開スナップショットから`grounding`、`api_key`、`AIza`等の文字列が見つからないことも確認した。次の実収集はYouTube APIキーの交換まで実行しない。
