@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { moduleUrl } from './loadTypeScript.mjs';
 
-const { recentCovers, tokyoWeekStart, weeklyAddedCovers } = await import(moduleUrl(new URL('../src/utils/editorial.ts', import.meta.url)));
+const { collaborationCovers, moodCovers, recentCovers, tokyoWeekStart,
+  unheardSingerCovers, weeklyAddedCovers } = await import(moduleUrl(new URL('../src/utils/editorial.ts', import.meta.url)));
 
 test('recent covers are deterministic, omit unknown dates, and diversify singers', () => {
   const songs = [
@@ -31,4 +32,43 @@ test('weekly additions use Monday midnight in Tokyo and do not infer missing fir
   assert.deepEqual(weeklyAddedCovers(songs, new Date('2026-09-22T00:00:00Z')).map(song => song.id), ['d']);
   assert.deepEqual(weeklyAddedCovers(songs, new Date('2026-09-20T14:59:59Z')).map(song => song.id), ['b']);
   assert.deepEqual(weeklyAddedCovers(songs, new Date('2026-09-22T00:00:00Z'), 0), []);
+});
+
+test('unheard singers use local viewed history and select one video per singer', () => {
+  const songs = [
+    { id: 'a', video_url: 'aaaaaaaaaaa', published_at: '2026-09-23', singers: ['A'] },
+    { id: 'b', video_url: 'bbbbbbbbbbb', published_at: '2026-09-22', singers: ['A'] },
+    { id: 'c', video_url: 'ccccccccccc', published_at: '2026-09-21', singers: ['B'] },
+    { id: 'd', video_url: 'ddddddddddd', singers: ['C'] },
+  ];
+  assert.deepEqual(unheardSingerCovers(songs, new Set(['aaaaaaaaaaa'])).map(song => song.id), ['c', 'd']);
+  assert.deepEqual(unheardSingerCovers(songs, new Set(songs.map(song => song.video_url))), []);
+  assert.deepEqual(unheardSingerCovers([], new Set()), []);
+});
+
+test('collaboration discovery needs confirmed participants and an unheard co-singer', () => {
+  const confirmed = name => ({ name, status: 'confirmed' });
+  const songs = [
+    { id: 'heard', video_url: 'aaaaaaaaaaa', published_at: '2026-09-23', singers: ['A'] },
+    { id: 'collab', video_url: 'bbbbbbbbbbb', published_at: '2026-09-22', singers: ['A', 'B'],
+      participants: [confirmed('A'), confirmed('B')] },
+    { id: 'same-guest', video_url: 'ccccccccccc', singers: ['A', 'B'],
+      participants: [confirmed('A'), confirmed('B')] },
+    { id: 'unverified', video_url: 'ddddddddddd', singers: ['A', 'C'],
+      participants: [confirmed('A'), { name: 'C', status: 'unverified' }] },
+  ];
+  assert.deepEqual(collaborationCovers(songs, new Set(['aaaaaaaaaaa'])).map(song => song.id), ['collab']);
+  assert.deepEqual(collaborationCovers(songs, new Set(songs.map(song => song.video_url))), []);
+});
+
+test('mood collections only use reviewed video-level annotations', () => {
+  const annotation = status => ({ status, tagIds: ['mood-night'] });
+  const songs = [
+    { id: 'a', video_url: 'aaaaaaaaaaa', singers: ['A'], annotation: annotation('verified') },
+    { id: 'b', video_url: 'bbbbbbbbbbb', singers: ['A'], annotation: annotation('verified') },
+    { id: 'c', video_url: 'ccccccccccc', singers: ['B'], annotation: annotation('draft') },
+    { id: 'd', video_url: 'ddddddddddd', singers: ['C'], annotation: annotation('verified') },
+  ];
+  assert.deepEqual(moodCovers(songs, 'mood-night').map(song => song.id), ['a', 'd']);
+  assert.deepEqual(moodCovers(songs, 'mood-energizing'), []);
 });

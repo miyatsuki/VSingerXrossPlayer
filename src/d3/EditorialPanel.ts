@@ -1,6 +1,7 @@
 import type { Category, Song } from '../types';
 import { LibraryStore } from '../storage/libraryStore';
-import { recentCovers, tokyoWeekStart, weeklyAddedCovers } from '../utils/editorial';
+import { collaborationCovers, moodCovers, recentCovers, tokyoWeekStart,
+  unheardSingerCovers, weeklyAddedCovers } from '../utils/editorial';
 import { formatPublishedDate } from '../utils/format';
 import { formatSharedCollectionHash } from '../state/sharedCollection';
 import { shareWithCopy } from '../utils/shareLink';
@@ -40,6 +41,16 @@ export class EditorialPanel {
     this.mode.add(new Option('全体から', 'all'));
     this.mode.add(new Option('お気に入り歌い手から', 'favorites'));
     this.mode.add(new Option('今週アプリに初めて収録', 'added'));
+    this.mode.add(new Option('まだ聴いていない5人', 'unheard'));
+    this.mode.add(new Option('コラボから知る5人', 'collaborations'));
+    if (songs.some(song => song.annotation?.status === 'verified'
+      && song.annotation.tagIds.includes('mood-night'))) {
+      this.mode.add(new Option('夜に聴きたい', 'mood-night'));
+    }
+    if (songs.some(song => song.annotation?.status === 'verified'
+      && song.annotation.tagIds.includes('mood-energizing'))) {
+      this.mode.add(new Option('元気が出る', 'mood-energizing'));
+    }
     this.mode.onchange = () => { this.status.textContent = ''; this.manualLink.hidden = true; this.render(); };
     this.content = document.createElement('div');
     this.status.setAttribute('role', 'status');
@@ -73,12 +84,29 @@ export class EditorialPanel {
       }
     }
     const added = this.mode.value === 'added';
-    const songs = added ? weeklyAddedCovers(this.songs, new Date()) : recentCovers(this.songs, 5, allowed);
+    let viewedIds = new Set<string>();
+    try {
+      viewedIds = new Set(this.library.read().history.filter(item => item.viewed).map(item => item.videoId));
+    } catch {
+      // Public catalog can still be browsed when local storage is unavailable.
+    }
+    const mode = this.mode.value;
+    const songs = added ? weeklyAddedCovers(this.songs, new Date())
+      : mode === 'unheard' ? unheardSingerCovers(this.songs, viewedIds)
+      : mode === 'collaborations' ? collaborationCovers(this.songs, viewedIds)
+      : mode === 'mood-night' || mode === 'mood-energizing' ? moodCovers(this.songs, mode)
+      : recentCovers(this.songs, 5, allowed);
     const explanation = document.createElement('p');
     explanation.textContent = added
       ? `アプリに初めて収録した日時が、東京時間の今週（月曜開始・${tokyoWeekStart(new Date())}〜）に入る動画です。投稿日とは異なります。初回収録日のない古いデータは含めません。`
       : this.mode.value === 'favorites'
       ? 'この端末でお気に入りにした歌い手の、収録動画の投稿日順です。'
+      : mode === 'unheard'
+      ? 'この端末で視聴済みの動画に登場していない歌い手から、1人1本ずつ選びました。履歴を削除すると候補も変わります。'
+      : mode === 'collaborations'
+      ? '確認済みの共演者を含む未視聴動画から、まだ聴いていない共演者を1人ずつ紹介します。'
+      : mode === 'mood-night' || mode === 'mood-energizing'
+      ? '実動画の確認済み注釈に付いた気分タグから選びました。気分は編集者の提案です。'
       : '公開スナップショットに収録された動画を投稿日順に選びました。アプリへの追加日ではありません。';
     this.content.appendChild(explanation);
     if (!songs.length) {
@@ -87,12 +115,20 @@ export class EditorialPanel {
         ? '今週の初回収録日が記録された動画はありません。過去の収録日は推測しません。'
         : this.mode.value === 'favorites'
         ? 'お気に入りの歌い手の投稿がありません。歌い手ページから保存できます。'
+        : mode === 'unheard' ? '未視聴の歌い手が見つかりません。視聴履歴を変えると候補が変わります。'
+        : mode === 'collaborations' ? '確認済みの共演者を含む未視聴動画がありません。'
+        : mode === 'mood-night' || mode === 'mood-energizing' ? '確認済みの気分タグが付いた動画がありません。'
         : '投稿日が確認できる動画はありません。';
       this.content.appendChild(empty);
       return;
     }
     const title = added ? '今週アプリに追加された歌唱'
-      : this.mode.value === 'favorites' ? 'お気に入り歌い手の最近の歌唱' : '最近投稿された歌唱';
+      : mode === 'favorites' ? 'お気に入り歌い手の最近の歌唱'
+      : mode === 'unheard' ? 'まだ聴いていない5人'
+      : mode === 'collaborations' ? 'コラボから知る5人'
+      : mode === 'mood-night' ? '夜に聴きたい'
+      : mode === 'mood-energizing' ? '元気が出る'
+      : '最近投稿された歌唱';
     const entries = songs.map(song => ({ entryId: crypto.randomUUID(), videoId: song.video_url }));
     const actions = document.createElement('div');
     actions.className = 'editorial-panel-actions';
@@ -104,7 +140,7 @@ export class EditorialPanel {
     actions.appendChild(this.button('この曲順を選曲集に保存', () => {
       try {
         this.library.saveCollection(title, entries,
-          `${added ? 'アプリへの初回収録日' : '投稿日'}順で選んだ歌唱。保存時点の曲順です。`);
+          `${explanation.textContent} 保存時点の曲順です。`);
         this.status.textContent = `${songs.length}本をマイライブラリに保存しました`;
       } catch (error) {
         this.status.textContent = error instanceof Error ? error.message : '選曲集を保存できませんでした';
@@ -129,7 +165,7 @@ export class EditorialPanel {
       const detail = document.createElement('span');
       const date = added && song.first_seen_at
         ? `初回収録 ${new Intl.DateTimeFormat('ja-JP', { timeZone: 'Asia/Tokyo', dateStyle: 'medium' }).format(new Date(song.first_seen_at))}`
-        : formatPublishedDate(song.published_at!);
+        : song.published_at ? formatPublishedDate(song.published_at) : '投稿日不明';
       detail.textContent = `${song.singers?.join(' / ') || song.singer_name || '歌い手不明'} · ${date}`;
       item.append(title, detail, this.button('再生', () => { this.hide(); this.onPlay(song); }));
       list.appendChild(item);
