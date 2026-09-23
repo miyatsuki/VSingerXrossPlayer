@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { moduleUrl } from './loadTypeScript.mjs';
 
 const listeningTagsUrl = moduleUrl(new URL('../src/domain/listeningTags.ts', import.meta.url));
-const { filterBrowseCategories } = await import(moduleUrl(new URL('../src/state/browseState.ts', import.meta.url), {
+const { BrowseState, filterBrowseCategories } = await import(moduleUrl(new URL('../src/state/browseState.ts', import.meta.url), {
   '../domain/listeningTags': listeningTagsUrl,
 }));
 
@@ -33,4 +33,22 @@ test('unseen filter excludes played videos without changing other browse state',
     singers, new Map(), tags, new Set(['aaaaaaaaaaa']));
   assert.deepEqual(result.categories, []);
   assert.equal(filters.unseenOnly, false);
+});
+
+test('route restore keeps only available filters and opening a singer clears filters that could hide them', () => {
+  const state = new BrowseState();
+  state.restore({ kind: 'browse', group: 'artists', query: '  Ｎｉｇｈｔ  ',
+    tag: 'label-a', artist: '作者', unseen: true,
+    listeningTags: ['mood-night', 'retired-tag'] },
+  new Set(['label-a']), new Set(['作者']), new Set(['mood-night']));
+  assert.equal(state.group, 'artists');
+  assert.equal(state.searchText, 'night');
+  assert.deepEqual([...state.selectedListeningTagIds], ['mood-night']);
+  assert.equal(state.toRoute('cat', 'aaaaaaaaaaa').unseen, true);
+  state.openSinger();
+  assert.equal(state.group, 'singers');
+  assert.equal(state.searchText, '');
+  assert.equal(state.unseenOnly, false);
+  assert.equal(state.selectedListeningTagIds.size, 0);
+  assert.equal(state.toRoute().tag, '');
 });

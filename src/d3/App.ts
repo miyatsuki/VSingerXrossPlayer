@@ -7,7 +7,7 @@ import type { OriginalSongDetail } from '../domain/originalSongDetails';
 import type { ListeningTag, ListeningTagKind } from '../domain/listeningTags';
 import { Catalog, createCatalog, resolveOriginalRef, SingerRegistry, videoWithCurrentSingerNames } from '../domain/catalog';
 import { BrowseGroup, formatBrowseRoute, parseBrowseRoute } from '../state/browseRoute';
-import { filterBrowseCategories } from '../state/browseState';
+import { BrowseState, filterBrowseCategories } from '../state/browseState';
 import type { Moment, SavedCollection } from '../storage/libraryStore';
 import { groupVideosByOriginal } from '../utils/browseGroups';
 import { NavigationController, NavigationState } from './NavigationController';
@@ -42,8 +42,7 @@ export class App {
 
   private categories: Category[] = [];
   private categorySets: Record<'songs' | 'artists' | 'singers', Category[]> = { songs: [], artists: [], singers: [] };
-  private browseMode: 'songs' | 'singers' = 'songs';
-  private songGrouping: 'songs' | 'artists' = 'songs';
+  private browseState = new BrowseState();
   private welcomePanel: WelcomePanel | null = null;
   private controls: HTMLDivElement | null = null;
   private searchInput: HTMLInputElement | null = null;
@@ -72,7 +71,6 @@ export class App {
   private metrics = new LocalMetrics();
   private handleMetricsActivity = () => this.metrics.recordActivity();
   private songsByVideo = new Map<string, Song>();
-  private searchText = '';
   private handleSearchShortcut = (event: KeyboardEvent) => {
     if (event.key !== '/' || event.altKey || event.ctrlKey || event.metaKey || !this.searchInput) return;
     const target = event.target as HTMLElement | null;
@@ -80,14 +78,10 @@ export class App {
     event.preventDefault();
     this.searchInput.focus();
   };
-  private selectedTag = '';
-  private selectedArtist = '';
-  private unseenOnly = false;
   private listeningTags = new Map<string, ListeningTag>();
   private editorialCollections: EditorialCollection[] = [];
   private originalSongDetails = new Map<string, OriginalSongDetail>();
   private originalSongDetailsError = false;
-  private selectedListeningTagIds = new Set<string>();
   private listeningTagCheckboxes = new Map<string, HTMLInputElement>();
   private singers: Singer[] = [];
   private singerMap = new Map<string, Singer>();
@@ -190,7 +184,7 @@ export class App {
       // Listen to navigation changes
       this.navigation.addListener(this.handleItemSelection);
       this.libraryStore.subscribe(() => {
-        if (this.unseenOnly) this.applyFilters();
+        if (this.browseState.unseenOnly) this.applyFilters();
         this.singerDiscovery?.refreshForLibraryChange();
       });
       this.libraryStore.subscribeAction(action => {
@@ -457,7 +451,7 @@ export class App {
     this.searchInput.setAttribute('aria-label', '曲名、歌い手、原曲アーティストを検索');
     this.searchInput.setAttribute('aria-keyshortcuts', '/');
     this.searchInput.oninput = () => {
-      this.searchText = this.searchInput?.value.trim().normalize('NFKC').toLocaleLowerCase() || '';
+      this.browseState.searchText = this.searchInput?.value.trim().normalize('NFKC').toLocaleLowerCase() || '';
       this.applyUserFilters();
     };
 
@@ -472,14 +466,14 @@ export class App {
       ]))
         .sort((a, b) => a.localeCompare(b, 'ja')).map(tag => [tag, tag] as [string, string]),
     ], value => {
-      this.selectedTag = value;
+      this.browseState.selectedTag = value;
       this.applyUserFilters(true);
     });
     this.artistSelect = this.makeSelect('原曲アーティスト', [
       ['', 'すべての原曲アーティスト'],
       ...this.categorySets.artists.map(category => [category.title, category.title] as [string, string]),
     ], value => {
-      this.selectedArtist = value;
+      this.browseState.selectedArtist = value;
       this.applyUserFilters(true);
     });
     this.filterDetails = document.createElement('details');
@@ -491,7 +485,7 @@ export class App {
     this.unseenCheckbox = document.createElement('input');
     this.unseenCheckbox.type = 'checkbox';
     this.unseenCheckbox.onchange = () => {
-      this.unseenOnly = this.unseenCheckbox?.checked || false;
+      this.browseState.unseenOnly = this.unseenCheckbox?.checked || false;
       this.applyUserFilters(true);
     };
     unseenLabel.append(this.unseenCheckbox, 'この端末で未聴の歌唱だけ');
@@ -518,8 +512,8 @@ export class App {
           checkbox.type = 'checkbox';
           checkbox.value = tag.id;
           checkbox.onchange = () => {
-            if (checkbox.checked) this.selectedListeningTagIds.add(tag.id);
-            else this.selectedListeningTagIds.delete(tag.id);
+            if (checkbox.checked) this.browseState.selectedListeningTagIds.add(tag.id);
+            else this.browseState.selectedListeningTagIds.delete(tag.id);
             this.applyUserFilters(true);
           };
           this.listeningTagCheckboxes.set(tag.id, checkbox);
@@ -532,7 +526,7 @@ export class App {
       clear.type = 'button';
       clear.textContent = '歌唱タグの選択を解除';
       clear.onclick = () => {
-        this.selectedListeningTagIds.clear();
+        this.browseState.selectedListeningTagIds.clear();
         for (const checkbox of this.listeningTagCheckboxes.values()) checkbox.checked = false;
         this.applyUserFilters(true);
       };
@@ -610,12 +604,11 @@ export class App {
   }
 
   private updateBrowseControls() {
-    if (this.groupingSelect) this.groupingSelect.value = this.browseMode === 'singers' ? 'singers' : this.songGrouping;
+    if (this.groupingSelect) this.groupingSelect.value = this.browseState.group;
   }
 
   private chooseBrowseGroup(group: BrowseGroup) {
-    this.browseMode = group === 'singers' ? 'singers' : 'songs';
-    if (group !== 'singers') this.songGrouping = group;
+    this.browseState.chooseGroup(group);
     this.updateBrowseControls();
     this.applyUserFilters(true);
     this.searchInput?.focus();
@@ -631,14 +624,8 @@ export class App {
 
   private writeBrowseUrl(push = false) {
     if (this.suppressUrlWrites) return;
-    const group: BrowseGroup = this.browseMode === 'singers' ? 'singers' : this.songGrouping;
-    const hash = formatBrowseRoute({
-      kind: 'browse', group, query: this.searchText, tag: this.selectedTag,
-      artist: this.selectedArtist, unseen: this.unseenOnly,
-      listeningTags: Array.from(this.selectedListeningTagIds).sort(),
-      categoryId: this.navigation?.getCurrentCategory()?.id,
-      videoId: this.navigation?.getCurrentItem()?.id,
-    });
+    const hash = formatBrowseRoute(this.browseState.toRoute(
+      this.navigation?.getCurrentCategory()?.id, this.navigation?.getCurrentItem()?.id));
     if (`#${window.location.hash.replace(/^#/, '')}` === hash) return;
     window.history[push ? 'pushState' : 'replaceState'](null, '', hash);
   }
@@ -659,23 +646,16 @@ export class App {
     if (this.routeNotice) this.routeNotice.textContent = '';
     this.suppressUrlWrites = true;
     if (route) {
-      let group = route.group;
-      if (route.kind === 'singer') group = 'singers';
-      if (route.kind === 'song' || route.kind === 'video') group = 'songs';
-      this.browseMode = group === 'singers' ? 'singers' : 'songs';
-      if (group !== 'singers') this.songGrouping = group;
-      this.searchText = route.query.trim().normalize('NFKC').toLocaleLowerCase();
-      this.selectedTag = Array.from(this.tagSelect?.options || []).some(option => option.value === route.tag) ? route.tag : '';
-      this.selectedArtist = Array.from(this.artistSelect?.options || []).some(option => option.value === route.artist) ? route.artist : '';
-      this.unseenOnly = route.unseen === true;
-      this.selectedListeningTagIds = new Set((route.listeningTags || [])
-        .filter(id => this.listeningTags.has(id)));
+      this.browseState.restore(route,
+        new Set(Array.from(this.tagSelect?.options || []).map(option => option.value)),
+        new Set(Array.from(this.artistSelect?.options || []).map(option => option.value)),
+        new Set(this.listeningTags.keys()));
       if (this.searchInput) this.searchInput.value = route.query;
-      if (this.tagSelect) this.tagSelect.value = this.selectedTag;
-      if (this.artistSelect) this.artistSelect.value = this.selectedArtist;
-      if (this.unseenCheckbox) this.unseenCheckbox.checked = this.unseenOnly;
+      if (this.tagSelect) this.tagSelect.value = this.browseState.selectedTag;
+      if (this.artistSelect) this.artistSelect.value = this.browseState.selectedArtist;
+      if (this.unseenCheckbox) this.unseenCheckbox.checked = this.browseState.unseenOnly;
       for (const [id, checkbox] of this.listeningTagCheckboxes) {
-        checkbox.checked = this.selectedListeningTagIds.has(id);
+        checkbox.checked = this.browseState.selectedListeningTagIds.has(id);
       }
       this.updateBrowseControls();
       this.applyFilters();
@@ -722,21 +702,18 @@ export class App {
   };
 
   private applyFilters() {
-    const mode = this.browseMode === 'singers' ? 'singers' : this.songGrouping;
+    const mode = this.browseState.group;
     const source = this.categorySets[mode];
     let viewedIds = new Set<string>();
-    if (this.unseenOnly) {
+    if (this.browseState.unseenOnly) {
       try {
         viewedIds = new Set(this.libraryStore.read().history.filter(item => item.viewed).map(item => item.videoId));
       } catch {
         if (this.routeNotice) this.routeNotice.textContent = '保存データを読み取れないため、未聴の絞り込みを適用できません。';
       }
     }
-    const filtered = filterBrowseCategories(source, {
-      mode, searchText: this.searchText, selectedTag: this.selectedTag,
-      selectedArtist: this.selectedArtist, unseenOnly: this.unseenOnly,
-      selectedListeningTagIds: this.selectedListeningTagIds,
-    }, this.singerMap, this.singerByName, this.listeningTags, viewedIds);
+    const filtered = filterBrowseCategories(source, this.browseState.filters,
+      this.singerMap, this.singerByName, this.listeningTags, viewedIds);
     this.categories = filtered.categories;
     if (this.resultCount) {
       const videoCount = new Set(this.categories.flatMap(category => category.items.map(song => song.video_url))).size;
@@ -782,13 +759,12 @@ export class App {
     const singer = this.singerByName.get(name);
     if (!singer) return;
     this.songComparison?.hide();
-    this.browseMode = 'singers';
-    this.searchText = '';
-    this.selectedTag = '';
-    this.selectedArtist = '';
+    this.browseState.openSinger();
     if (this.searchInput) this.searchInput.value = '';
     if (this.tagSelect) this.tagSelect.value = '';
     if (this.artistSelect) this.artistSelect.value = '';
+    if (this.unseenCheckbox) this.unseenCheckbox.checked = false;
+    for (const checkbox of this.listeningTagCheckboxes.values()) checkbox.checked = false;
     this.updateBrowseControls();
     this.applyUserFilters(true);
     this.navigation?.select(`cat_singer_${singer.id}`);
