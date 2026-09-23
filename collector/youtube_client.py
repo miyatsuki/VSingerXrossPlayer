@@ -68,15 +68,20 @@ class YouTubeClient:
             self.request_count += 1
             try:
                 response = requests.get(url, params=params, timeout=20)
-            except (requests.Timeout, requests.ConnectionError):
+            except (requests.Timeout, requests.ConnectionError) as error:
                 if attempt >= self.max_retries:
-                    raise
+                    raise RuntimeError(
+                        f"YouTube API network error: {type(error).__name__}"
+                    ) from None
                 time.sleep(min(2 ** attempt, 4))
                 continue
             if response.status_code in {429, 500, 502, 503, 504} and attempt < self.max_retries:
                 time.sleep(min(2 ** attempt, 4))
                 continue
-            response.raise_for_status()
+            try:
+                response.raise_for_status()
+            except requests.HTTPError:
+                raise RuntimeError(f"YouTube API HTTP {response.status_code}") from None
             return response.json()
         raise RuntimeError("YouTube API request failed")
 

@@ -72,10 +72,18 @@ class CollectionTest(unittest.TestCase):
         failing.raise_for_status.side_effect = requests.HTTPError('unavailable')
         with patch('collector.youtube_client.requests.get', return_value=failing) as get, \
              patch('collector.youtube_client.time.sleep'):
-            with self.assertRaises(requests.HTTPError):
+            with self.assertRaisesRegex(RuntimeError, 'YouTube API HTTP 503'):
                 client._get('videos', {})
         self.assertEqual(get.call_count, 2)
         self.assertEqual(client.request_count, 2)
+
+    def test_youtube_network_error_does_not_expose_api_key(self):
+        client = YouTubeClient('secret-key', max_retries=0)
+        with patch('collector.youtube_client.requests.get',
+                   side_effect=requests.ConnectionError('https://example.test/?key=secret-key')):
+            with self.assertRaisesRegex(RuntimeError, '^YouTube API network error: ConnectionError$') as caught:
+                client._get('videos', {})
+        self.assertNotIn('secret-key', str(caught.exception))
 
     def test_candidate_urls_validate_hosts_and_deduplicate_known_videos(self):
         video_id = 'HvAeHfEh2Xg'
