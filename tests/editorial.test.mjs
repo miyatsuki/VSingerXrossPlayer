@@ -34,6 +34,21 @@ test('weekly additions use Monday midnight in Tokyo and do not infer missing fir
   assert.deepEqual(weeklyAddedCovers(songs, new Date('2026-09-22T00:00:00Z'), 0), []);
 });
 
+test('weekly choices stay fixed during a Tokyo week and change only with catalog or week boundary', () => {
+  const songs = [
+    { id: 'a', video_url: 'aaaaaaaaaaa', singers: ['A'], first_seen_at: '2026-09-21T01:00:00Z' },
+    { id: 'b', video_url: 'bbbbbbbbbbb', singers: ['B'], first_seen_at: '2026-09-22T01:00:00Z' },
+  ];
+  const start = new Date('2026-09-21T00:00:00Z');
+  const end = new Date('2026-09-27T14:59:59Z');
+  assert.deepEqual(weeklyAddedCovers(songs, start).map(song => song.id), ['b', 'a']);
+  assert.deepEqual(weeklyAddedCovers(songs, end).map(song => song.id), ['b', 'a']);
+  const updated = [...songs, { id: 'c', video_url: 'ccccccccccc', singers: ['C'],
+    first_seen_at: '2026-09-23T01:00:00Z' }];
+  assert.deepEqual(weeklyAddedCovers(updated, end).map(song => song.id), ['c', 'b', 'a']);
+  assert.deepEqual(weeklyAddedCovers(updated, new Date('2026-09-27T15:00:00Z')), []);
+});
+
 test('unheard singers use local viewed history and select one video per singer', () => {
   const songs = [
     { id: 'a', video_url: 'aaaaaaaaaaa', published_at: '2026-09-23', singers: ['A'] },
