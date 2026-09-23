@@ -65,6 +65,16 @@ test('a saved moment attaches its time range only to the first queued video', ()
   assert.equal(queue.next(), null);
 });
 
+test('repeat all can restart a queue with a single video', () => {
+  const queue = new PlaybackQueue();
+  const only = queue.replace([a]);
+  assert.equal(queue.hasNext, false);
+  queue.setRepeat('all');
+  assert.equal(queue.hasNext, true);
+  assert.equal(queue.next().entryId, only.entryId);
+  assert.equal(queue.next(true).entryId, only.entryId);
+});
+
 test('restoring a saved collection preserves order and ranges but creates fresh queue identities', () => {
   const queue = new PlaybackQueue();
   queue.replaceEntries([

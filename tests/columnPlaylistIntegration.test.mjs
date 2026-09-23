@@ -51,6 +51,7 @@ function fixture() {
   const previous = { window: globalThis.window, document: globalThis.document,
     performance: globalThis.performance };
   const players = [];
+  const loads = [];
   const intervals = new Map();
   let timerId = 0;
   let timeMs = 0;
@@ -64,7 +65,7 @@ function fixture() {
       players.push(this);
     }
     cueVideoById(options) { this.videoId = options.videoId; this.position = options.startSeconds || 0; }
-    loadVideoById(options) { this.videoId = options.videoId; this.position = options.startSeconds || 0; }
+    loadVideoById(options) { this.videoId = options.videoId; this.position = options.startSeconds || 0; loads.push(options.videoId); }
     getVideoData() { return { video_id: this.videoId }; }
     getCurrentTime() { return this.position; }
     getDuration() { return this.duration; }
@@ -95,7 +96,7 @@ function fixture() {
   const panel = new ColumnPlaylist(root, () => {}, undefined, library);
   const button = label => root.find(node => node.tagName === 'button' && node.textContent === label);
   return {
-    panel, root, library, players, button,
+    panel, root, library, players, loads, button,
     status: () => root.find(node => node.tagName === 'p' && node.className === 'column-playlist-count').textContent,
     advance: seconds => { timeMs += seconds * 1000; for (const callback of [...intervals.values()]) callback(); },
     restore: () => {
@@ -150,6 +151,27 @@ test('manual next wraps from the last queued video when repeat all is on', async
     app.button('次へ').onclick();
     await flush();
     assert.equal(app.players[0].videoId, ids[0]);
+  } finally { app.restore(); }
+});
+
+test('manual next restarts the only video when repeat all is on', async () => {
+  const app = fixture();
+  try {
+    app.panel.show(category, [ids[0]]);
+    await flush();
+    app.players[0].events.onReady();
+    await flush();
+    assert.equal(app.button('次へ（キューに次の曲なし）').disabled, true);
+    app.button('リピート: オフ').onclick();
+    assert.equal(app.button('次へ').disabled, false);
+    app.button('次へ').onclick();
+    await flush();
+    assert.deepEqual(app.loads, [ids[0]]);
+    app.players[0].position = 80;
+    app.button('次へ').onclick();
+    await flush();
+    assert.deepEqual(app.loads, [ids[0], ids[0]]);
+    assert.equal(app.players[0].position, 0);
   } finally { app.restore(); }
 });
 

@@ -22,8 +22,7 @@ export class PlaybackQueue {
   get shuffle(): boolean { return this.shuffled; }
   get hasNext(): boolean {
     const index = this.playOrder.indexOf(this.activeId || '');
-    return index >= 0 && (index < this.playOrder.length - 1
-      || this.repeatMode === 'all' && this.playOrder.length > 1);
+    return index >= 0 && (index < this.playOrder.length - 1 || this.repeatMode === 'all');
   }
   get hasPrevious(): boolean { return this.playOrder.indexOf(this.activeId || '') > 0; }
 

@@ -354,7 +354,7 @@ export class ColumnPlaylist {
 
   private renderQueue() {
     this.queueHeading.textContent = `再生キュー（${this.queue.items.length}本）`;
-    this.queueHint.hidden = this.queue.items.length > 1;
+    this.queueHint.hidden = this.queue.items.length > 1 || this.queue.hasNext;
     this.queueHint.textContent = this.queue.items.length === 0
       ? 'キューは空です。動画の「次に再生」か、列の「連続再生」で追加できます。'
       : '次へ進むには、別の動画の「次に再生」で追加するか、列の「連続再生」で複数曲を入れてください。';
