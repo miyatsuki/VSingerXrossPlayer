@@ -10,7 +10,7 @@
   right: 238px;
   z-index: 101;
 }
-.discovery-trigger, .transpose-trigger, .singer-discovery button, .singer-discovery select {
+.discovery-trigger, .transpose-trigger, .singer-discovery button, .singer-discovery select, .singer-discovery input {
   padding: 10px 14px;
   border: 1px solid #666;
   border-radius: 8px;
@@ -38,6 +38,10 @@
 .singer-discovery label { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .singer-discovery label[hidden] { display: none; }
 .singer-discovery select { max-width: 100%; min-width: 0; }
+.singer-discovery input { max-width: 100%; min-width: 0; }
+.discovery-zoom { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.discovery-zoom span { min-width: 88px; text-align: center; }
+.discovery-zoom button:disabled { opacity: 0.5; cursor: default; }
 .singer-discovery p { margin: 12px 0; overflow-wrap: anywhere; }
 .discovery-map {
   width: 100%;
@@ -75,6 +79,9 @@
 .discovery-node.is-low-data.is-selected text,
 .discovery-node.is-low-data:hover text,
 .discovery-node.is-low-data:focus text { display: block; }
+.discovery-node:not(.is-selected):not(.is-neighbor) text { display: none; }
+.discovery-node:not(.is-selected):not(.is-neighbor):hover text,
+.discovery-node:not(.is-selected):not(.is-neighbor):focus text { display: block; }
 .discovery-map.is-dense .discovery-node:not(.is-selected) text { display: none; }
 .discovery-map.is-dense .discovery-node:hover text,
 .discovery-map.is-dense .discovery-node:focus text { display: block; }

@@ -25,8 +25,13 @@ export class SingerDiscovery {
   private modeButton = document.createElement('button');
   private selectLabel = document.createTextNode('');
   private select = document.createElement('select');
+  private search = document.createElement('input');
   private order = document.createElement('select');
   private orderLabel = document.createElement('label');
+  private zoom = 1;
+  private zoomOut = document.createElement('button');
+  private zoomIn = document.createElement('button');
+  private zoomStatus = document.createElement('span');
   private results = document.createElement('div');
   private mode: DiscoveryMode = 'singers';
   private selectedSinger = '';
@@ -59,6 +64,7 @@ export class SingerDiscovery {
     this.modeButton.type = 'button';
     this.modeButton.onclick = () => {
       this.mode = this.mode === 'singers' ? 'songs' : this.mode === 'songs' ? 'artists' : 'singers';
+      this.search.value = '';
       this.populateSelect();
       this.render();
     };
@@ -68,6 +74,12 @@ export class SingerDiscovery {
     const header = document.createElement('header');
     header.append(this.heading, actions);
     const label = document.createElement('label');
+    const searchLabel = document.createElement('label');
+    this.search.type = 'search';
+    this.search.placeholder = '名前や曲名で探す';
+    this.search.setAttribute('aria-label', 'マップ内を検索');
+    this.search.oninput = () => { this.populateSelect(); this.render(); };
+    searchLabel.append('マップ内を検索 ', this.search);
     this.select.onchange = () => {
       if (this.mode === 'singers') this.selectedSinger = this.select.value;
       else if (this.mode === 'songs') this.selectedSong = this.select.value;
@@ -82,8 +94,17 @@ export class SingerDiscovery {
     this.order.add(new Option('少し広げる', 'wider'));
     this.order.onchange = () => this.render();
     this.orderLabel.append('候補の並び順 ', this.order);
+    const zoomControls = document.createElement('div');
+    zoomControls.className = 'discovery-zoom';
+    this.zoomOut.type = 'button';
+    this.zoomOut.textContent = '縮小';
+    this.zoomOut.onclick = () => { this.zoom = Math.max(1, this.zoom - 0.5); this.render(); };
+    this.zoomIn.type = 'button';
+    this.zoomIn.textContent = '拡大';
+    this.zoomIn.onclick = () => { this.zoom = Math.min(3, this.zoom + 0.5); this.render(); };
+    zoomControls.append(this.zoomOut, this.zoomStatus, this.zoomIn);
     this.results.setAttribute('aria-live', 'polite');
-    this.dialog.append(header, label, this.orderLabel, this.results);
+    this.dialog.append(header, searchLabel, label, this.orderLabel, zoomControls, this.results);
     this.dialog.addEventListener('close', () => {
       onClose();
       this.trigger.focus();
@@ -94,6 +115,7 @@ export class SingerDiscovery {
   setSinger(singer: string) {
     if (!this.similarity.repertoires.has(singer)) return;
     this.selectedSinger = singer;
+    this.search.value = '';
     if (this.mode === 'singers') this.select.value = singer;
   }
 
@@ -101,6 +123,7 @@ export class SingerDiscovery {
     const key = this.similarity.songKeyForVideo(videoId);
     if (!key) return;
     this.selectedSong = key;
+    this.search.value = '';
     const artist = this.similarity.artistKeyForVideo(videoId);
     if (artist) this.selectedArtist = artist;
     if (this.mode === 'songs') this.select.value = key;
@@ -119,20 +142,32 @@ export class SingerDiscovery {
       })) : Array.from(this.similarity.artistProfiles.values()).map(artist => ({
         value: artist.key, label: artist.name,
       }));
-    options.sort((a, b) => a.label.localeCompare(b.label, 'ja'));
-    for (const item of options) {
+    const query = this.search.value.trim().normalize('NFKC').toLocaleLowerCase();
+    const filtered = options.filter(item => item.label.normalize('NFKC').toLocaleLowerCase().includes(query));
+    filtered.sort((a, b) => a.label.localeCompare(b.label, 'ja'));
+    for (const item of filtered) {
       const option = document.createElement('option');
       option.value = item.value;
       option.textContent = item.label;
       this.select.appendChild(option);
     }
-    if (selected && options.some(option => option.value === selected)) this.select.value = selected;
+    if (!filtered.length) return;
+    if (selected && filtered.some(option => option.value === selected)) this.select.value = selected;
     if (this.mode === 'singers') this.selectedSinger = this.select.value;
     else if (this.mode === 'songs') this.selectedSong = this.select.value;
     else this.selectedArtist = this.select.value;
   }
 
   private render() {
+    this.zoomOut.disabled = this.zoom <= 1;
+    this.zoomIn.disabled = this.zoom >= 3;
+    this.zoomStatus.textContent = `表示倍率 ${Math.round(this.zoom * 100)}%`;
+    if (!this.select.value && this.search.value.trim()) {
+      this.updateModeText();
+      this.results.replaceChildren();
+      this.appendEmpty('検索に一致する項目がありません。');
+      return;
+    }
     if (this.mode === 'singers') this.renderSingers();
     else if (this.mode === 'songs') this.renderSongs();
     else this.renderArtists();
@@ -342,6 +377,7 @@ export class SingerDiscovery {
     map.setAttribute('aria-label', mapLabel);
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('viewBox', '0 0 800 520');
+    svg.style.width = `max(100%, ${Math.round(720 * this.zoom)}px)`;
     const positions = new Map(points.map(point => [point.id, {
       ...point, px: 40 + point.x * 720, py: 30 + point.y * 460,
     }]));
