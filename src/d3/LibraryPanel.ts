@@ -2,6 +2,7 @@ import type { Singer, Song } from '../types';
 import { LibraryStore, maxLibraryFileBytes, parseLibrary } from '../storage/libraryStore';
 import type { LibraryData, Moment, SavedCollection } from '../storage/libraryStore';
 import { formatVideoMomentHash } from '../state/browseRoute';
+import { formatSharedCollectionHash } from '../state/sharedCollection';
 import './libraryPanel.css';
 
 export class LibraryPanel {
@@ -113,7 +114,9 @@ export class LibraryPanel {
         youtube.href = `https://www.youtube.com/watch?v=${encodeURIComponent(moment.videoId)}&t=${Math.floor(moment.startSeconds)}s`;
         youtube.target = '_blank'; youtube.rel = 'noopener noreferrer'; youtube.textContent = 'YouTube';
         row.append(youtube, this.button('編集', () => this.showMomentEditor(row, moment)));
-        if (hash) row.appendChild(this.button('リンクをコピー', () => { void this.copyMomentLink(row, hash); }));
+        if (hash) row.appendChild(this.button('リンクをコピー', () => {
+          void this.copyAppLink(row, hash, 'メモを含まないリンクをコピーしました');
+        }));
         row.appendChild(this.button('削除', () => this.store.removeMoment(moment.id)));
         this.content.appendChild(row);
       }
@@ -129,6 +132,13 @@ export class LibraryPanel {
         row.append(label, this.button('再生キューに開く', () => {
           this.hide();
           this.onCollection(collection);
+        }), this.button('共有リンクをコピー', () => {
+          try {
+            const hash = formatSharedCollectionHash(collection);
+            void this.copyAppLink(row, hash, '選曲集のリンクをコピーしました');
+          } catch (error) {
+            this.status.textContent = error instanceof Error ? error.message : 'リンクを作れませんでした';
+          }
         }), this.button('削除', () => this.store.removeCollection(collection.id)));
         this.content.appendChild(row);
       }
@@ -181,12 +191,12 @@ export class LibraryPanel {
     label.focus();
   }
 
-  private async copyMomentLink(row: HTMLDivElement, hash: string) {
+  private async copyAppLink(row: HTMLDivElement, hash: string, successText: string) {
     const url = `${window.location.origin}${window.location.pathname}${hash}`;
     try {
       if (!navigator.clipboard?.writeText) throw new Error('コピーを利用できません');
       await navigator.clipboard.writeText(url);
-      this.status.textContent = 'メモを含まないリンクをコピーしました';
+      this.status.textContent = successText;
     } catch {
       const fallback = document.createElement('input');
       fallback.type = 'text'; fallback.readOnly = true;

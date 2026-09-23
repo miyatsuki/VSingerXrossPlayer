@@ -14,6 +14,9 @@ import { SingerDiscovery } from './SingerDiscovery';
 import { ColumnPlaylist, columnVideoIds } from './ColumnPlaylist';
 import { SongComparison } from './SongComparison';
 import { LibraryPanel } from './LibraryPanel';
+import { SharedCollectionPanel } from './SharedCollectionPanel';
+import { parseSharedCollectionHash } from '../state/sharedCollection';
+import type { SharedCollection } from '../state/sharedCollection';
 import { LibraryStore } from '../storage/libraryStore';
 import { SingerPage } from './SingerPage';
 import { EditorialPanel } from './EditorialPanel';
@@ -47,6 +50,7 @@ export class App {
   private comparisonButton: HTMLButtonElement | null = null;
   private libraryButton: HTMLButtonElement | null = null;
   private libraryPanel: LibraryPanel | null = null;
+  private sharedCollectionPanel: SharedCollectionPanel | null = null;
   private singerPage: SingerPage | null = null;
   private singerPageButton: HTMLButtonElement | null = null;
   private editorialButton: HTMLButtonElement | null = null;
@@ -99,6 +103,8 @@ export class App {
         this.libraryPanel = new LibraryPanel(appContainer, this.libraryStore, this.songsByVideo,
           this.singerMap, song => this.playSong(song), singer => this.openSinger(singer),
           moment => this.playMoment(moment), collection => this.playCollection(collection));
+        this.sharedCollectionPanel = new SharedCollectionPanel(appContainer, this.songsByVideo,
+          this.libraryStore, shared => this.playSharedCollection(shared));
         this.songComparison = new SongComparison(appContainer,
           (category, videoIds) => this.columnPlaylist?.show(category, videoIds),
           song => this.playSong(song), song => this.columnPlaylist?.enqueue(song, 'play-next'),
@@ -444,6 +450,13 @@ export class App {
   }
 
   private restoreFromUrl = () => {
+    if (window.location.hash.startsWith('#/collection/')) {
+      const shared = parseSharedCollectionHash(window.location.hash);
+      if (shared) this.sharedCollectionPanel?.show(shared);
+      else if (this.routeNotice) this.routeNotice.textContent = '共有選曲集のリンクを読み取れませんでした。';
+      return;
+    }
+    this.sharedCollectionPanel?.hide();
     const route = parseBrowseRoute(window.location.hash);
     if (this.routeNotice) this.routeNotice.textContent = '';
     this.suppressUrlWrites = true;
@@ -596,6 +609,13 @@ export class App {
     this.columnPlaylist?.showCollection(collection, songs);
   }
 
+  private playSharedCollection(shared: SharedCollection) {
+    const now = new Date().toISOString();
+    this.playCollection({ id: crypto.randomUUID(), name: shared.name, description: '',
+      entries: shared.entries.map(entry => ({ ...entry, entryId: crypto.randomUUID() })),
+      createdAt: now, updatedAt: now });
+  }
+
   private updateTransposeButton() {
     if (!this.transposeButton) return;
     const target = this.browseMode === 'songs' ? '歌手' : '楽曲';
@@ -692,6 +712,7 @@ export class App {
     this.singerPage?.destroy();
     this.editorialPanel?.destroy();
     this.libraryPanel?.destroy();
+    this.sharedCollectionPanel?.destroy();
     this.libraryStore.destroy();
     this.transposeButton?.remove();
     this.controls?.remove();
