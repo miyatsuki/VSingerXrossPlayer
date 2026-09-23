@@ -6,10 +6,10 @@ import type { EditorialCollection } from '../domain/editorialCollections';
 import type { OriginalSongDetail } from '../domain/originalSongDetails';
 import type { ListeningTag, ListeningTagKind } from '../domain/listeningTags';
 import { Catalog, createCatalog, resolveOriginalRef, SingerRegistry, videoWithCurrentSingerNames } from '../domain/catalog';
+import { buildBrowseCategories } from '../domain/browseCategories';
 import { BrowseGroup, formatBrowseRoute, formatSingerHash, parseBrowseRoute } from '../state/browseRoute';
 import { BrowseState, filterBrowseCategories } from '../state/browseState';
 import type { Moment, SavedCollection } from '../storage/libraryStore';
-import { groupVideosByOriginal } from '../utils/browseGroups';
 import { NavigationController, NavigationState } from './NavigationController';
 import { XMBInterface } from './XMBInterface';
 import { VideoDetailCard } from './VideoDetailCard';
@@ -364,76 +364,15 @@ export class App {
         artist_tags: metadata.artistTags[originalArtist || ''] || metadata.tags[originalArtist || ''] || [],
       });
     });
-    const songs = Array.from(songsByVideo.values());
     this.songsByVideo = songsByVideo;
 
     this.singers = Array.from(singerMap.values());
     this.singerMap = singerMap;
     this.singerByName = singerByName;
 
-    // Build song categories
-    const songCategories: Category[] = Array.from(groupVideosByOriginal(apiVideos, originalSongs), ([key, group]) => {
-      const covers = group.videoIds.map(videoId => songsByVideo.get(videoId)!);
-      const items = covers.map(cover => {
-        const singer = singerMap.get(cover.singer_id);
-        return {
-          ...cover,
-          singer_name: singer?.name,
-          singer_avatar: singer?.avatar_url,
-        };
-      });
-      return {
-        id: `cat_song_${key}`,
-        title: group.title,
-        items: items,
-        type: 'songs',
-        artist: group.artist || covers[0]?.original_artist_name || '',
-        tags: Array.from(new Set(covers.flatMap(cover => cover.artist_tags || []))),
-        icon: '🎵',
-      };
-    });
-
-    const videosBySinger = new Map<string, Song[]>();
-    for (const video of apiVideos) {
-      const baseSong = songsByVideo.get(video.video_id)!;
-      for (const singerName of new Set(video.singers?.filter(name => name.trim()) || [])) {
-        const singer = ensureSinger(singerName);
-        const singerSongs = videosBySinger.get(singer.id) || [];
-        singerSongs.push({ ...baseSong, singer_id: singer.id });
-        videosBySinger.set(singer.id, singerSongs);
-      }
-    }
-    const singerCategories: Category[] = this.singers
-      .filter(singer => videosBySinger.has(singer.id))
-      .map(singer => ({
-        id: `cat_singer_${singer.id}`,
-        title: singer.name,
-        avatar_url: singer.avatar_url,
-        tags: singer.tags,
-        items: videosBySinger.get(singer.id)!,
-        type: 'singers',
-        icon: '🎤',
-      }));
-
-    const videosByArtist = new Map<string, Song[]>();
-    for (const song of songs) {
-      const artist = song.original_artist_name?.trim() || '原曲アーティスト不明';
-      const artistSongs = videosByArtist.get(artist) || [];
-      artistSongs.push({ ...song, singer_name: singerMap.get(song.singer_id)?.name });
-      videosByArtist.set(artist, artistSongs);
-    }
-    const artistCategories: Category[] = Array.from(videosByArtist, ([artist, items]) => ({
-      id: `cat_artist_${artist}`,
-      title: artist,
-      artist,
-      tags: items[0]?.artist_tags || [],
-      items,
-      type: 'artists',
-      icon: '🎼',
-    }));
-
-    this.categorySets = { songs: songCategories, artists: artistCategories, singers: singerCategories };
-    this.categories = songCategories;
+    this.categorySets = buildBrowseCategories(apiVideos, originalSongs, songsByVideo,
+      this.singers, singerMap, singerByName);
+    this.categories = this.categorySets.songs;
   }
 
   private expandSingers(names: string[], metadata: SingerMetadata): string[] {
