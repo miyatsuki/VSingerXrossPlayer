@@ -45,9 +45,14 @@ test('history starts on playback, marks viewed after thirty seconds, and respect
   store.recordProgress('aaaaaaaaaaa', 18, 30);
   assert.equal(store.read().history[0].viewed, true);
   assert.equal(store.read().history[0].playedSeconds, 30);
+  store.setViewed('aaaaaaaaaaa', false);
+  store.recordProgress('aaaaaaaaaaa', 5, 35);
+  assert.equal(store.read().history[0].viewed, false);
+  store.setViewed('aaaaaaaaaaa', true);
+  assert.equal(store.read().history[0].viewed, true);
   store.setRecordHistory(false);
   store.recordProgress('aaaaaaaaaaa', 10, 40);
-  assert.equal(store.read().history[0].playedSeconds, 30);
+  assert.equal(store.read().history[0].playedSeconds, 35);
   store.removeHistory('aaaaaaaaaaa');
   assert.equal(store.read().history.length, 0);
   store.destroy();

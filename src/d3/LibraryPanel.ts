@@ -80,6 +80,8 @@ export class LibraryPanel {
         label.textContent = `${song?.title || item.videoId} · ${item.viewed ? '視聴済み' : '未聴'} · ${Math.floor(item.playedSeconds)}秒`;
         row.appendChild(label);
         if (song) row.appendChild(this.button('再生', () => this.onPlay(song)));
+        row.appendChild(this.button(item.viewed ? '未聴に戻す' : '視聴済みにする',
+          () => this.store.setViewed(item.videoId, !item.viewed)));
         row.appendChild(this.button('履歴から削除', () => this.store.removeHistory(item.videoId)));
         this.content.appendChild(row);
       }

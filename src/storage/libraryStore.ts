@@ -8,6 +8,7 @@ export interface HistoryItem {
   lastPosition: number;
   playedSeconds: number;
   viewed: boolean;
+  viewedOverride?: boolean;
 }
 export interface Moment {
   id: string;
@@ -81,7 +82,9 @@ export function parseLibrary(raw: string): LibraryData {
     && validDate((item as HistoryItem).firstPlayedAt) && validDate((item as HistoryItem).lastPlayedAt)
     && Number.isFinite((item as HistoryItem).lastPosition) && (item as HistoryItem).lastPosition >= 0
     && Number.isFinite((item as HistoryItem).playedSeconds) && (item as HistoryItem).playedSeconds >= 0
-    && typeof (item as HistoryItem).viewed === 'boolean')) throw new Error('履歴の形式が不正です');
+    && typeof (item as HistoryItem).viewed === 'boolean'
+    && ((item as HistoryItem).viewedOverride === undefined
+      || typeof (item as HistoryItem).viewedOverride === 'boolean'))) throw new Error('履歴の形式が不正です');
   if (data.recordHistory !== undefined && typeof data.recordHistory !== 'boolean') throw new Error('履歴設定の形式が不正です');
   const moments = data.moments === undefined ? [] : data.moments;
   if (!Array.isArray(moments) || !moments.every(item => item && typeof item === 'object'
@@ -208,7 +211,7 @@ export class LibraryStore {
     item.lastPlayedAt = now;
     item.lastPosition = lastPosition;
     item.playedSeconds += playedSeconds;
-    item.viewed = item.playedSeconds >= 30;
+    item.viewed = item.viewedOverride ?? item.playedSeconds >= 30;
     data.history.sort((a, b) => b.lastPlayedAt.localeCompare(a.lastPlayedAt));
     data.history = data.history.slice(0, 500);
     this.write(data);
@@ -223,6 +226,15 @@ export class LibraryStore {
   removeHistory(videoId: string) {
     const data = this.read();
     data.history = data.history.filter(item => item.videoId !== videoId);
+    this.write(data);
+  }
+
+  setViewed(videoId: string, viewed: boolean) {
+    const data = this.read();
+    const item = data.history.find(entry => entry.videoId === videoId);
+    if (!item) return;
+    item.viewedOverride = viewed;
+    item.viewed = viewed;
     this.write(data);
   }
 
