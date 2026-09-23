@@ -6,6 +6,7 @@ export interface BrowseRoute {
   query: string;
   tag: string;
   artist: string;
+  unseen?: boolean;
   categoryId?: string;
   videoId?: string;
   originalKey?: string;
@@ -29,6 +30,7 @@ export function parseBrowseRoute(hash: string): BrowseRoute | null {
     query: url.searchParams.get('q') || '',
     tag: url.searchParams.get('tag') || '',
     artist: url.searchParams.get('artist') || '',
+    ...(url.searchParams.get('unseen') === '1' ? { unseen: true } : {}),
   };
   if (parts[0] === 'browse' && parts.length === 1) {
     const categoryId = url.searchParams.get('category');
@@ -67,6 +69,7 @@ export function formatBrowseRoute(route: BrowseRoute): string {
   if (route.query) params.set('q', route.query);
   if (route.tag) params.set('tag', route.tag);
   if (route.artist) params.set('artist', route.artist);
+  if (route.unseen) params.set('unseen', '1');
   if (route.categoryId) params.set('category', route.categoryId);
   if (route.videoId && videoIdPattern.test(route.videoId)) params.set('video', route.videoId);
   const query = params.toString();

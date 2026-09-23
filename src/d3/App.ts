@@ -36,6 +36,7 @@ export class App {
   private searchInput: HTMLInputElement | null = null;
   private tagSelect: HTMLSelectElement | null = null;
   private artistSelect: HTMLSelectElement | null = null;
+  private unseenCheckbox: HTMLInputElement | null = null;
   private filterDetails: HTMLDetailsElement | null = null;
   private groupingSelect: HTMLSelectElement | null = null;
   private resultCount: HTMLSpanElement | null = null;
@@ -55,6 +56,7 @@ export class App {
   private searchText = '';
   private selectedTag = '';
   private selectedArtist = '';
+  private unseenOnly = false;
   private singers: Singer[] = [];
   private singerMap = new Map<string, Singer>();
   private singerByName = new Map<string, Singer>();
@@ -117,6 +119,7 @@ export class App {
 
       // Listen to navigation changes
       this.navigation.addListener(this.handleItemSelection);
+      this.libraryStore.subscribe(() => { if (this.unseenOnly) this.applyFilters(); });
       window.addEventListener('popstate', this.restoreFromUrl);
       window.addEventListener('hashchange', this.restoreFromUrl);
       this.restoreFromUrl();
@@ -350,7 +353,16 @@ export class App {
     this.filterDetails.className = 'browse-filters';
     const filterSummary = document.createElement('summary');
     filterSummary.textContent = '絞り込み';
-    this.filterDetails.append(filterSummary, this.tagSelect, this.artistSelect);
+    const unseenLabel = document.createElement('label');
+    unseenLabel.className = 'browse-unseen';
+    this.unseenCheckbox = document.createElement('input');
+    this.unseenCheckbox.type = 'checkbox';
+    this.unseenCheckbox.onchange = () => {
+      this.unseenOnly = this.unseenCheckbox?.checked || false;
+      this.applyUserFilters(true);
+    };
+    unseenLabel.append(this.unseenCheckbox, 'この端末で未聴の歌唱だけ');
+    this.filterDetails.append(filterSummary, this.tagSelect, this.artistSelect, unseenLabel);
     this.resultCount = document.createElement('span');
     this.resultCount.className = 'browse-result-count';
     this.resultCount.setAttribute('aria-live', 'polite');
@@ -423,7 +435,8 @@ export class App {
     const group: BrowseGroup = this.browseMode === 'singers' ? 'singers' : this.songGrouping;
     const hash = formatBrowseRoute({
       kind: 'browse', group, query: this.searchText, tag: this.selectedTag,
-      artist: this.selectedArtist, categoryId: this.navigation?.getCurrentCategory()?.id,
+      artist: this.selectedArtist, unseen: this.unseenOnly,
+      categoryId: this.navigation?.getCurrentCategory()?.id,
       videoId: this.navigation?.getCurrentItem()?.id,
     });
     if (`#${window.location.hash.replace(/^#/, '')}` === hash) return;
@@ -443,9 +456,11 @@ export class App {
       this.searchText = route.query.trim().normalize('NFKC').toLocaleLowerCase();
       this.selectedTag = Array.from(this.tagSelect?.options || []).some(option => option.value === route.tag) ? route.tag : '';
       this.selectedArtist = Array.from(this.artistSelect?.options || []).some(option => option.value === route.artist) ? route.artist : '';
+      this.unseenOnly = route.unseen === true;
       if (this.searchInput) this.searchInput.value = route.query;
       if (this.tagSelect) this.tagSelect.value = this.selectedTag;
       if (this.artistSelect) this.artistSelect.value = this.selectedArtist;
+      if (this.unseenCheckbox) this.unseenCheckbox.checked = this.unseenOnly;
       this.updateBrowseControls();
       this.updateTransposeButton();
       this.applyFilters();
@@ -487,9 +502,18 @@ export class App {
     const mode = this.browseMode === 'singers' ? 'singers' : this.songGrouping;
     const source = this.categorySets[mode];
     const matches = (value: string) => value.normalize('NFKC').toLocaleLowerCase().includes(this.searchText);
+    let viewedIds = new Set<string>();
+    if (this.unseenOnly) {
+      try {
+        viewedIds = new Set(this.libraryStore.read().history.filter(item => item.viewed).map(item => item.videoId));
+      } catch {
+        if (this.routeNotice) this.routeNotice.textContent = '保存データを読み取れないため、未聴の絞り込みを適用できません。';
+      }
+    }
     this.categories = source.flatMap(category => {
       if (mode === 'singers' && this.selectedTag && !category.tags?.includes(this.selectedTag)) return [];
       const items = category.items.filter(song => {
+        if (this.unseenOnly && viewedIds.has(song.video_url)) return false;
         if (this.selectedArtist && song.original_artist_name !== this.selectedArtist) return false;
         if (this.selectedTag && !song.artist_tags?.includes(this.selectedTag)
           && !song.singers?.some(name => this.singerByName.get(name)?.tags?.includes(this.selectedTag))) return false;

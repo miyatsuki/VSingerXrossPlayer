@@ -14,6 +14,9 @@ test('browse route round-trips Japanese filters and selected video', () => {
 });
 
 test('direct links parse without executing unknown or malformed routes', () => {
+  assert.equal(parseBrowseRoute(formatBrowseRoute({
+    kind: 'browse', group: 'songs', query: '', tag: '', artist: '', unseen: true,
+  }))?.unseen, true);
   assert.deepEqual(parseBrowseRoute('#/video/abcdefghijk')?.videoId, 'abcdefghijk');
   assert.deepEqual(parseBrowseRoute('#/song/id%3Aoriginal-a')?.originalKey, 'id:original-a');
   assert.deepEqual(parseBrowseRoute('#/singer/singer-123456789abc')?.singerId, 'singer-123456789abc');
