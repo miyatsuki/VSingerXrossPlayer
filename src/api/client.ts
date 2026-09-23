@@ -6,6 +6,7 @@ import { parseListeningTags, parseVideoAnnotations } from '../domain/listeningTa
 import type { ListeningTag, VideoAnnotation } from '../domain/listeningTags';
 import { parseEditorialCollections } from '../domain/editorialCollections';
 import type { EditorialCollection, EditorialReferences } from '../domain/editorialCollections';
+import { parseCatalogManifest, parseCatalogSnapshot } from '../domain/catalogSnapshot';
 
 export interface ApiVideo {
   video_id: string;
@@ -53,19 +54,14 @@ export async function fetchSingerMetadata(): Promise<SingerMetadata> {
   return response.json() as Promise<SingerMetadata>;
 }
 
-export async function fetchVideos(): Promise<ApiVideo[]> {
-  const response = await fetch(`${import.meta.env.BASE_URL}data/videos.json`);
-  if (!response.ok) throw new Error(`Failed to fetch local videos: ${response.status}`);
-  return response.json() as Promise<ApiVideo[]>;
-}
-
-export async function fetchSingers(): Promise<ApiSingerSummary[]> {
-  const res = await fetch(`${import.meta.env.BASE_URL}data/singers.json`);
-  if (!res.ok) {
-    throw new Error(`Failed to fetch singers: ${res.status}`);
-  }
-  const data = (await res.json()) as ApiSingerSummary[];
-  return data;
+export async function fetchCatalogSnapshot(): Promise<{ videos: ApiVideo[]; singers: ApiSingerSummary[] }> {
+  const manifestResponse = await fetch(`${import.meta.env.BASE_URL}data/manifest.json`, { cache: 'no-store' });
+  if (!manifestResponse.ok) throw new Error(`Failed to fetch catalog manifest: ${manifestResponse.status}`);
+  const manifest = parseCatalogManifest(await manifestResponse.json());
+  const snapshotResponse = await fetch(`${import.meta.env.BASE_URL}data/snapshots/${manifest.snapshotId}.json`);
+  if (!snapshotResponse.ok) throw new Error(`Failed to fetch catalog snapshot: ${snapshotResponse.status}`);
+  const snapshot = parseCatalogSnapshot(await snapshotResponse.json(), manifest);
+  return { videos: snapshot.videos, singers: snapshot.singers };
 }
 
 export async function fetchSingerProfiles(): Promise<SingerProfile[]> {

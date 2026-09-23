@@ -15,6 +15,37 @@ from collector.youtube_client import YouTubeClient
 
 
 class CollectionTest(unittest.TestCase):
+    def test_failed_public_write_keeps_previous_snapshot_selected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            store = LocalJsonStore(root / 'private.json', root / 'public')
+            store.save()
+            before = json.loads((root / 'public' / 'manifest.json').read_text())
+            store.data['index']['AAAAAAAAAAA'] = [{
+                'video_id': 'AAAAAAAAAAA', 'video_title': 'Title',
+                'published_at': '2026-09-23T00:00:00Z', 'singer_name': 'Singer',
+            }]
+            from collector import local_db
+            original_write = local_db.write_json_atomic
+
+            def interrupted_write(path, value):
+                if Path(path).name == 'singers.json':
+                    raise OSError('interrupted publish')
+                return original_write(path, value)
+
+            with patch('collector.local_db.write_json_atomic', side_effect=interrupted_write):
+                with self.assertRaisesRegex(OSError, 'interrupted publish'):
+                    store.save()
+            self.assertEqual(json.loads((root / 'public' / 'manifest.json').read_text()), before)
+            self.assertTrue((root / 'public' / 'snapshots' /
+                             f"{before['snapshotId']}.json").exists())
+            store.save()
+            after = json.loads((root / 'public' / 'manifest.json').read_text())
+            self.assertNotEqual(before['snapshotId'], after['snapshotId'])
+            snapshot = json.loads((root / 'public' / 'snapshots' /
+                                   f"{after['snapshotId']}.json").read_text())
+            self.assertEqual(snapshot['videos'][0]['video_id'], 'AAAAAAAAAAA')
+
     def test_snapshot_publish_preserves_curated_editorial_files(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

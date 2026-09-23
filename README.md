@@ -131,6 +131,6 @@ npm run build
 
 収集は `vsxp-register-channel` でチャンネルを登録し、引数なしの `vsxp-collect` で登録済みチャンネルの未確認動画を処理する2段階です。準備・Web grounding・原曲ID付与・再試行は [collector/README.md](collector/README.md) を参照してください。収集にはGemini 3.8 FlashとGPT-6 LunaのAPIキーが必要です。設定例は `collector/.env.example` にあります。
 
-画面はコレクターが生成する `public/data/videos.json` と `public/data/singers.json` を直接読みます。
+画面は `public/data/manifest.json` が指定する世代別の `public/data/snapshots/<snapshotId>.json` を読みます。動画と歌い手の情報は同じファイルに入るため、公開更新の途中で異なる世代を混ぜません。`videos.json` と `singers.json` はオフラインのレポート用にも出力します。
 
 公開データの充足状況は `npm run catalog:report` でAPIキーなしに確認できます。JSON出力には `npm run catalog:report -- --json` を使います。

@@ -1,6 +1,7 @@
 """Local JSON persistence and public snapshots for small, read-mostly datasets."""
 
 import json
+import hashlib
 from datetime import datetime, timezone
 from math import isfinite
 from pathlib import Path
@@ -98,8 +99,32 @@ class LocalJsonStore:
             "latest_video_id": singer_latest.get(name, ("", None))[1],
             "avatar_url": singer_avatar.get(name),
         } for name, count in sorted(singer_counts.items(), key=lambda item: item[0].lower())]
+        snapshot_content = {"videos": videos, "singers": singers}
+        canonical = json.dumps(snapshot_content, ensure_ascii=False, sort_keys=True,
+                               separators=(",", ":")).encode("utf-8")
+        snapshot_id = hashlib.sha256(canonical).hexdigest()[:20]
+        snapshot_path = self.public_dir / "snapshots" / f"{snapshot_id}.json"
+        if snapshot_path.exists():
+            snapshot = json.loads(snapshot_path.read_text(encoding="utf-8"))
+            if (snapshot.get("schemaVersion") != 1 or snapshot.get("snapshotId") != snapshot_id
+                    or snapshot.get("videos") != videos or snapshot.get("singers") != singers
+                    or not isinstance(snapshot.get("generatedAt"), str)):
+                raise ValueError(f"Stored catalog snapshot is inconsistent: {snapshot_id}")
+        else:
+            snapshot = {"schemaVersion": 1, "snapshotId": snapshot_id,
+                        "generatedAt": datetime.now(timezone.utc).isoformat(), **snapshot_content}
+            write_json_atomic(snapshot_path, snapshot)
+        # Keep the legacy files for offline reports. The app reads the immutable
+        # snapshot selected by the manifest, so it never combines two generations.
         write_json_atomic(self.public_dir / "videos.json", videos)
         write_json_atomic(self.public_dir / "singers.json", singers)
+        write_json_atomic(self.public_dir / "manifest.json", {
+            "schemaVersion": 1,
+            "snapshotId": snapshot_id,
+            "generatedAt": snapshot["generatedAt"],
+            "videoCount": len(videos),
+            "singerCount": len(singers),
+        })
 
 
 _stores = {}

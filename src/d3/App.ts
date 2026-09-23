@@ -1,5 +1,5 @@
 import { Category, Singer, Song } from '../types';
-import { fetchVideos, fetchSingers, fetchOriginalSongs, fetchSingerMetadata, fetchSingerProfiles, fetchVerifiedAnnotations, fetchEditorialCollections, SingerMetadata } from '../api/client';
+import { fetchCatalogSnapshot, fetchOriginalSongs, fetchSingerMetadata, fetchSingerProfiles, fetchVerifiedAnnotations, fetchEditorialCollections, SingerMetadata } from '../api/client';
 import { matchesListeningTags } from '../domain/listeningTags';
 import { VerifiedTagIndex } from '../domain/tagEvidence';
 import { normalizeAIStats } from '../domain/analysisStats';
@@ -177,13 +177,14 @@ export class App {
   }
 
   private async loadData() {
-    const [rawVideos, apiSingers, originalSongs, metadata, profiles] = await Promise.all([
-      fetchVideos(),
-      fetchSingers(),
+    const [snapshot, originalSongs, metadata, profiles] = await Promise.all([
+      fetchCatalogSnapshot(),
       fetchOriginalSongs(),
       fetchSingerMetadata(),
       fetchSingerProfiles(),
     ]);
+    const rawVideos = snapshot.videos;
+    const apiSingers = snapshot.singers;
 
     const registry = new SingerRegistry(profiles);
     const catalog = createCatalog(rawVideos, originalSongs, registry,
