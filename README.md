@@ -100,6 +100,8 @@ npm run build
 
 `npm test` でデータ分類・類似度計算のテストを実行します（Node.js標準テストランナー使用）。`npx tsc --noEmit` で型検査できます。
 
+類似マップの規模検証は `npm run discovery:bench -- real` または `npm run discovery:bench -- 5000-wide` で再実行できます。拡大fixtureの計算時間はNode側だけを測り、ブラウザー描画は含みません。
+
 ### 原曲対応表
 
 `public/original-songs.json` に確認済みの原曲を登録すると、収集済みデータを書き換えずに別名を統合できます。以下は形式を示す架空の例です。

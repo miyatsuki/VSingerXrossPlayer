@@ -16,6 +16,7 @@
     "preview": "vite preview",
     "test": "node --test tests/*.test.mjs",
     "catalog:report": "node scripts/catalog-report.mjs",
+    "discovery:bench": "node scripts/benchmark-discovery.mjs",
     "annotations:check": "node scripts/validate-annotations.mjs"
   },
   "devDependencies": {

@@ -504,9 +504,13 @@ export class SingerSimilarity {
     return Math.min(1, dot / (sourceNorm * targetNorm));
   }
 
-  /** Deterministic force layout: similar repertoires attract, all nodes repel. */
+  /** Deterministic map; large catalogs use a bounded projection instead of a quadratic force layout. */
   createMap(): SingerMapPoint[] {
     if (this.singerMapPoints) return this.singerMapPoints;
+    if (this.repertoires.size > 400) {
+      this.singerMapPoints = projectLargeSingerMap(this.repertoires, this.weights);
+      return this.singerMapPoints;
+    }
     const layout = createSimilarityMap(
       Array.from(this.repertoires.keys()).map(singer => ({
         id: singer, label: singer, count: this.repertoires.get(singer)!.songs.size,
@@ -524,12 +528,16 @@ export class SingerSimilarity {
 
   createSongMap(): SongMapPoint[] {
     if (this.songMapPoints) return this.songMapPoints;
-    const layout = createSimilarityMap(
-      Array.from(this.songProfiles.values()).map(song => ({
+    const profiles = Array.from(this.songProfiles.values());
+    const layout = profiles.length > 400
+      ? anchorBySingers(profiles.map(song => ({
+        id: song.key, label: `${song.title}\u0000${song.artist || ''}`, count: song.singers.size,
+        singers: song.singers,
+      })), this.createMap())
+      : createSimilarityMap(profiles.map(song => ({
         id: song.key, label: `${song.title}\u0000${song.artist || ''}`, count: song.singers.size,
       })),
-      (first, second) => this.songSimilarityScore(first, second),
-    );
+      (first, second) => this.songSimilarityScore(first, second));
     this.songMapPoints = layout.map(point => {
       const song = this.songProfiles.get(point.id)!;
       return {
@@ -549,6 +557,14 @@ export class SingerSimilarity {
     const singers = new Map(this.createMap().map(point => [point.singer, point]));
     const artists = Array.from(this.artistProfiles.values())
       .sort((a, b) => a.name.localeCompare(b.name, 'ja'));
+    if (artists.length > 400) {
+      this.artistMapPoints = anchorBySingers(artists.map(artist => ({
+        id: artist.key, label: artist.name, count: artist.singers.size, singers: artist.singers,
+      })), Array.from(singers.values())).map(point => ({
+        key: point.id, name: point.label, x: point.x, y: point.y, singerCount: point.count,
+      }));
+      return this.artistMapPoints;
+    }
     const groupOffsets = new Map<string, number>();
     const goldenAngle = Math.PI * (3 - Math.sqrt(5));
     const clamp = (value: number) => Math.max(0.06, Math.min(0.94, value));
@@ -611,6 +627,70 @@ interface SimilarityMapItem {
   id: string;
   label: string;
   count: number;
+}
+
+function projectLargeSingerMap(repertoires: Map<string, Repertoire>, weights: Map<string, number>): SingerMapPoint[] {
+  const angleFor = (value: string) => {
+    let hash = 2166136261;
+    for (let index = 0; index < value.length; index += 1) {
+      hash = Math.imul(hash ^ value.charCodeAt(index), 16777619);
+    }
+    return (hash >>> 0) / 0x100000000 * Math.PI * 2;
+  };
+  const raw = Array.from(repertoires.values()).sort((a, b) => a.singer.localeCompare(b.singer, 'ja'))
+    .map(repertoire => {
+      let x = 0;
+      let y = 0;
+      let total = 0;
+      for (const key of repertoire.songs.keys()) {
+        const weight = weights.get(key) || 1;
+        const angle = angleFor(key);
+        x += Math.cos(angle) * weight;
+        y += Math.sin(angle) * weight;
+        total += weight;
+      }
+      const jitter = angleFor(repertoire.singer);
+      return { singer: repertoire.singer, songCount: repertoire.songs.size,
+        x: x / Math.max(1, total) + 0.015 * Math.cos(jitter),
+        y: y / Math.max(1, total) + 0.015 * Math.sin(jitter) };
+    });
+  const xs = raw.map(point => point.x);
+  const ys = raw.map(point => point.y);
+  const scale = (value: number, values: number[]) => {
+    const minimum = Math.min(...values);
+    const span = Math.max(...values) - minimum;
+    return span < 1e-12 ? 0.5 : 0.07 + 0.86 * (value - minimum) / span;
+  };
+  return raw.map(point => ({ singer: point.singer, songCount: point.songCount,
+    x: scale(point.x, xs), y: scale(point.y, ys) }));
+}
+
+// Above a few hundred songs, quadratic force layouts block the UI. Group songs
+// around the singers who performed them; exact similarity stays in the list.
+function anchorBySingers(items: (SimilarityMapItem & { singers: ReadonlySet<string> })[],
+  singerPoints: SingerMapPoint[]) {
+  const anchors = new Map(singerPoints.map(point => [point.singer, point]));
+  const groupOffsets = new Map<string, number>();
+  const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+  const clamp = (value: number) => Math.max(0.04, Math.min(0.96, value));
+  return [...items].sort((a, b) => a.label.localeCompare(b.label, 'ja')).map(item => {
+    const names = Array.from(item.singers).sort((a, b) => a.localeCompare(b, 'ja'));
+    const positions = names.flatMap(name => {
+      const point = anchors.get(name);
+      return point ? [point] : [];
+    });
+    const inset = (value: number) => Math.max(0.16, Math.min(0.84, value));
+    const centerX = inset(positions.reduce((sum, point) => sum + point.x, 0) / positions.length);
+    const centerY = inset(positions.reduce((sum, point) => sum + point.y, 0) / positions.length);
+    const group = names.join('\u0000');
+    const offset = groupOffsets.get(group) || 0;
+    groupOffsets.set(group, offset + 1);
+    const radius = Math.min(0.12, 0.009 * Math.sqrt(offset));
+    const angle = offset * goldenAngle;
+    return { id: item.id, label: item.label, count: item.count,
+      x: clamp(centerX + radius * Math.cos(angle)),
+      y: clamp(centerY + radius * Math.sin(angle)) };
+  });
 }
 
 function createSimilarityMap(

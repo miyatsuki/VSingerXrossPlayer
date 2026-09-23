@@ -212,6 +212,32 @@ test('maps every transposed song deterministically and includes collaborators', 
   assert.ok(first.every(point => Number.isFinite(point.x) && Number.isFinite(point.y)));
 });
 
+test('large song and artist maps use bounded deterministic singer anchors', () => {
+  const videos = Array.from({ length: 405 }, (_, number) => ({
+    ...video(`Song ${number}`, [number % 2 ? 'A' : 'B'], `video-${number}`),
+    original_artist_name: `Artist ${number}`,
+  }));
+  const index = new SingerSimilarity(videos);
+  for (const points of [index.createSongMap(), index.createArtistMap()]) {
+    assert.equal(points.length, 405);
+    assert.ok(points.every(point => Number.isFinite(point.x) && Number.isFinite(point.y)
+      && point.x >= 0.04 && point.x <= 0.96 && point.y >= 0.04 && point.y <= 0.96));
+    assert.ok(new Set(points.map(point => `${point.x},${point.y}`)).size > 400);
+  }
+  assert.deepEqual(index.createSongMap(), index.createSongMap());
+  assert.deepEqual(index.createArtistMap(), index.createArtistMap());
+});
+
+test('large singer map avoids the quadratic force layout and keeps all singers', () => {
+  const index = new SingerSimilarity(Array.from({ length: 405 }, (_, number) =>
+    video(`Song ${number}`, [`Singer ${number}`], `video-${number}`)));
+  const points = index.createMap();
+  assert.equal(points.length, 405);
+  assert.ok(points.every(point => Number.isFinite(point.x) && Number.isFinite(point.y)
+    && point.x >= 0.07 && point.x <= 0.93 && point.y >= 0.07 && point.y <= 0.93));
+  assert.deepEqual(points, index.createMap());
+});
+
 test('groups original artists by covering singers and keeps unknown artists out of the map', () => {
   const index = new SingerSimilarity([
     { ...video('First', ['A'], 'first'), original_artist_name: 'Artist One' },

@@ -493,7 +493,9 @@ export class SingerDiscovery {
       svg.appendChild(group);
     }
     map.appendChild(svg);
-    this.results.append(map, this.note('近い点ほど傾向が似ています。軸・方向に意味はなく、下の数値が比較基準です。点の大きさは登録数、薄い点はデータが少ない項目です。'));
+    this.results.append(map, this.note(points.length > 400
+      ? '大きなカタログでは歌い手・楽曲の共有関係を軽量に近似して配置します。点の近さだけでは判断せず、下の数値と理由で比較してください。軸・方向に意味はありません。'
+      : '近い点ほど傾向が似ています。軸・方向に意味はなく、下の数値が比較基準です。点の大きさは登録数、薄い点はデータが少ない項目です。'));
   }
 
   private appendEmpty(message: string) {
