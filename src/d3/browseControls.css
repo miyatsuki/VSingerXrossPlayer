@@ -124,6 +124,8 @@
 }
 
 .column-playlist-count { margin: 12px 0; color: #bbb; font-size: 13px; }
+.column-playlist-progress { display: flex; align-items: center; gap: 10px; color: #ddd; font-size: 13px; }
+.column-playlist-progress progress { flex: 1; width: 100%; accent-color: #a9e7e1; }
 .column-playlist-player {
   display: block;
   width: 100%;

@@ -21,6 +21,8 @@ export class ColumnPlaylist {
   private player: YouTubePlayer;
   private title: HTMLHeadingElement;
   private status: HTMLParagraphElement;
+  private progress: HTMLProgressElement;
+  private progressText: HTMLSpanElement;
   private list: HTMLOListElement;
   private repeatButton: HTMLButtonElement;
   private shuffleButton: HTMLButtonElement;
@@ -91,9 +93,18 @@ export class ColumnPlaylist {
     this.status = document.createElement('p');
     this.status.className = 'column-playlist-count';
     this.status.setAttribute('role', 'status');
+    const progressRow = document.createElement('div');
+    progressRow.className = 'column-playlist-progress';
+    this.progress = document.createElement('progress');
+    this.progress.setAttribute('aria-label', '再生位置');
+    this.progress.max = 1;
+    this.progress.value = 0;
+    this.progressText = document.createElement('span');
+    this.progressText.textContent = '0:00 / 長さ不明';
+    progressRow.append(this.progress, this.progressText);
     this.list = document.createElement('ol');
     this.list.className = 'column-playlist-queue';
-    this.panel.append(header, mount, controls, this.status, this.list);
+    this.panel.append(header, mount, controls, this.status, progressRow, this.list);
     if (this.library) {
       const moments = document.createElement('div');
       moments.className = 'column-playlist-moments';
@@ -263,6 +274,7 @@ export class ColumnPlaylist {
     this.stopTracking();
     this.rangeError = false;
     this.rangeCompleted = false;
+    this.updateProgress(0, 0);
     const revision = ++this.loadRevision;
     this.renderQueue();
     this.status.textContent = 'プレーヤーを準備しています…';
@@ -378,12 +390,13 @@ export class ColumnPlaylist {
 
   private startTracking() {
     const current = this.queue.current;
-    if (!current || this.player.getVideoId() !== current.videoId || !this.library) return;
+    if (!current || this.player.getVideoId() !== current.videoId) return;
     this.stopTracking();
     this.trackingVideoId = current.videoId;
     this.lastPosition = this.player.getCurrentTime();
     this.lastSampleAt = performance.now();
-    try { this.library.recordProgress(current.videoId, 0, this.lastPosition); } catch { /* Playback remains available. */ }
+    this.updateProgress(this.lastPosition, this.player.getDuration());
+    try { this.library?.recordProgress(current.videoId, 0, this.lastPosition); } catch { /* Playback remains available. */ }
     this.historyTimer = window.setInterval(() => this.sampleProgress(), 5000);
   }
 
@@ -391,6 +404,7 @@ export class ColumnPlaylist {
     if (!this.trackingVideoId || this.player.getVideoId() !== this.trackingVideoId) return;
     if (!this.checkCurrentRange()) return;
     const position = this.player.getCurrentTime();
+    this.updateProgress(position, this.player.getDuration());
     const now = performance.now();
     const delta = position - this.lastPosition;
     const elapsed = (now - this.lastSampleAt) / 1000;
@@ -408,6 +422,18 @@ export class ColumnPlaylist {
       this.player.pause();
       this.status.textContent = '保存した区間の終わりです';
     }
+  }
+
+  private updateProgress(position: number, duration: number) {
+    const knownDuration = Number.isFinite(duration) && duration > 0;
+    this.progress.max = knownDuration ? duration : 1;
+    this.progress.value = knownDuration ? Math.min(Math.max(position, 0), duration) : 0;
+    this.progressText.textContent = `${this.formatTime(position)} / ${knownDuration ? this.formatTime(duration) : '長さ不明'}`;
+  }
+
+  private formatTime(seconds: number): string {
+    const safe = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
+    return `${Math.floor(safe / 60)}:${String(safe % 60).padStart(2, '0')}`;
   }
 
   private checkCurrentRange(): boolean {
