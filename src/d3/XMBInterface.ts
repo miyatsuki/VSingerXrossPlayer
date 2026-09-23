@@ -1,6 +1,7 @@
 import * as d3 from 'd3';
 import { Category, Song } from '../types';
 import { NavigationController, NavigationState } from './NavigationController';
+import { categoryWindow } from '../utils/categoryWindow';
 
 export class XMBInterface {
   private container: d3.Selection<HTMLDivElement, unknown, HTMLElement, any>;
@@ -8,6 +9,7 @@ export class XMBInterface {
   private verticalContainer: d3.Selection<HTMLDivElement, unknown, HTMLElement, any>;
   private navigation: NavigationController;
   private categories: Category[] = [];
+  private categoryStart = 0;
 
   private readonly CATEGORY_WIDTH = 160;
   private readonly CATEGORY_GAP = 20;
@@ -84,22 +86,28 @@ export class XMBInterface {
   }
 
   private handleNavigationChange = (state: NavigationState) => {
+    if (categoryWindow(this.categories.length, state.cursorX).start !== this.categoryStart) {
+      this.renderCategories(state);
+    }
     this.updatePositions(state);
     this.updateActiveStates(state);
   };
 
   private render() {
-    this.renderCategories();
     const state = this.navigation.getState();
-    this.renderItems(state);
+    this.renderCategories(state);
     this.updatePositions(state);
+    this.updateActiveStates(state);
   }
 
-  private renderCategories() {
+  private renderCategories(state: NavigationState) {
+    const restoreCategoryFocus = document.activeElement?.classList.contains('category');
+    const { start, end } = categoryWindow(this.categories.length, state.cursorX);
+    this.categoryStart = start;
     // Data bind categories
     const categories = this.horizontalContainer
       .selectAll<HTMLDivElement, Category>('.category')
-      .data(this.categories, (d) => d.id);
+      .data(this.categories.slice(start, end), (d) => d.id);
 
     // Enter
     const categoryEnter = categories.enter()
@@ -165,6 +173,10 @@ export class XMBInterface {
 
     // Exit
     categories.exit().remove();
+    if (restoreCategoryFocus) {
+      this.horizontalContainer.selectAll<HTMLDivElement, Category>('.category')
+        .filter(category => category.id === this.categories[state.cursorX]?.id).node()?.focus();
+    }
   }
 
   private renderItems(state: NavigationState) {
@@ -272,7 +284,7 @@ export class XMBInterface {
 
   private updatePositions(state: NavigationState) {
     // Update horizontal position (include gap in calculation)
-    const offsetX = -state.cursorX * (this.CATEGORY_WIDTH + this.CATEGORY_GAP);
+    const offsetX = -(state.cursorX - this.categoryStart) * (this.CATEGORY_WIDTH + this.CATEGORY_GAP);
     this.horizontalContainer
       .style('transform', `translateX(${offsetX}px)`);
   }
@@ -282,9 +294,9 @@ export class XMBInterface {
     // Update category active states
     this.horizontalContainer
       .selectAll<HTMLDivElement, Category>('.category')
-      .each(function (d, i) {
-        const isActive = i === state.cursorX;
-        const category = d3.select(this);
+      .each((d, i, nodes) => {
+        const isActive = i + this.categoryStart === state.cursorX;
+        const category = d3.select(nodes[i]);
 
         category.select('.category-title')
           .style('color', isActive ? '#ffffff' : 'rgba(255,255,255,0.6)')
