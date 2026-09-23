@@ -162,6 +162,8 @@ uv run vsxp-enrich --channel-id UC_channel_a --max-videos 30 --metadata-only
 
 収集完了後に世代別スナップショット、`public/data/videos.json` と `public/data/singers.json` を更新し、最後に `public/data/manifest.json` を切り替えます。フロントエンドはmanifestの選択先だけを読み込みます。
 
+動画の展開前の歌手名は `source_singer_names` として公開します。共演の出典付き確認記録は `public/video-participants.json` に置き、収集時は確認状態・出典・確認日を検証して同じスナップショットの `participants` に反映します。編集ファイル自体は収集で変更しません。確認済み記録がない動画は、名前が複数あっても確認済み共演にはしません。
+
 ## テスト
 
 `collector/` から、外部APIに接続しないテストを実行します。

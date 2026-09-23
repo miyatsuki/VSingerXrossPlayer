@@ -6,9 +6,56 @@ from datetime import datetime, timezone
 from math import isfinite
 from pathlib import Path
 from threading import RLock
+from urllib.parse import urlsplit
 
 from .json_file import write_json_atomic
 from .models import VideoRecord
+
+
+def load_curated_participants(path: Path) -> dict[str, list[dict]]:
+    if not path.exists():
+        return {}
+    rows = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(rows, list):
+        raise ValueError("Curated participants must be a JSON array")
+    result = {}
+    for row in rows:
+        if not isinstance(row, dict) or not isinstance(row.get("videoId"), str) \
+                or not isinstance(row.get("participants"), list) or row["videoId"] in result:
+            raise ValueError("Invalid or duplicate curated participant video")
+        participants = []
+        names = set()
+        for participant in row["participants"]:
+            if not isinstance(participant, dict) or not isinstance(participant.get("name"), str) \
+                    or not participant["name"].strip() or len(participant["name"].strip()) > 150 \
+                    or participant["name"].strip() in names \
+                    or participant.get("status") not in {"confirmed", "unverified", "unit-expanded"}:
+                raise ValueError("Invalid curated participant")
+            name = participant["name"].strip()
+            names.add(name)
+            source = participant.get("sourceUrl")
+            reviewed = participant.get("reviewedAt")
+            if source is not None:
+                try:
+                    parsed = urlsplit(source) if isinstance(source, str) else None
+                except ValueError:
+                    parsed = None
+                if not parsed or parsed.scheme != "https" or not parsed.hostname:
+                    raise ValueError("Invalid curated participant source URL")
+            if reviewed is not None:
+                if not isinstance(reviewed, str):
+                    raise ValueError("Invalid curated participant review date")
+                try:
+                    datetime.fromisoformat(reviewed.replace("Z", "+00:00"))
+                except ValueError as error:
+                    raise ValueError("Invalid curated participant review date") from error
+            if participant["status"] == "confirmed" and (not source or not reviewed):
+                raise ValueError("Confirmed participant needs a source URL and review date")
+            participants.append({"name": name, "status": participant["status"],
+                                 **({"sourceUrl": source} if source else {}),
+                                 **({"reviewedAt": reviewed} if reviewed else {})})
+        result[row["videoId"]] = participants
+    return result
 
 
 class LocalJsonStore:
@@ -48,6 +95,7 @@ class LocalJsonStore:
         metadata = json.loads(metadata_path.read_text(encoding="utf-8")) if metadata_path.exists() else {}
         aliases = metadata.get("aliases", {})
         units = metadata.get("units", {})
+        participant_evidence = load_curated_participants(self.public_dir.parent / "video-participants.json")
 
         def expand_singers(names):
             return list(dict.fromkeys(
@@ -79,8 +127,16 @@ class LocalJsonStore:
                 )
                 if first.get(key) is not None
             } | {"singers": singers}
+            if first["video_id"] in participant_evidence:
+                participants = participant_evidence[first["video_id"]]
+                if any(participant["name"] not in singers for participant in participants):
+                    raise ValueError(f"Curated participant is not a registered singer: {first['video_id']}")
+                public_video["participants"] = participants
             if stored_video.get("first_seen_at"):
                 public_video["first_seen_at"] = stored_video["first_seen_at"]
+            source_names = stored_video.get("singers")
+            if isinstance(source_names, list) and all(isinstance(name, str) for name in source_names):
+                public_video["source_singer_names"] = source_names
             duration = stored_video.get("duration")
             if isinstance(duration, (int, float)) and not isinstance(duration, bool) and isfinite(duration) and duration > 0:
                 public_video["duration"] = duration
@@ -93,6 +149,9 @@ class LocalJsonStore:
                 if channel.get("channel_icon_url"):
                     singer_avatar.setdefault(singer, channel["channel_icon_url"])
         videos.sort(key=lambda video: video.get("published_at", ""), reverse=True)
+        published_ids = {video["video_id"] for video in videos}
+        if any(video_id not in published_ids for video_id in participant_evidence):
+            raise ValueError("Curated participant refers to a video absent from the public catalog")
         singers = [{
             "name": name,
             "video_count": count,

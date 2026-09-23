@@ -226,7 +226,10 @@ export class SingerSimilarity {
   constructor(videos: ApiVideo[], catalog: OriginalSong[] = []) {
     const resolver = new OriginalSongResolver(catalog);
     for (const video of videos) {
-      const credited = Array.from(new Set(video.singers?.filter(name => name.trim()) || []));
+      const registered = new Set(video.singers || []);
+      const credited = Array.from(new Set(video.participants
+        ?.filter(participant => participant.status === 'confirmed' && registered.has(participant.name))
+        .map(participant => participant.name) || []));
       if (credited.length > 1) {
         for (const singer of credited) {
           let partners = this.coPerformers.get(singer);

@@ -29,6 +29,7 @@ export interface Song {
   singer_avatar?: string;
   singers?: string[];
   source_singer_names?: string[];
+  participants?: import('../domain/videoParticipants').VideoParticipant[];
   thumbnail_url?: string;
   ai_tags?: string[];
   ai_stats?: AIStats;

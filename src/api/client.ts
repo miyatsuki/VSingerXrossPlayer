@@ -6,6 +6,8 @@ import { parseListeningTags, parseVideoAnnotations } from '../domain/listeningTa
 import type { ListeningTag, VideoAnnotation } from '../domain/listeningTags';
 import { parseEditorialCollections } from '../domain/editorialCollections';
 import type { EditorialCollection, EditorialReferences } from '../domain/editorialCollections';
+import { parseVideoParticipants } from '../domain/videoParticipants';
+import type { VideoParticipant } from '../domain/videoParticipants';
 import { parseCatalogManifest, parseCatalogSnapshot } from '../domain/catalogSnapshot';
 
 export interface ApiVideo {
@@ -22,6 +24,7 @@ export interface ApiVideo {
   original_artist_name?: string;
   singers?: string[];
   source_singer_names?: string[];
+  participants?: VideoParticipant[];
   tags?: string[];
   ai_stats?: AIStats;
   comment_cloud?: CommentWord[];
@@ -68,6 +71,13 @@ export async function fetchSingerProfiles(): Promise<SingerProfile[]> {
   const response = await fetch(`${import.meta.env.BASE_URL}singer-profiles.json`);
   if (!response.ok) throw new Error(`Failed to fetch singer profiles: ${response.status}`);
   return parseSingerProfiles(await response.json());
+}
+
+export async function fetchVideoParticipants(videoIds: ReadonlySet<string>): Promise<Map<string, VideoParticipant[]>> {
+  const response = await fetch(`${import.meta.env.BASE_URL}video-participants.json`);
+  if (!response.ok) throw new Error(`Failed to fetch video participants: ${response.status}`);
+  return new Map(parseVideoParticipants(await response.json(), videoIds)
+    .map(record => [record.videoId, record.participants]));
 }
 
 export async function fetchVerifiedAnnotations(videoIds: Set<string>, durations: ReadonlyMap<string, number>): Promise<{

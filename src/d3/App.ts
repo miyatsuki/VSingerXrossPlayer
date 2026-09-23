@@ -1,5 +1,5 @@
 import { Category, Singer, Song } from '../types';
-import { fetchCatalogSnapshot, fetchOriginalSongs, fetchSingerMetadata, fetchSingerProfiles, fetchVerifiedAnnotations, fetchEditorialCollections, SingerMetadata } from '../api/client';
+import { fetchCatalogSnapshot, fetchOriginalSongs, fetchSingerMetadata, fetchSingerProfiles, fetchVideoParticipants, fetchVerifiedAnnotations, fetchEditorialCollections, SingerMetadata } from '../api/client';
 import { matchesListeningTags } from '../domain/listeningTags';
 import { VerifiedTagIndex } from '../domain/tagEvidence';
 import { normalizeAIStats } from '../domain/analysisStats';
@@ -196,6 +196,12 @@ export class App {
       names => this.expandSingers(names, metadata));
     this.catalog = catalog;
     const apiVideos = Array.from(catalog.videos.values());
+    try {
+      const participants = await fetchVideoParticipants(new Set(apiVideos.map(video => video.video_id)));
+      for (const video of apiVideos) video.participants = participants.get(video.video_id) || video.participants;
+    } catch (error) {
+      console.warn('[App] Participant evidence is unavailable:', error);
+    }
     let annotations: Awaited<ReturnType<typeof fetchVerifiedAnnotations>> = { tags: [], annotations: [] };
     try {
       annotations = await fetchVerifiedAnnotations(new Set(apiVideos.map(video => video.video_id)),
@@ -276,6 +282,7 @@ export class App {
         singer_id: singer.id,
         singers: v.singers,
         source_singer_names: v.sourceSingerNames,
+        participants: v.participants,
         published_at: v.published_at,
         first_seen_at: v.first_seen_at,
         ai_stats: normalizeAIStats(v.ai_stats),

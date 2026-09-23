@@ -136,6 +136,7 @@ class CollectionTest(unittest.TestCase):
                 for name in ('video-annotations.json', 'editorial-collections.json',
                              'original-songs.json', 'singer-profiles.json')
             }
+            curated['video-participants.json'] = '[]'
             curated['singer-metadata.json'] = '{"aliases":{},"units":{},"editorNote":"keep exactly"}'
             for name, content in curated.items():
                 (root / name).write_text(content, encoding='utf-8')
@@ -143,6 +144,23 @@ class CollectionTest(unittest.TestCase):
             store.save()
             for name, content in curated.items():
                 self.assertEqual((root / name).read_text(encoding='utf-8'), content)
+
+    def test_invalid_curated_participant_does_not_replace_published_manifest(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            store = LocalJsonStore(root / 'private.json', root / 'public')
+            store.save()
+            manifest_path = root / 'public' / 'manifest.json'
+            previous = manifest_path.read_bytes()
+            (root / 'video-participants.json').write_text(json.dumps([{
+                'videoId': 'AAAAAAAAAAA', 'participants': [{
+                    'name': 'Singer', 'status': 'confirmed',
+                    'sourceUrl': 'https://example.com/source',
+                }],
+            }]), encoding='utf-8')
+            with self.assertRaisesRegex(ValueError, 'Confirmed participant'):
+                store.save()
+            self.assertEqual(manifest_path.read_bytes(), previous)
 
     def test_channel_registration_resolves_and_persists_canonical_id(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -203,6 +221,13 @@ class CollectionTest(unittest.TestCase):
                 'channel', 'video', 'Song', ['Singer'], True,
                 original_song_id='song-id', original_artist_name='Artist',
             )
+            (root / 'video-participants.json').write_text(json.dumps([{
+                'videoId': 'video', 'participants': [{
+                    'name': 'Singer', 'status': 'confirmed',
+                    'sourceUrl': 'https://www.youtube.com/watch?v=AAAAAAAAAAA',
+                    'reviewedAt': '2026-09-23T00:00:00Z',
+                }],
+            }]), encoding='utf-8')
             self.assertEqual(json.loads((root / 'public' / 'videos.json').read_text()), [])
             index.upsert_singer_video_index(
                 video_id='video', video_title='Cover', channel_id='channel',
@@ -213,6 +238,8 @@ class CollectionTest(unittest.TestCase):
             )
             public = json.loads((root / 'public' / 'videos.json').read_text())
             self.assertEqual(public[0]['original_song_id'], 'song-id')
+            self.assertEqual(public[0]['source_singer_names'], ['Singer'])
+            self.assertEqual(public[0]['participants'][0]['status'], 'confirmed')
             self.assertNotIn('grounding', public[0])
             self.assertIn('first_seen_at', public[0])
             self.assertEqual(public[0]['duration'], 200)

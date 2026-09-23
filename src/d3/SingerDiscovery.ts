@@ -315,7 +315,7 @@ export class SingerDiscovery {
     if (!coPerformers.length) return;
     const heading = document.createElement('h3');
     heading.textContent = '共演動画から探す';
-    const note = this.note('同じ登録動画の参加者という接点です。選曲類似度の点数には加えていません。');
+    const note = this.note('公式動画ページで共同名義を確認した接点です。選曲類似度の点数には加えていません。');
     const list = document.createElement('ol');
     for (const partner of coPerformers.slice(0, 5)) {
       const item = document.createElement('li');

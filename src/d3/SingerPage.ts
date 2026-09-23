@@ -194,12 +194,16 @@ export class SingerPage {
       }
       this.content.appendChild(row);
     }
-    const collaborators = new Set(this.category.items.flatMap(song =>
-      song.source_singer_names?.includes(this.singer!.name)
-        ? song.source_singer_names.filter(name => name !== this.singer!.name) : []));
+    const collaborators = new Set(this.category.items.flatMap(song => {
+      const registered = new Set(song.singers || []);
+      const confirmed = song.participants?.filter(participant => participant.status === 'confirmed')
+        .map(participant => participant.name).filter(name => registered.has(name)) || [];
+      return confirmed.includes(this.singer!.name)
+        ? confirmed.filter(name => name !== this.singer!.name) : [];
+    }));
     if (collaborators.size) {
       const heading = document.createElement('h3');
-      heading.textContent = '収録動画での共演者';
+      heading.textContent = '出典確認済みの共演者';
       this.content.appendChild(heading);
       for (const name of collaborators) this.content.appendChild(this.button(name, () => this.onSinger(name)));
     }

@@ -58,7 +58,15 @@ test('separates independent covers from same-video overlap without changing scor
 
 test('co-performer links use registered participants without changing selection scores', () => {
   const index = new SingerSimilarity([
-    { video_id: 'unresolved', video_title: '共同ライブ', singers: ['A', 'B', 'B'] },
+    { video_id: 'unresolved', video_title: '共同ライブ', singers: ['A', 'B', 'B'],
+      participants: [
+        { name: 'A', status: 'confirmed', sourceUrl: 'https://www.youtube.com/watch?v=AAAAAAAAAAA', reviewedAt: '2026-09-23' },
+        { name: 'B', status: 'confirmed', sourceUrl: 'https://www.youtube.com/watch?v=AAAAAAAAAAA', reviewedAt: '2026-09-23' },
+      ] },
+    { video_id: 'unverified', video_title: '未確認の共同名義', singers: ['A', 'B'] },
+    { video_id: 'partial', video_title: '片方だけ確認', singers: ['A', 'B'],
+      participants: [{ name: 'A', status: 'confirmed', sourceUrl: 'https://example.com/source', reviewedAt: '2026-09-23' },
+        { name: 'B', status: 'unit-expanded' }] },
     video('Solo A', ['A'], 'a'),
     video('Solo B', ['B'], 'b'),
   ]);
