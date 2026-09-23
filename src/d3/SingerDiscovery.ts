@@ -1,4 +1,5 @@
 import { SingerSimilarity } from '../utils/singerSimilarity';
+import { rankSingerMatches, DiscoveryOrder, DiscoveryPreferences } from '../utils/discoveryRanking';
 import './singerDiscovery.css';
 
 type DiscoveryMode = 'singers' | 'songs' | 'artists';
@@ -24,6 +25,8 @@ export class SingerDiscovery {
   private modeButton = document.createElement('button');
   private selectLabel = document.createTextNode('');
   private select = document.createElement('select');
+  private order = document.createElement('select');
+  private orderLabel = document.createElement('label');
   private results = document.createElement('div');
   private mode: DiscoveryMode = 'singers';
   private selectedSinger = '';
@@ -32,7 +35,10 @@ export class SingerDiscovery {
 
   constructor(parent: HTMLElement, private similarity: SingerSimilarity, onOpen: () => void, onClose: () => void,
     private onPlayVideo?: (videoId: string) => void, private onOpenSinger?: (name: string) => void,
-    private onQueueVideo?: (videoId: string) => void) {
+    private onQueueVideo?: (videoId: string) => void,
+    private getPreferences: () => DiscoveryPreferences = () => ({
+      heardSingers: new Set(), favoriteSingers: new Set(), available: false,
+    })) {
     this.trigger.className = 'discovery-trigger';
     this.trigger.textContent = '選曲類似マップ';
     this.trigger.type = 'button';
@@ -69,8 +75,15 @@ export class SingerDiscovery {
       this.render();
     };
     label.append(this.selectLabel, this.select);
+    this.order.setAttribute('aria-label', '候補の並び順');
+    this.order.add(new Option('類似度順', 'similar'));
+    this.order.add(new Option('未聴の歌い手を優先', 'unheard'));
+    this.order.add(new Option('お気に入り歌い手を優先', 'favorites'));
+    this.order.add(new Option('少し広げる', 'wider'));
+    this.order.onchange = () => this.render();
+    this.orderLabel.append('候補の並び順 ', this.order);
     this.results.setAttribute('aria-live', 'polite');
-    this.dialog.append(header, label, this.results);
+    this.dialog.append(header, label, this.orderLabel, this.results);
     this.dialog.addEventListener('close', () => {
       onClose();
       this.trigger.focus();
@@ -135,6 +148,7 @@ export class SingerDiscovery {
     this.modeButton.textContent = settings[1];
     this.modeButton.setAttribute('aria-label', `${settings[1]}切り替える`);
     this.selectLabel.textContent = settings[2];
+    this.orderLabel.hidden = this.mode !== 'singers';
   }
 
   private renderSingers() {
@@ -142,7 +156,10 @@ export class SingerDiscovery {
     this.results.replaceChildren();
     const singer = this.select.value;
     const count = this.similarity.repertoires.get(singer)?.songs.size || 0;
-    const matches = this.similarity.findSimilar(singer);
+    const preferences = this.getPreferences();
+    const order = this.order.value as DiscoveryOrder;
+    const matches = rankSingerMatches(
+      this.similarity.findSimilar(singer, this.similarity.repertoires.size), order, preferences);
     const points: MapPoint[] = this.similarity.createMap().map(point => ({
       id: point.singer,
       label: point.singer,
@@ -160,6 +177,15 @@ export class SingerDiscovery {
       3,
       false,
     );
+    const orderNote = document.createElement('p');
+    orderNote.className = 'discovery-note';
+    orderNote.textContent = !preferences.available && (order === 'unheard' || order === 'favorites')
+      ? '端末の保存データを読めないため、類似度順で表示しています。'
+      : order === 'unheard' ? 'この端末で視聴済みの動画がない歌い手を先に表示します。全員を聴いている場合は類似度順です。'
+        : order === 'favorites' ? 'お気に入りに保存した歌い手を先に表示します。該当がなければ類似度順です。'
+          : order === 'wider' ? '類似度の上位から少し下の候補を先に表示します。点数自体は変えません。'
+            : '類似度順で表示します。上位の理由が同じ候補に偏りすぎないようにしています。';
+    this.results.appendChild(orderNote);
     if (!matches.length) {
       this.appendEmpty('この歌手と共通の原曲または原曲アーティストが登録されている歌手はまだいません。');
       return;

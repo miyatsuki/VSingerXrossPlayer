@@ -36,6 +36,7 @@
 .discovery-header-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 .singer-discovery h2 { font-size: 20px; }
 .singer-discovery label { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.singer-discovery label[hidden] { display: none; }
 .singer-discovery select { max-width: 100%; min-width: 0; }
 .singer-discovery p { margin: 12px 0; overflow-wrap: anywhere; }
 .discovery-map {

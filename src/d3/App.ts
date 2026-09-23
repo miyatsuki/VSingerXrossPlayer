@@ -128,6 +128,22 @@ export class App {
           }, singer => this.openSinger(singer), videoId => {
             const song = this.songsByVideo.get(videoId);
             if (song) this.columnPlaylist?.enqueue(song, 'play-next');
+          }, () => {
+            try {
+              const data = this.libraryStore.read();
+              const heardSingers = new Set<string>();
+              for (const item of data.history) {
+                if (!item.viewed) continue;
+                for (const name of this.songsByVideo.get(item.videoId)?.singers || []) heardSingers.add(name);
+              }
+              const favoriteSingers = new Set(data.favorites.flatMap(item => {
+                const name = item.ref.kind === 'singer' ? this.singerMap.get(item.ref.id)?.name : undefined;
+                return name ? [name] : [];
+              }));
+              return { heardSingers, favoriteSingers, available: true };
+            } catch {
+              return { heardSingers: new Set<string>(), favoriteSingers: new Set<string>(), available: false };
+            }
           });
       }
 
