@@ -46,3 +46,15 @@ test('a saved moment attaches its time range only to the first queued video', ()
   assert.equal(queue.next().startSeconds, undefined);
   assert.equal(queue.next(), null);
 });
+
+test('restoring a saved collection preserves order and ranges but creates fresh queue identities', () => {
+  const queue = new PlaybackQueue();
+  queue.replaceEntries([
+    { entryId: 'saved-1', videoId: a, startSeconds: 10 },
+    { entryId: 'saved-2', videoId: a, startSeconds: 30, endSeconds: 40 },
+  ]);
+  assert.deepEqual(queue.items.map(entry => entry.startSeconds), [10, 30]);
+  assert.deepEqual(queue.items.map(entry => entry.videoId), [a, a]);
+  assert.notEqual(queue.items[0].entryId, 'saved-1');
+  assert.notEqual(queue.items[0].entryId, queue.items[1].entryId);
+});

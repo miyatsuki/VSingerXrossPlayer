@@ -31,6 +31,21 @@ export class PlaybackQueue {
     return this.current;
   }
 
+  replaceEntries(entries: readonly QueueEntry[]): QueueEntry | null {
+    this.entries = entries.filter(entry => videoIdPattern.test(entry.videoId)
+      && (entry.startSeconds === undefined || Number.isFinite(entry.startSeconds) && entry.startSeconds >= 0)
+      && (entry.endSeconds === undefined || Number.isFinite(entry.endSeconds)
+        && entry.endSeconds > (entry.startSeconds || 0))).map(entry => ({
+      videoId: entry.videoId,
+      entryId: crypto.randomUUID(),
+      ...(entry.startSeconds !== undefined ? { startSeconds: entry.startSeconds } : {}),
+      ...(entry.endSeconds !== undefined ? { endSeconds: entry.endSeconds } : {}),
+    }));
+    this.activeId = this.entries[0]?.entryId || null;
+    this.resetOrder();
+    return this.current;
+  }
+
   append(videoId: string, intent: 'append' | 'play-next' = 'append', startSeconds?: number): QueueEntry | null {
     if (!videoIdPattern.test(videoId) || (startSeconds !== undefined && (!Number.isFinite(startSeconds) || startSeconds < 0))) return null;
     const entry: QueueEntry = { entryId: crypto.randomUUID(), videoId, startSeconds };

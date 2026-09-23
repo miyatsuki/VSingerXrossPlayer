@@ -3,6 +3,7 @@ import { PlaybackQueue, QueueEntry, RepeatMode } from '../player/PlaybackQueue';
 import { YouTubePlayer } from '../player/YouTubePlayer';
 import { PlaylistSaveError, saveYoutubePlaylist } from '../utils/youtubePlaylist';
 import { LibraryStore } from '../storage/libraryStore';
+import type { SavedCollection } from '../storage/libraryStore';
 
 const youtubeIdPattern = /^[a-zA-Z0-9_-]{11}$/;
 
@@ -35,6 +36,7 @@ export class ColumnPlaylist {
   private lastPosition = 0;
   private lastSampleAt = 0;
   private momentStatus: HTMLParagraphElement | null = null;
+  private collectionStatus: HTMLParagraphElement | null = null;
 
   constructor(parent: HTMLElement, private onClose: () => void, private clientId?: string,
     private library?: LibraryStore) {
@@ -119,6 +121,25 @@ export class ColumnPlaylist {
         }
       }), message);
       this.panel.appendChild(moments);
+      const collectionForm = document.createElement('div');
+      collectionForm.className = 'column-playlist-collection';
+      const collectionName = document.createElement('input');
+      collectionName.placeholder = '選曲集の名前';
+      collectionName.setAttribute('aria-label', '選曲集の名前');
+      collectionName.maxLength = 80;
+      this.collectionStatus = document.createElement('p');
+      this.collectionStatus.setAttribute('role', 'status');
+      collectionForm.append(collectionName, this.button('このキューを選曲集に保存', () => {
+        try {
+          this.library!.saveCollection(collectionName.value,
+            this.queue.items.map(entry => ({ ...entry })));
+          this.collectionStatus!.textContent = 'マイライブラリに保存しました';
+          collectionName.value = '';
+        } catch (error) {
+          this.collectionStatus!.textContent = error instanceof Error ? error.message : '保存できませんでした';
+        }
+      }), this.collectionStatus);
+      this.panel.appendChild(collectionForm);
     }
     if (clientId) {
       this.saveButton = this.button('YouTube に保存（非公開）', () => { void this.save(); });
@@ -136,6 +157,7 @@ export class ColumnPlaylist {
     this.stopTracking();
     this.category = category;
     if (this.momentStatus) this.momentStatus.textContent = '';
+    if (this.collectionStatus) this.collectionStatus.textContent = '';
     this.songsByVideoId = new Map(category.items.map(song => [song.video_url, song]));
     this.failedEntries.clear();
     this.queue.replace(videoIds, startSeconds, endSeconds);
@@ -144,6 +166,22 @@ export class ColumnPlaylist {
     this.panel.hidden = false;
     this.renderQueue();
     this.status.textContent = `${this.queue.items.length}本 · プレーヤーの再生ボタンから開始できます`;
+    if (this.saveStatus) this.saveStatus.textContent = '';
+    void this.loadEntry(this.queue.current, false);
+    this.panel.querySelector('button')?.focus();
+  }
+
+  showCollection(collection: SavedCollection, songs: Song[]) {
+    this.stopTracking();
+    this.category = { id: `collection_${collection.id}`, title: collection.name, items: songs, type: 'songs' };
+    this.songsByVideoId = new Map(songs.map(song => [song.video_url, song]));
+    this.failedEntries.clear();
+    this.queue.replaceEntries(collection.entries);
+    this.title.textContent = collection.name;
+    if (this.momentStatus) this.momentStatus.textContent = '';
+    if (this.collectionStatus) this.collectionStatus.textContent = '';
+    this.panel.hidden = false;
+    this.renderQueue();
     if (this.saveStatus) this.saveStatus.textContent = '';
     void this.loadEntry(this.queue.current, false);
     this.panel.querySelector('button')?.focus();

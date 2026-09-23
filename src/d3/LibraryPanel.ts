@@ -1,6 +1,6 @@
 import type { Singer, Song } from '../types';
 import { LibraryStore } from '../storage/libraryStore';
-import type { Moment } from '../storage/libraryStore';
+import type { Moment, SavedCollection } from '../storage/libraryStore';
 import { formatVideoMomentHash } from '../state/browseRoute';
 import './libraryPanel.css';
 
@@ -13,7 +13,8 @@ export class LibraryPanel {
 
   constructor(parent: HTMLElement, private store: LibraryStore, private songs: Map<string, Song>,
     private singers: Map<string, Singer>, private onPlay: (song: Song) => void,
-    private onSinger: (name: string) => void, private onMoment: (moment: Moment) => void) {
+    private onSinger: (name: string) => void, private onMoment: (moment: Moment) => void,
+    private onCollection: (collection: SavedCollection) => void) {
     this.panel = document.createElement('div');
     this.panel.className = 'library-panel';
     this.panel.hidden = true;
@@ -110,6 +111,21 @@ export class LibraryPanel {
         youtube.href = `https://www.youtube.com/watch?v=${encodeURIComponent(moment.videoId)}&t=${Math.floor(moment.startSeconds)}s`;
         youtube.target = '_blank'; youtube.rel = 'noopener noreferrer'; youtube.textContent = 'YouTube';
         row.append(youtube, this.button('削除', () => this.store.removeMoment(moment.id)));
+        this.content.appendChild(row);
+      }
+      const collectionHeading = document.createElement('h3');
+      collectionHeading.textContent = `選曲集（${data.collections.length}件）`;
+      this.content.appendChild(collectionHeading);
+      for (const collection of data.collections) {
+        const row = document.createElement('div');
+        row.className = 'library-row';
+        const label = document.createElement('span');
+        const missing = collection.entries.filter(entry => !this.songs.has(entry.videoId)).length;
+        label.textContent = `${collection.name} · ${collection.entries.length}本${missing ? `（未収録 ${missing}本）` : ''}`;
+        row.append(label, this.button('再生キューに開く', () => {
+          this.hide();
+          this.onCollection(collection);
+        }), this.button('削除', () => this.store.removeCollection(collection.id)));
         this.content.appendChild(row);
       }
     } catch (error) {

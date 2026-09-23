@@ -2,7 +2,7 @@ import { Category, Singer, Song } from '../types';
 import { fetchVideos, fetchSingers, fetchOriginalSongs, fetchSingerMetadata, fetchSingerProfiles, SingerMetadata } from '../api/client';
 import { Catalog, createCatalog, SingerRegistry } from '../domain/catalog';
 import { BrowseGroup, formatBrowseRoute, parseBrowseRoute } from '../state/browseRoute';
-import type { Moment } from '../storage/libraryStore';
+import type { Moment, SavedCollection } from '../storage/libraryStore';
 import { groupVideosByOriginal } from '../utils/browseGroups';
 import { NavigationController, NavigationState } from './NavigationController';
 import { XMBInterface } from './XMBInterface';
@@ -96,7 +96,7 @@ export class App {
           song => this.columnPlaylist?.enqueue(song, 'play-next'), this.libraryStore);
         this.libraryPanel = new LibraryPanel(appContainer, this.libraryStore, this.songsByVideo,
           this.singerMap, song => this.playSong(song), singer => this.openSinger(singer),
-          moment => this.playMoment(moment));
+          moment => this.playMoment(moment), collection => this.playCollection(collection));
         this.songComparison = new SongComparison(appContainer,
           (category, videoIds) => this.columnPlaylist?.show(category, videoIds),
           song => this.playSong(song), song => this.columnPlaylist?.enqueue(song, 'play-next'),
@@ -562,6 +562,14 @@ export class App {
     this.columnPlaylist?.show({
       id: `single_${song.id}`, title: song.title, items: [song], type: 'songs',
     }, [song.video_url], moment.startSeconds, moment.endSeconds);
+  }
+
+  private playCollection(collection: SavedCollection) {
+    const songs = collection.entries.flatMap(entry => {
+      const song = this.songsByVideo.get(entry.videoId);
+      return song ? [song] : [];
+    });
+    this.columnPlaylist?.showCollection(collection, songs);
   }
 
   private updateTransposeButton() {

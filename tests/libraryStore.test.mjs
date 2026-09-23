@@ -60,6 +60,7 @@ test('the earlier v1 save without history remains readable', () => {
   assert.deepEqual(parsed.history, []);
   assert.equal(parsed.recordHistory, true);
   assert.deepEqual(parsed.moments, []);
+  assert.deepEqual(parsed.collections, []);
 });
 
 test('moments validate time range and keep private notes out of share links', () => {
@@ -75,4 +76,23 @@ test('moments validate time range and keep private notes out of share links', ()
   store.removeMoment(moment.id);
   assert.equal(store.read().moments.length, 0);
   store.destroy();
+});
+
+test('saved collections preserve order and duplicate video moments, and reject invalid entries', () => {
+  const values = new Map();
+  const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
+  const store = new LibraryStore(storage);
+  const entries = [
+    { entryId: 'first', videoId: 'aaaaaaaaaaa', startSeconds: 10 },
+    { entryId: 'second', videoId: 'aaaaaaaaaaa', startSeconds: 30, endSeconds: 42 },
+  ];
+  const saved = store.saveCollection('推しの2曲', entries);
+  assert.deepEqual(store.read().collections[0].entries.map(entry => entry.startSeconds), [10, 30]);
+  const restored = new LibraryStore(storage);
+  assert.equal(restored.read().collections[0].id, saved.id);
+  assert.throws(() => store.saveCollection('bad', [{ ...entries[0], videoId: 'invalid' }]));
+  assert.throws(() => store.saveCollection('bad', [{ ...entries[0], endSeconds: 5 }]));
+  store.removeCollection(saved.id);
+  assert.equal(store.read().collections.length, 0);
+  store.destroy(); restored.destroy();
 });

@@ -19,6 +19,20 @@ export interface Moment {
   createdAt: string;
   updatedAt: string;
 }
+export interface SavedCollectionEntry {
+  entryId: string;
+  videoId: string;
+  startSeconds?: number;
+  endSeconds?: number;
+}
+export interface SavedCollection {
+  id: string;
+  name: string;
+  description: string;
+  entries: SavedCollectionEntry[];
+  createdAt: string;
+  updatedAt: string;
+}
 export interface LibraryData {
   schemaVersion: 1;
   updatedAt: string;
@@ -27,13 +41,14 @@ export interface LibraryData {
   history: HistoryItem[];
   recordHistory: boolean;
   moments: Moment[];
+  collections: SavedCollection[];
 }
 
 export const libraryKey = 'vsxp:library:v1';
 const videoIdPattern = /^[a-zA-Z0-9_-]{11}$/;
 
 export function emptyLibrary(): LibraryData {
-  return { schemaVersion: 1, updatedAt: new Date(0).toISOString(), favorites: [], watchLater: [], history: [], recordHistory: true, moments: [] };
+  return { schemaVersion: 1, updatedAt: new Date(0).toISOString(), favorites: [], watchLater: [], history: [], recordHistory: true, moments: [], collections: [] };
 }
 
 export function parseLibrary(raw: string): LibraryData {
@@ -78,10 +93,28 @@ export function parseLibrary(raw: string): LibraryData {
     && validDate((item as Moment).createdAt) && validDate((item as Moment).updatedAt))) {
     throw new Error('好きな瞬間の形式が不正です');
   }
+  const collections = data.collections === undefined ? [] : data.collections;
+  if (!Array.isArray(collections) || collections.length > 50 || !collections.every(item => {
+    if (!item || typeof item !== 'object') return false;
+    const collection = item as SavedCollection;
+    return typeof collection.id === 'string' && !!collection.id && collection.id.length <= 100
+      && typeof collection.name === 'string' && !!collection.name.trim() && collection.name.length <= 80
+      && typeof collection.description === 'string' && collection.description.length <= 500
+      && validDate(collection.createdAt) && validDate(collection.updatedAt)
+      && Array.isArray(collection.entries) && collection.entries.length > 0 && collection.entries.length <= 100
+      && collection.entries.every(entry => entry && typeof entry.entryId === 'string' && !!entry.entryId
+        && videoIdPattern.test(entry.videoId)
+        && (entry.startSeconds === undefined || Number.isFinite(entry.startSeconds) && entry.startSeconds >= 0)
+        && (entry.endSeconds === undefined || Number.isFinite(entry.endSeconds)
+          && entry.endSeconds > (entry.startSeconds || 0)))
+      && new Set(collection.entries.map(entry => entry.entryId)).size === collection.entries.length;
+  }) || new Set(collections.map(item => item.id)).size !== collections.length) {
+    throw new Error('選曲集の形式が不正です');
+  }
   if (data.favorites.length > 5000 || data.watchLater.length > 5000 || history.length > 500 || moments.length > 500) {
     throw new Error('ライブラリの件数が多すぎます');
   }
-  return { ...data, history, recordHistory: data.recordHistory !== false, moments } as LibraryData;
+  return { ...data, history, recordHistory: data.recordHistory !== false, moments, collections } as LibraryData;
 }
 
 export class LibraryStore {
@@ -187,6 +220,26 @@ export class LibraryStore {
   removeMoment(id: string) {
     const data = this.read();
     data.moments = data.moments.filter(item => item.id !== id);
+    this.write(data);
+  }
+
+  saveCollection(name: string, entries: readonly SavedCollectionEntry[], description = ''): SavedCollection {
+    const now = new Date().toISOString();
+    const collection: SavedCollection = {
+      id: crypto.randomUUID(), name: name.trim(), description: description.trim(),
+      entries: entries.map(entry => ({ ...entry })), createdAt: now, updatedAt: now,
+    };
+    const checked = parseLibrary(JSON.stringify({ ...emptyLibrary(), collections: [collection] })).collections[0];
+    const data = this.read();
+    if (data.collections.length >= 50) throw new Error('選曲集は50件まで保存できます');
+    data.collections.unshift(checked);
+    this.write(data);
+    return checked;
+  }
+
+  removeCollection(id: string) {
+    const data = this.read();
+    data.collections = data.collections.filter(item => item.id !== id);
     this.write(data);
   }
 
