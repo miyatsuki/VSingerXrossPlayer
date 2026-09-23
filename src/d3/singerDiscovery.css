@@ -54,6 +54,9 @@
   stroke-width: 2;
   transition: fill 120ms ease, stroke 120ms ease;
 }
+@media (prefers-reduced-motion: reduce) {
+  .discovery-node circle { transition: none; }
+}
 .discovery-node text {
   fill: #ddd;
   font-size: 11px;
