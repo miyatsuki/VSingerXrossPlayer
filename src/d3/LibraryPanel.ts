@@ -236,7 +236,7 @@ export class LibraryPanel {
     form.onsubmit = event => {
       event.preventDefault();
       try {
-        this.store.updateCollection(collection.id, name.value, collection.entries, description.value);
+        this.store.updateCollectionDetails(collection.id, name.value, description.value);
         this.status.textContent = '選曲集を更新しました';
       } catch (error) {
         message.textContent = error instanceof Error ? error.message : '更新できませんでした';

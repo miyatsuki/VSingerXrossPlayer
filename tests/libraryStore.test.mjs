@@ -140,6 +140,29 @@ test('saved collections preserve order and duplicate video moments, and reject i
   store.destroy(); restored.destroy();
 });
 
+test('collection detail edits retain newer queue changes and storage failures keep the previous save', () => {
+  const values = new Map();
+  let failWrites = false;
+  const storage = {
+    getItem: key => values.get(key) ?? null,
+    setItem: (key, value) => { if (failWrites) throw new Error('容量不足'); values.set(key, value); },
+  };
+  const first = new LibraryStore(storage);
+  const second = new LibraryStore(storage);
+  const a = { entryId: 'a', videoId: 'aaaaaaaaaaa' };
+  const b = { entryId: 'b', videoId: 'bbbbbbbbbbb' };
+  const saved = first.saveCollection('初期名', [a]);
+  second.updateCollection(saved.id, '初期名', [a, b]);
+  first.updateCollectionDetails(saved.id, '新しい名前', '説明');
+  assert.deepEqual(second.read().collections[0].entries.map(entry => entry.videoId), [a.videoId, b.videoId]);
+  assert.equal(second.read().collections[0].description, '説明');
+  const beforeFailure = values.get(libraryKey);
+  failWrites = true;
+  assert.throws(() => first.updateCollectionDetails(saved.id, '保存失敗', '説明'), /容量不足/);
+  assert.equal(values.get(libraryKey), beforeFailure);
+  first.destroy(); second.destroy();
+});
+
 test('JSON export and import replace the library only after validation', () => {
   const values = new Map();
   const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };

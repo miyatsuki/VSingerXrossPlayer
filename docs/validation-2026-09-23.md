@@ -4,7 +4,7 @@
 
 ## 自動確認
 
-- `npm test`: 48件成功。
+- `npm test`: 49件成功。
 - `npx tsc --noEmit`: 成功。
 - `npm run build`: 成功。
 - `collector/.venv/bin/python -m unittest discover -s collector/tests -q`: 37件成功。`uv run`はこの環境のキャッシュディレクトリ権限で起動できなかったため、既存のcollector仮想環境を使用。
