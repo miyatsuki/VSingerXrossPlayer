@@ -25,6 +25,7 @@ export class ColumnPlaylist {
   private progressText: HTMLSpanElement;
   private seekSlider: HTMLInputElement;
   private queueHeading: HTMLHeadingElement;
+  private queueHint: HTMLParagraphElement;
   private list: HTMLOListElement;
   private previousButton: HTMLButtonElement;
   private nextButton: HTMLButtonElement;
@@ -132,9 +133,12 @@ export class ColumnPlaylist {
     seekRow.append(this.seekSlider);
     this.queueHeading = document.createElement('h3');
     this.queueHeading.className = 'column-playlist-queue-heading';
+    this.queueHint = document.createElement('p');
+    this.queueHint.className = 'column-playlist-queue-hint';
     this.list = document.createElement('ol');
     this.list.className = 'column-playlist-queue';
-    this.panel.append(header, mount, controls, this.status, progressRow, seekRow, this.queueHeading, this.list);
+    this.panel.append(header, mount, controls, this.status, progressRow, seekRow,
+      this.queueHeading, this.queueHint, this.list);
     if (this.library) {
       const moments = document.createElement('div');
       moments.className = 'column-playlist-moments';
@@ -351,6 +355,8 @@ export class ColumnPlaylist {
   private renderQueue() {
     const currentIndex = this.queue.items.findIndex(item => item.entryId === this.queue.current?.entryId);
     this.queueHeading.textContent = `再生キュー（${this.queue.items.length}本）`;
+    this.queueHint.hidden = this.queue.items.length !== 1;
+    this.queueHint.textContent = 'このキューには1本だけ入っています。別の動画の「次に再生」で追加するか、「この列を連続再生」で列の曲をまとめて入れられます。';
     this.previousButton.disabled = currentIndex <= 0;
     this.nextButton.disabled = currentIndex < 0 || currentIndex >= this.queue.items.length - 1;
     this.nextButton.title = this.nextButton.disabled ? 'キューに次の曲がありません' : 'キューの次の曲を再生';

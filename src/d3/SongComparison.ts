@@ -4,6 +4,7 @@ import type { ComparisonEntry } from '../utils/coverComparison';
 import { formatPublishedDate } from '../utils/format';
 import { LibraryStore } from '../storage/libraryStore';
 import type { Moment } from '../storage/libraryStore';
+import { publicShareHref } from '../utils/publicShare';
 import './songComparison.css';
 
 export class SongComparison {
@@ -15,6 +16,7 @@ export class SongComparison {
   private allButton: HTMLButtonElement;
   private compareButton: HTMLButtonElement;
   private favoriteButton: HTMLButtonElement;
+  private shareLink: HTMLAnchorElement;
   private unsubscribe: () => void;
   private selectedVideos = new Set<string>();
   private selectedMoments = new Map<string, string>();
@@ -42,7 +44,11 @@ export class SongComparison {
       try { this.library.toggleFavorite({ kind: 'song', id: originalKey }); }
       catch { this.favoriteButton.textContent = '原曲を保存できませんでした'; }
     });
-    header.append(this.heading, this.favoriteButton, close);
+    this.shareLink = document.createElement('a');
+    this.shareLink.textContent = '原曲の共有ページ';
+    this.shareLink.target = '_blank';
+    this.shareLink.rel = 'noopener noreferrer';
+    header.append(this.heading, this.favoriteButton, this.shareLink, close);
     this.description = document.createElement('p');
     const actions = document.createElement('div');
     actions.className = 'song-comparison-actions';
@@ -108,6 +114,8 @@ export class SongComparison {
     this.heading.textContent = this.selected.title;
     const originalKey = this.full.id.startsWith('cat_song_') ? this.full.id.slice('cat_song_'.length) : '';
     this.favoriteButton.hidden = !originalKey;
+    this.shareLink.hidden = !originalKey;
+    if (originalKey) this.shareLink.href = publicShareHref('song', originalKey);
     try {
       this.favoriteButton.textContent = this.library.isFavorite({ kind: 'song', id: originalKey })
         ? '原曲のお気に入りを解除' : '原曲をお気に入り';

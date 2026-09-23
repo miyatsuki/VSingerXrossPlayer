@@ -3,6 +3,7 @@ import type { SingerProfile } from '../domain/catalog';
 import { LibraryStore } from '../storage/libraryStore';
 import { selectSingerSongs, SingerCreditFilter, SingerSongOrder } from '../utils/singerPage';
 import { formatPublishedDate } from '../utils/format';
+import { publicShareHref } from '../utils/publicShare';
 import './singerPage.css';
 
 export class SingerPage {
@@ -80,6 +81,12 @@ export class SingerPage {
     const count = document.createElement('p');
     count.textContent = `このアプリに収録した歌唱: ${new Set(this.category.items.map(song => song.video_url)).size}本`;
     this.content.append(heading, description, count);
+    const shareLink = document.createElement('a');
+    shareLink.href = publicShareHref('singer', this.singer.id);
+    shareLink.target = '_blank';
+    shareLink.rel = 'noopener noreferrer';
+    shareLink.textContent = 'この歌い手の共有ページ';
+    this.content.appendChild(shareLink);
     if (this.singer.tags?.length) {
       const tags = document.createElement('p');
       tags.textContent = this.singer.tags.join(' · ');

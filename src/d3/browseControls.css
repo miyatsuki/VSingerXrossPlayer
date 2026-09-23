@@ -129,6 +129,8 @@
 .column-playlist-seek { display: flex; align-items: center; gap: 10px; margin: 8px 0 12px; color: #ddd; font-size: 13px; }
 .column-playlist-seek input { flex: 1; min-width: 0; accent-color: #a9e7e1; }
 .column-playlist-queue-heading { margin: 12px 0 6px; font-size: 15px; }
+.column-playlist-queue-hint { margin: 0 0 8px; color: #ccc; font-size: 12px; line-height: 1.5; }
+.column-playlist-queue-hint[hidden] { display: none; }
 .column-playlist-player {
   display: block;
   width: 100%;
