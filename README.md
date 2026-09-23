@@ -133,4 +133,6 @@ npm run build
 
 画面は `public/data/manifest.json` が指定する世代別の `public/data/snapshots/<snapshotId>.json` を読みます。動画と歌い手の情報は同じファイルに入るため、公開更新の途中で異なる世代を混ぜません。`videos.json` と `singers.json` はオフラインのレポート用にも出力します。
 
+公開カタログの整合確認と復元は [公開カタログの確認と復元](docs/catalog-operations.md) を参照してください。
+
 公開データの充足状況は `npm run catalog:report` でAPIキーなしに確認できます。JSON出力には `npm run catalog:report -- --json` を使います。

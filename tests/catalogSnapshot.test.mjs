@@ -7,14 +7,14 @@ const { parseCatalogManifest, parseCatalogSnapshot } = await import(moduleUrl('s
 const id = 'aaaaaaaaaaaaaaaaaaaa';
 const manifest = { schemaVersion: 1, snapshotId: id, generatedAt: '2026-09-23T00:00:00Z',
   videoCount: 1, singerCount: 1 };
-const snapshot = { schemaVersion: 1, snapshotId: id, generatedAt: manifest.generatedAt,
+const snapshot = { schemaVersion: 1, generatedAt: manifest.generatedAt,
   videos: [{ video_id: 'AAAAAAAAAAA', video_title: 'Title' }],
   singers: [{ name: 'Singer', video_count: 1 }] };
 
 test('a catalog generation is read only when manifest and snapshot agree', () => {
   assert.equal(parseCatalogSnapshot(snapshot, parseCatalogManifest(manifest)).videos.length, 1);
   assert.throws(() => parseCatalogManifest({ ...manifest, snapshotId: '../bad' }));
-  assert.throws(() => parseCatalogSnapshot({ ...snapshot, snapshotId: 'bbbbbbbbbbbbbbbbbbbb' }, manifest));
+  assert.throws(() => parseCatalogSnapshot({ ...snapshot, generatedAt: '2026-09-24T00:00:00Z' }, manifest));
   assert.throws(() => parseCatalogSnapshot({ ...snapshot, videos: [] }, manifest));
   assert.throws(() => parseCatalogSnapshot({ ...snapshot, videos: [snapshot.videos[0], snapshot.videos[0]] },
     { ...manifest, videoCount: 2 }));

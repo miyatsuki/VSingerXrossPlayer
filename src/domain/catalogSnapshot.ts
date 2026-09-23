@@ -10,7 +10,6 @@ export interface CatalogManifest {
 
 export interface CatalogSnapshot {
   schemaVersion: 1;
-  snapshotId: string;
   generatedAt: string;
   videos: ApiVideo[];
   singers: ApiSingerSummary[];
@@ -34,8 +33,7 @@ export function parseCatalogManifest(value: unknown): CatalogManifest {
 export function parseCatalogSnapshot(value: unknown, manifest: CatalogManifest): CatalogSnapshot {
   if (!value || typeof value !== 'object') throw new Error('カタログsnapshotの形式が不正です');
   const snapshot = value as Record<string, unknown>;
-  if (snapshot.schemaVersion !== 1 || snapshot.snapshotId !== manifest.snapshotId
-    || snapshot.generatedAt !== manifest.generatedAt
+  if (snapshot.schemaVersion !== 1 || snapshot.generatedAt !== manifest.generatedAt
     || !Array.isArray(snapshot.videos) || snapshot.videos.length !== manifest.videoCount
     || !Array.isArray(snapshot.singers) || snapshot.singers.length !== manifest.singerCount
     || !snapshot.videos.every(video => video && typeof video === 'object'

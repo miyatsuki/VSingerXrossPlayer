@@ -31,6 +31,7 @@ CHANNELS_PATH=../public/channels.json
 ローカルJSONでは、再処理用のgrounding根拠を `LOCAL_STORE_PATH` に保存し、Git管理しません。
 画面用に必要な項目を `PUBLIC_DATA_DIR/snapshots/<snapshotId>.json` にまとめて自動出力します。動画と歌い手を同じ世代のファイルに入れ、最後に `manifest.json` の参照先を切り替えます。フロントエンドはmanifestからこのファイルを読みます。`videos.json` と `singers.json` もオフラインレポート用に出力します。
 動画の統計値とチャンネル名も画面用データに含めます。公開スナップショットは歌手別索引またはチャンネル情報の更新が完了した時点で書き換え、処理途中の非公開ストアは別途保存します。公開書き込みが途中で失敗した場合、manifestは旧世代を指したままです。旧世代のスナップショットは残すため、復元時は選択先IDと件数・生成日時を既存スナップショットに合わせてmanifestへ戻します。
+整合確認・復元には [公開カタログの確認と復元](../docs/catalog-operations.md) のコマンドを使います。
 新規収録動画には初回収録日時 `first_seen_at` をUTCで記録し、再取得しても保持します。既存動画で初回日時が不明な場合は推測して補いません。動画の長さ `duration` が取得できた場合は公開スナップショットにも含めます。
 
 `CHANNELS_PATH` は収集対象のチャンネルIDとYouTube上のチャンネル名だけを保存します。
