@@ -64,7 +64,7 @@ export function parseVideoAnnotations(value: unknown, tags: ListeningTag[], vide
       || typeof item.updatedAt !== 'string' || !Number.isFinite(Date.parse(item.updatedAt))
       || (item.reviewedAt !== undefined && (typeof item.reviewedAt !== 'string'
         || !Number.isFinite(Date.parse(item.reviewedAt))))
-      || (item.authorType === 'ai' && item.status === 'verified' && !item.reviewedAt)) {
+      || (item.status === 'verified' && !item.reviewedAt)) {
       throw new Error(`動画注釈が不正です: ${String(item.videoId)}`);
     }
     const duration = durations.get(item.videoId as string);

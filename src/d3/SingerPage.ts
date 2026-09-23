@@ -201,7 +201,15 @@ export class SingerPage {
       }
       if (song.annotation?.status === 'verified') {
         const annotation = document.createElement('span');
-        annotation.textContent = `${song.listeningTags?.map(tag => tag.label).join(' · ') || 'タグなし'}${song.annotation.summary ? ` — ${song.annotation.summary}` : ''}`;
+        const tagGroups = (['voice', 'expression', 'arrangement', 'mood'] as const)
+          .map(kind => {
+            const labels = song.listeningTags?.filter(tag => tag.kind === kind).map(tag => tag.label) || [];
+            const headings = { voice: '声の印象', expression: '歌唱', arrangement: 'アレンジ', mood: '気分の提案' };
+            return labels.length ? `${headings[kind]}: ${labels.join('・')}` : '';
+          }).filter(Boolean);
+        const source = song.annotation.authorType === 'editor' ? '編集者確認' : 'AI案を実動画で確認';
+        annotation.textContent = `${source}: ${tagGroups.join(' / ') || 'タグなし'}`
+          + (song.annotation.summary ? ` — ${song.annotation.summary}` : '');
         row.appendChild(annotation);
       }
       row.append(this.button('再生', () => { this.hide(); this.onPlay(song); }),
