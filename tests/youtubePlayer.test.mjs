@@ -15,13 +15,15 @@ test('ignores stale video events and retries after an unresponsive embed', async
       this.events = options.events;
       this.videoId = undefined;
       this.destroyed = false;
+      this.position = 0;
       instances.push(this);
     }
     cueVideoById(options) { this.videoId = options.videoId; }
     loadVideoById(options) { this.videoId = options.videoId; }
     getVideoData() { return { video_id: this.videoId }; }
-    getCurrentTime() { return 0; }
-    getDuration() { return 0; }
+    getCurrentTime() { return this.position; }
+    getDuration() { return 240; }
+    seekTo(seconds) { this.position = seconds; }
     destroy() { this.destroyed = true; }
   }
   globalThis.window = {
@@ -38,6 +40,7 @@ test('ignores stale video events and retries after an unresponsive embed', async
     onPaused: () => received.push('paused'),
     onEnded: () => received.push('ended'),
     onError: code => received.push(`error:${code}`),
+    onAutoplayBlocked: () => received.push('autoplay-blocked'),
   });
   try {
     const first = player.load({ entryId: 'a', videoId: 'AAAAAAAAAAA' }, false);
@@ -57,19 +60,24 @@ test('ignores stale video events and retries after an unresponsive embed', async
     secondEmbed.events.onReady();
     await retry;
     assert.equal(secondEmbed.videoId, 'AAAAAAAAAAA');
+    assert.equal(player.seekTo(42), true);
+    assert.equal(secondEmbed.position, 42);
+    assert.equal(player.seekTo(241), false);
+    assert.equal(secondEmbed.position, 42);
+    secondEmbed.events.onAutoplayBlocked();
     secondEmbed.events.onStateChange({ data: 1 });
-    assert.deepEqual(received, ['playing']);
+    assert.deepEqual(received, ['autoplay-blocked', 'playing']);
 
     await player.load({ entryId: 'b', videoId: 'BBBBBBBBBBB' }, true);
     secondEmbed.videoId = 'AAAAAAAAAAA';
     secondEmbed.events.onStateChange({ data: 0 });
     secondEmbed.events.onError({ data: 150 });
-    assert.deepEqual(received, ['playing']);
+    assert.deepEqual(received, ['autoplay-blocked', 'playing']);
     secondEmbed.videoId = 'BBBBBBBBBBB';
     secondEmbed.events.onStateChange({ data: 1 });
     secondEmbed.events.onStateChange({ data: 2 });
     secondEmbed.events.onStateChange({ data: 0 });
-    assert.deepEqual(received, ['playing', 'playing', 'paused', 'ended']);
+    assert.deepEqual(received, ['autoplay-blocked', 'playing', 'playing', 'paused', 'ended']);
   } finally {
     player.destroy();
     globalThis.window = originalWindow;

@@ -23,7 +23,11 @@ export class ColumnPlaylist {
   private status: HTMLParagraphElement;
   private progress: HTMLProgressElement;
   private progressText: HTMLSpanElement;
+  private seekSlider: HTMLInputElement;
+  private queueHeading: HTMLHeadingElement;
   private list: HTMLOListElement;
+  private previousButton: HTMLButtonElement;
+  private nextButton: HTMLButtonElement;
   private repeatButton: HTMLButtonElement;
   private shuffleButton: HTMLButtonElement;
   private saveButton: HTMLButtonElement | null = null;
@@ -63,21 +67,26 @@ export class ColumnPlaylist {
       onEnded: () => this.onEnded(),
       onPlaying: () => {
         if (!this.checkCurrentRange()) return;
-        this.status.textContent = '再生中'; this.startTracking();
+        this.status.textContent = `再生中 · キュー ${this.queuePosition()}`; this.startTracking();
       },
       onPaused: () => {
         this.stopTracking();
         if (!this.rangeError && !this.rangeCompleted) this.status.textContent = '一時停止中';
       },
       onError: code => this.onPlayerError(code),
+      onAutoplayBlocked: () => {
+        this.status.textContent = 'ブラウザーが再生をブロックしました。動画内の再生ボタンを押してください。';
+      },
     });
     const controls = document.createElement('div');
     controls.className = 'column-playlist-controls';
+    this.previousButton = this.button('前へ', () => this.playEntry(this.queue.previous(), true));
+    this.nextButton = this.button('次へ', () => this.playEntry(this.queue.next(), true));
     controls.append(
-      this.button('前へ', () => this.playEntry(this.queue.previous(), true)),
+      this.previousButton,
       this.button('再生', () => this.player.play()),
       this.button('一時停止', () => this.player.pause()),
-      this.button('次へ', () => this.playEntry(this.queue.next(), true)),
+      this.nextButton,
       this.button('再読み込み', () => this.playEntry(this.queue.current, false)),
     );
     this.repeatButton = this.button('リピート: オフ', () => {
@@ -102,9 +111,30 @@ export class ColumnPlaylist {
     this.progressText = document.createElement('span');
     this.progressText.textContent = '0:00 / 長さ不明';
     progressRow.append(this.progress, this.progressText);
+    const seekRow = document.createElement('label');
+    seekRow.className = 'column-playlist-seek';
+    seekRow.append('再生位置を移動');
+    this.seekSlider = document.createElement('input');
+    this.seekSlider.type = 'range';
+    this.seekSlider.min = '0';
+    this.seekSlider.max = '1';
+    this.seekSlider.step = '1';
+    this.seekSlider.value = '0';
+    this.seekSlider.disabled = true;
+    this.seekSlider.onchange = () => {
+      const current = this.queue.current;
+      if (!current || this.player.getVideoId() !== current.videoId) return;
+      const position = Number(this.seekSlider.value);
+      if (!this.player.seekTo(position)) return;
+      this.updateProgress(position, this.player.getDuration());
+      this.sampleProgress();
+    };
+    seekRow.append(this.seekSlider);
+    this.queueHeading = document.createElement('h3');
+    this.queueHeading.className = 'column-playlist-queue-heading';
     this.list = document.createElement('ol');
     this.list.className = 'column-playlist-queue';
-    this.panel.append(header, mount, controls, this.status, progressRow, this.list);
+    this.panel.append(header, mount, controls, this.status, progressRow, seekRow, this.queueHeading, this.list);
     if (this.library) {
       const moments = document.createElement('div');
       moments.className = 'column-playlist-moments';
@@ -277,11 +307,11 @@ export class ColumnPlaylist {
     this.updateProgress(0, 0);
     const revision = ++this.loadRevision;
     this.renderQueue();
-    this.status.textContent = 'プレーヤーを準備しています…';
+    this.status.textContent = autoplay ? '動画の再生を開始しています…' : 'プレーヤーを準備しています…';
     try {
       await this.player.load(entry, autoplay, () => revision === this.loadRevision && !this.panel.hidden);
       if (revision === this.loadRevision && !this.panel.hidden && !autoplay) {
-        this.status.textContent = 'プレーヤーの再生ボタンから開始できます';
+        this.status.textContent = `キュー ${this.queuePosition()} · プレーヤーの再生ボタンから開始できます`;
       }
     } catch (error) {
       if (revision === this.loadRevision && !this.panel.hidden) {
@@ -319,6 +349,11 @@ export class ColumnPlaylist {
   }
 
   private renderQueue() {
+    const currentIndex = this.queue.items.findIndex(item => item.entryId === this.queue.current?.entryId);
+    this.queueHeading.textContent = `再生キュー（${this.queue.items.length}本）`;
+    this.previousButton.disabled = currentIndex <= 0;
+    this.nextButton.disabled = currentIndex < 0 || currentIndex >= this.queue.items.length - 1;
+    this.nextButton.title = this.nextButton.disabled ? 'キューに次の曲がありません' : 'キューの次の曲を再生';
     this.repeatButton.textContent = `リピート: ${this.queue.repeat === 'off' ? 'オフ' : this.queue.repeat === 'all' ? '全体' : '1本'}`;
     this.shuffleButton.textContent = `シャッフル: ${this.queue.shuffle ? 'オン' : 'オフ'}`;
     this.list.replaceChildren();
@@ -428,7 +463,15 @@ export class ColumnPlaylist {
     const knownDuration = Number.isFinite(duration) && duration > 0;
     this.progress.max = knownDuration ? duration : 1;
     this.progress.value = knownDuration ? Math.min(Math.max(position, 0), duration) : 0;
+    this.seekSlider.disabled = !knownDuration;
+    this.seekSlider.max = knownDuration ? String(Math.floor(duration)) : '1';
+    this.seekSlider.value = knownDuration ? String(Math.floor(Math.min(Math.max(position, 0), duration))) : '0';
     this.progressText.textContent = `${this.formatTime(position)} / ${knownDuration ? this.formatTime(duration) : '長さ不明'}`;
+  }
+
+  private queuePosition(): string {
+    const index = this.queue.items.findIndex(item => item.entryId === this.queue.current?.entryId);
+    return `${index + 1}/${this.queue.items.length}本`;
   }
 
   private formatTime(seconds: number): string {

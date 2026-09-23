@@ -8,6 +8,7 @@ interface PlayerInstance {
   stopVideo(): void;
   getCurrentTime(): number;
   getDuration(): number;
+  seekTo(seconds: number, allowSeekAhead: boolean): void;
   getVideoData(): { video_id?: string };
   destroy(): void;
 }
@@ -21,6 +22,7 @@ interface YouTubeApi {
       onReady: () => void;
       onStateChange: (event: { data: number }) => void;
       onError: (event: { data: number }) => void;
+      onAutoplayBlocked: () => void;
     };
   }) => PlayerInstance;
 }
@@ -60,6 +62,7 @@ export interface YouTubePlayerEvents {
   onPlaying(): void;
   onPaused(): void;
   onError(code: number): void;
+  onAutoplayBlocked(): void;
 }
 
 export class YouTubePlayer {
@@ -109,6 +112,11 @@ export class YouTubePlayer {
               if (!this.destroyed && generation === this.generation && this.expectedVideoId &&
                 (!reportedVideoId || reportedVideoId === this.expectedVideoId)) this.events.onError(event.data);
             },
+            onAutoplayBlocked: () => {
+              const reportedVideoId = this.player?.getVideoData()?.video_id;
+              if (!this.destroyed && generation === this.generation && this.expectedVideoId && !this.hasPlayed &&
+                (!reportedVideoId || reportedVideoId === this.expectedVideoId)) this.events.onAutoplayBlocked();
+            },
           },
         });
       } catch (error) {
@@ -139,6 +147,13 @@ export class YouTubePlayer {
   getCurrentTime(): number { return this.player?.getCurrentTime() || 0; }
   getDuration(): number { return this.player?.getDuration() || 0; }
   getVideoId(): string | undefined { return this.player?.getVideoData()?.video_id; }
+  seekTo(seconds: number): boolean {
+    const duration = this.getDuration();
+    if (!this.player || !Number.isFinite(seconds) || !Number.isFinite(duration)
+      || duration <= 0 || seconds < 0 || seconds > duration) return false;
+    this.player.seekTo(seconds, true);
+    return true;
+  }
 
   destroy() {
     this.destroyed = true;
