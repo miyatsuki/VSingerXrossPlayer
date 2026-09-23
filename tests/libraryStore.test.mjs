@@ -109,6 +109,28 @@ test('old singer names migrate without losing removed videos or duplicating favo
   store.destroy();
 });
 
+test('explicit original key migration preserves removed videos and deduplicates favorites', () => {
+  const now = new Date().toISOString();
+  const values = new Map([[libraryKey, JSON.stringify({
+    schemaVersion: 1, updatedAt: now,
+    favorites: [
+      { ref: { kind: 'song', id: 'pair:["same","old artist"]' }, savedAt: now },
+      { ref: { kind: 'song', id: 'id:stable' }, savedAt: now },
+      { ref: { kind: 'video', id: 'aaaaaaaaaaa' }, savedAt: now },
+    ],
+    watchLater: [{ videoId: 'aaaaaaaaaaa', savedAt: now }],
+  })]]);
+  const store = new LibraryStore({ getItem: key => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value) });
+  assert.equal(store.remapSongFavorites(ref => ref.startsWith('pair:') ? 'id:stable' : ref), true);
+  assert.deepEqual(store.read().favorites.filter(item => item.ref.kind === 'song')
+    .map(item => item.ref.id), ['id:stable']);
+  assert.equal(store.isFavorite({ kind: 'video', id: 'aaaaaaaaaaa' }), true);
+  assert.equal(store.isWatchLater('aaaaaaaaaaa'), true);
+  assert.equal(store.remapSongFavorites(ref => ref), false);
+  store.destroy();
+});
+
 test('storage write denial leaves a legacy save intact for recovery', () => {
   const raw = JSON.stringify({ schemaVersion: 1, updatedAt: new Date().toISOString(),
     favorites: [], watchLater: [] });

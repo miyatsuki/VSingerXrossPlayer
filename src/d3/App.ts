@@ -6,7 +6,7 @@ import { normalizeAIStats } from '../domain/analysisStats';
 import type { EditorialCollection } from '../domain/editorialCollections';
 import type { OriginalSongDetail } from '../domain/originalSongDetails';
 import type { ListeningTag, ListeningTagKind } from '../domain/listeningTags';
-import { Catalog, createCatalog, SingerRegistry } from '../domain/catalog';
+import { Catalog, createCatalog, resolveOriginalRef, SingerRegistry } from '../domain/catalog';
 import { BrowseGroup, formatBrowseRoute, parseBrowseRoute } from '../state/browseRoute';
 import type { Moment, SavedCollection } from '../storage/libraryStore';
 import { groupVideosByOriginal } from '../utils/browseGroups';
@@ -201,6 +201,11 @@ export class App {
       names => this.expandSingers(names, metadata));
     this.catalog = catalog;
     try {
+      this.libraryStore.remapSongFavorites(ref => resolveOriginalRef(catalog, ref));
+    } catch (error) {
+      console.warn('[App] Saved original references could not be updated:', error);
+    }
+    try {
       this.originalSongDetails = await fetchOriginalSongDetails(new Set(catalog.originals.keys()));
     } catch (error) {
       this.originalSongDetailsError = true;
@@ -249,16 +254,19 @@ export class App {
     apiSingers.filter(s => !metadata.units[s.name]).forEach(s => {
       const name = metadata.aliases[s.name] || s.name;
       const id = registry.idForName(name);
+      const profile = registry.profile(id);
+      const displayName = profile?.name || name;
       const previous = singerMap.get(id);
       const singer: Singer = {
         id,
-        name,
+        name: displayName,
         avatar_url: previous?.avatar_url || s.avatar_url || '',
-        tags: metadata.tags[name] || [],
-        description: registry.profile(id)?.description,
+        tags: metadata.tags[displayName] || metadata.tags[name] || [],
+        description: profile?.description,
       };
       singerMap.set(id, singer);
       singerByName.set(name, singer);
+      singerByName.set(displayName, singer);
     });
 
     // Ensure all singers from videos exist
@@ -268,15 +276,18 @@ export class App {
         return known;
       }
       const id = registry.idForName(name);
+      const profile = registry.profile(id);
+      const displayName = profile?.name || name;
       const newSinger: Singer = {
         id,
-        name,
+        name: displayName,
         avatar_url: '',
-        tags: metadata.tags[name] || [],
-        description: registry.profile(id)?.description,
+        tags: metadata.tags[displayName] || metadata.tags[name] || [],
+        description: profile?.description,
       };
       singerMap.set(id, newSinger);
       singerByName.set(name, newSinger);
+      singerByName.set(displayName, newSinger);
       return newSinger;
     };
 
@@ -643,7 +654,9 @@ export class App {
           if (this.routeNotice) this.routeNotice.textContent = 'リンク先の歌い手が見つかりません。検索から探してください。';
         }
       } else if (route.kind === 'song' && route.originalKey) {
-        if (!this.navigation?.select(`cat_song_${route.originalKey}`, route.videoId)) {
+        const originalKey = this.catalog
+          ? resolveOriginalRef(this.catalog, route.originalKey, route.videoId) : undefined;
+        if (!originalKey || !this.navigation?.select(`cat_song_${originalKey}`, route.videoId)) {
           if (this.routeNotice) this.routeNotice.textContent = 'リンク先の曲が見つかりません。検索から探してください。';
         }
       } else if (route.kind === 'browse' && route.categoryId) {
@@ -820,7 +833,10 @@ export class App {
     const song = currentItem;
     const singer = this.singerMap.get(song.singer_id);
 
-    if (singer) this.singerDiscovery?.setSinger(singer.name);
+    if (singer) {
+      const sourceName = song.singers?.find(name => this.catalog?.singers.idForName(name) === singer.id);
+      this.singerDiscovery?.setSinger(sourceName || singer.name);
+    }
     this.singerDiscovery?.setSong(song.id);
 
     // Show detail card

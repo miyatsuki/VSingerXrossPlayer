@@ -192,6 +192,22 @@ export class LibraryStore {
     return changed;
   }
 
+  remapSongFavorites(resolve: (ref: string) => string | undefined): boolean {
+    const data = this.read();
+    const seen = new Set<string>();
+    let changed = false;
+    data.favorites = data.favorites.flatMap(item => {
+      if (item.ref.kind !== 'song') return [item];
+      const id = resolve(item.ref.id) || item.ref.id;
+      if (id !== item.ref.id) changed = true;
+      if (seen.has(id)) { changed = true; return []; }
+      seen.add(id);
+      return [{ ...item, ref: { kind: 'song' as const, id } }];
+    });
+    if (changed) this.write(data);
+    return changed;
+  }
+
   toggleFavorite(ref: LibraryRef): boolean {
     if (ref.kind === 'video' && !videoIdPattern.test(ref.id)) return false;
     const data = this.read();

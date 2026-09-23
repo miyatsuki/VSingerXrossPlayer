@@ -7,7 +7,7 @@ const resolverUrl = moduleUrl(new URL('../src/utils/singerSimilarity.ts', import
 const catalogUrl = moduleUrl(new URL('../src/domain/catalog.ts', import.meta.url), {
   '../utils/singerSimilarity': resolverUrl,
 });
-const { createCatalog, parseSingerProfiles, SingerRegistry } = await import(catalogUrl);
+const { createCatalog, parseSingerProfiles, resolveOriginalRef, SingerRegistry } = await import(catalogUrl);
 
 const profiles = parseSingerProfiles(JSON.parse(readFileSync(new URL('../public/singer-profiles.json', import.meta.url))));
 const originalContract = JSON.parse(readFileSync(new URL('./fixtures/original-song-contract.json', import.meta.url)));
@@ -57,4 +57,26 @@ test('catalog keeps same-name originals distinct and expands collaborators once'
   assert.deepEqual(catalog.originals.get('id:original-b'), ['wxyz1234567']);
   assert.deepEqual(catalog.videos.get('abcdefghijk').singerIds, ['singer-123456789abc', 'singer-abcdef123456']);
   assert.deepEqual(catalog.videos.get('abcdefghijk').sourceSingerNames, ['Singer A', 'Singer B']);
+  assert.equal(resolveOriginalRef(catalog, 'id:original-a'), 'id:original-a');
+  assert.equal(resolveOriginalRef(catalog, 'pair:["same title","old artist"]', 'abcdefghijk'), 'id:original-a');
+  assert.equal(resolveOriginalRef(catalog, 'pair:["same title","old artist"]', 'wxyz1234567'), 'id:original-b');
+  assert.equal(resolveOriginalRef(catalog, 'pair:["same title","old artist"]'), undefined);
+  assert.equal(resolveOriginalRef(catalog, 'pair:["same title","old artist"]', 'missing'), undefined);
+});
+
+test('explicit old original keys migrate without merging same-title songs', () => {
+  const originals = [{ id: 'song-a', title: '同じ曲名', artist: '作者A',
+    legacyKeys: ['pair:["同じ曲名","旧作者A"]'] }];
+  const videos = [
+    { video_id: 'aaaaaaaaaaa', video_title: 'A', original_song_id: 'song-a', singers: ['Singer'] },
+    { video_id: 'bbbbbbbbbbb', video_title: 'B', song_title: '同じ曲名', original_song_id: 'song-b', singers: ['Singer'] },
+  ];
+  const catalog = createCatalog(videos, originals, new SingerRegistry([]), names => names);
+  assert.equal(resolveOriginalRef(catalog, originals[0].legacyKeys[0]), 'id:song-a');
+  assert.equal(resolveOriginalRef(catalog, 'id:song-b'), 'id:song-b');
+  assert.equal(resolveOriginalRef(catalog, 'id:missing', 'bbbbbbbbbbb'), 'id:song-b');
+  assert.throws(() => createCatalog(videos, [
+    { ...originals[0], legacyKeys: ['id:song-b'] },
+    { id: 'song-b', title: '同じ曲名', artist: '作者B' },
+  ], new SingerRegistry([]), names => names));
 });

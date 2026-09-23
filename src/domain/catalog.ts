@@ -21,7 +21,16 @@ export interface CatalogVideo extends ApiVideo {
 export interface Catalog {
   videos: Map<string, CatalogVideo>;
   originals: Map<string, string[]>;
+  originalRefMigrations: Map<string, string>;
   singers: SingerRegistry;
+}
+
+export function resolveOriginalRef(catalog: Catalog, originalKey: string, anchorVideoId?: string): string | undefined {
+  if (catalog.originals.has(originalKey)) return originalKey;
+  const migrated = catalog.originalRefMigrations.get(originalKey);
+  if (migrated) return catalog.originals.has(migrated) ? migrated : undefined;
+  if (!anchorVideoId) return undefined;
+  return catalog.videos.get(anchorVideoId)?.originalKey;
 }
 
 const videoIdPattern = /^[a-zA-Z0-9_-]{11}$/;
@@ -121,6 +130,10 @@ export function createCatalog(
   const resolver = new OriginalSongResolver(originalSongs);
   const indexedVideos = new Map<string, CatalogVideo>();
   const originals = new Map<string, string[]>();
+  const originalRefMigrations = new Map<string, string>();
+  for (const song of originalSongs) {
+    for (const key of song.legacyKeys || []) originalRefMigrations.set(key, `id:${song.id}`);
+  }
   for (const video of videos) {
     if (!videoIdPattern.test(video.video_id) || indexedVideos.has(video.video_id)) {
       throw new Error(`Invalid or duplicate video ID: ${video.video_id}`);
@@ -138,5 +151,10 @@ export function createCatalog(
     members.push(video.video_id);
     originals.set(originalKey, members);
   }
-  return { videos: indexedVideos, originals, singers: registry };
+  for (const [key, target] of originalRefMigrations) {
+    if (originals.has(key) && key !== target) {
+      throw new Error(`Old original key conflicts with a current original: ${key}`);
+    }
+  }
+  return { videos: indexedVideos, originals, originalRefMigrations, singers: registry };
 }

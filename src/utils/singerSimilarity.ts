@@ -6,6 +6,7 @@ export interface OriginalSong {
   artist: string;
   aliases?: { title: string; artist: string }[];
   videoIds?: string[];
+  legacyKeys?: string[];
 }
 
 export interface RepertoireSong {
@@ -130,6 +131,7 @@ export function parseOriginalSongs(value: unknown): OriginalSong[] {
   const ids = new Set<string>();
   const aliases = new Map<string, string>();
   const videos = new Map<string, string>();
+  const legacyKeys = new Map<string, string>();
   const validText = (text: unknown): text is string => typeof text === 'string' && !!text.trim();
   for (const entry of value) {
     if (!entry || !validText(entry.id) || !validText(entry.title) || !validText(entry.artist)
@@ -138,8 +140,9 @@ export function parseOriginalSongs(value: unknown): OriginalSong[] {
     }
     ids.add(entry.id);
     if ((entry.aliases !== undefined && !Array.isArray(entry.aliases))
-      || (entry.videoIds !== undefined && !Array.isArray(entry.videoIds))) {
-      throw new Error('原曲対応表のaliases・videoIdsは配列で指定してください');
+      || (entry.videoIds !== undefined && !Array.isArray(entry.videoIds))
+      || (entry.legacyKeys !== undefined && !Array.isArray(entry.legacyKeys))) {
+      throw new Error('原曲対応表のaliases・videoIds・legacyKeysは配列で指定してください');
     }
     for (const alias of [entry, ...(entry.aliases || [])]) {
       if (!alias || !validText(alias.title) || !validText(alias.artist)) {
@@ -158,6 +161,17 @@ export function parseOriginalSongs(value: unknown): OriginalSong[] {
       }
       videos.set(videoId, entry.id);
     }
+    for (const key of entry.legacyKeys || []) {
+      if (!validText(key) || key !== key.trim() || key.length > 256
+        || !/^(?:id|pair|title|video):/.test(key)
+        || (legacyKeys.has(key) && legacyKeys.get(key) !== entry.id)) {
+        throw new Error('旧原曲キーの割り当てが不正または重複しています');
+      }
+      legacyKeys.set(key, entry.id);
+    }
+  }
+  if (Array.from(legacyKeys).some(([key, id]) => key.startsWith('id:') && ids.has(key.slice(3)) && key !== `id:${id}`)) {
+    throw new Error('旧原曲キーが現在の別原曲IDと競合しています');
   }
   return value as OriginalSong[];
 }
