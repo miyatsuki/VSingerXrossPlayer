@@ -134,6 +134,25 @@ test('rapid next requests load the final queued video and all embed errors stop 
   } finally { app.restore(); }
 });
 
+test('manual next wraps from the last queued video when repeat all is on', async () => {
+  const app = fixture();
+  try {
+    app.panel.show(category, ids);
+    await flush();
+    app.players[0].events.onReady();
+    await flush();
+    app.button('リピート: オフ').onclick();
+    app.button('次へ').onclick();
+    app.button('次へ').onclick();
+    await flush();
+    assert.equal(app.players[0].videoId, ids[2]);
+    assert.equal(app.button('次へ').disabled, false);
+    app.button('次へ').onclick();
+    await flush();
+    assert.equal(app.players[0].videoId, ids[0]);
+  } finally { app.restore(); }
+});
+
 test('moment playback records real progress and pauses at the saved end', async () => {
   const app = fixture();
   try {

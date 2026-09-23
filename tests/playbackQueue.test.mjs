@@ -17,6 +17,10 @@ test('queue advances, repeats, and keeps duplicate videos as distinct entries', 
   assert.equal(queue.next(true), null);
   queue.setRepeat('all');
   assert.equal(queue.next(true).entryId, queue.items[0].entryId);
+  assert.equal(queue.next().videoId, b);
+  assert.equal(queue.next().entryId, queue.items[2].entryId);
+  assert.equal(queue.hasNext, true);
+  assert.equal(queue.next().entryId, queue.items[0].entryId);
   queue.setRepeat('one');
   assert.equal(queue.next(true).entryId, queue.items[0].entryId);
   assert.equal(queue.next().videoId, b);

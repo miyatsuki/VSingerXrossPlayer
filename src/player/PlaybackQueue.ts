@@ -22,7 +22,8 @@ export class PlaybackQueue {
   get shuffle(): boolean { return this.shuffled; }
   get hasNext(): boolean {
     const index = this.playOrder.indexOf(this.activeId || '');
-    return index >= 0 && index < this.playOrder.length - 1;
+    return index >= 0 && (index < this.playOrder.length - 1
+      || this.repeatMode === 'all' && this.playOrder.length > 1);
   }
   get hasPrevious(): boolean { return this.playOrder.indexOf(this.activeId || '') > 0; }
 
@@ -99,7 +100,7 @@ export class PlaybackQueue {
     const index = this.playOrder.indexOf(this.activeId || '');
     if (index < 0) return null;
     const nextId = this.playOrder[index + 1]
-      || (ended && this.repeatMode === 'all' ? this.playOrder[0] : undefined);
+      || (this.repeatMode === 'all' ? this.playOrder[0] : undefined);
     if (!nextId) return null;
     this.activeId = nextId;
     return this.current;
