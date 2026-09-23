@@ -1,7 +1,7 @@
 import type { Category, Song } from '../types';
 import { LibraryStore } from '../storage/libraryStore';
 import { collaborationCovers, moodCovers, recentCovers, tokyoWeekStart,
-  unheardSingerCovers, weeklyAddedCovers } from '../utils/editorial';
+  unheardSingerCovers, weeklyAddedCovers, favoriteSingerContrasts } from '../utils/editorial';
 import { formatPublishedDate } from '../utils/format';
 import { formatSharedCollectionHash } from '../state/sharedCollection';
 import { formatEditorialHash } from '../state/browseRoute';
@@ -53,6 +53,9 @@ export class EditorialPanel {
       && song.annotation.tagIds.includes('mood-energizing'))) {
       this.mode.add(new Option('元気が出る', 'mood-energizing'));
     }
+    if (songs.some(song => song.annotation?.status === 'verified' && song.listeningTags?.length)) {
+      this.mode.add(new Option('推しの意外な一面', 'unexpected'));
+    }
     this.mode.onchange = () => {
       this.onClose?.();
       this.status.textContent = '';
@@ -87,7 +90,7 @@ export class EditorialPanel {
     const fixed = this.collections.find(collection => this.mode.value === `fixed:${collection.id}`);
     if (fixed) { this.renderFixed(fixed); return; }
     let allowed: Set<string> | undefined;
-    if (this.mode.value === 'favorites') {
+    if (this.mode.value === 'favorites' || this.mode.value === 'unexpected') {
       try {
         allowed = new Set(this.library.read().favorites.filter(item => item.ref.kind === 'singer')
           .map(item => this.singerNamesById.get(item.ref.id)).filter((name): name is string => !!name));
@@ -107,6 +110,7 @@ export class EditorialPanel {
       : mode === 'unheard' ? unheardSingerCovers(this.songs, viewedIds)
       : mode === 'collaborations' ? collaborationCovers(this.songs, viewedIds)
       : mode === 'mood-night' || mode === 'mood-energizing' ? moodCovers(this.songs, mode)
+      : mode === 'unexpected' ? favoriteSingerContrasts(this.songs, allowed || new Set())
       : recentCovers(this.songs, 5, allowed);
     const explanation = document.createElement('p');
     explanation.textContent = added
@@ -119,6 +123,8 @@ export class EditorialPanel {
       ? '確認済みの共演者を含む未視聴動画から、まだ聴いていない共演者を1人ずつ紹介します。'
       : mode === 'mood-night' || mode === 'mood-energizing'
       ? '実動画の確認済み注釈に付いた気分タグから選びました。気分は編集者の提案です。'
+      : mode === 'unexpected'
+      ? 'お気に入り歌い手の、動画ごとの確認済み注釈が異なる2曲です。意外かどうかは聴く人の判断であり、歌い手の固定属性ではありません。'
       : '公開スナップショットに収録された動画を投稿日順に選びました。アプリへの追加日ではありません。';
     this.content.appendChild(explanation);
     if (!songs.length) {
@@ -130,6 +136,7 @@ export class EditorialPanel {
         : mode === 'unheard' ? '未視聴の歌い手が見つかりません。視聴履歴を変えると候補が変わります。'
         : mode === 'collaborations' ? '確認済みの共演者を含む未視聴動画がありません。'
         : mode === 'mood-night' || mode === 'mood-energizing' ? '確認済みの気分タグが付いた動画がありません。'
+        : mode === 'unexpected' ? 'お気に入りの歌い手に、確認済み注釈が異なる2曲はまだありません。'
         : '投稿日が確認できる動画はありません。';
       this.content.appendChild(empty);
       return;
@@ -140,6 +147,7 @@ export class EditorialPanel {
       : mode === 'collaborations' ? 'コラボから知る5人'
       : mode === 'mood-night' ? '夜に聴きたい'
       : mode === 'mood-energizing' ? '元気が出る'
+      : mode === 'unexpected' ? '推しの意外な一面'
       : '最近投稿された歌唱';
     const entries = songs.map(song => ({ entryId: crypto.randomUUID(), videoId: song.video_url }));
     const actions = document.createElement('div');
@@ -178,7 +186,8 @@ export class EditorialPanel {
       const date = added && song.first_seen_at
         ? `初回収録 ${new Intl.DateTimeFormat('ja-JP', { timeZone: 'Asia/Tokyo', dateStyle: 'medium' }).format(new Date(song.first_seen_at))}`
         : song.published_at ? formatPublishedDate(song.published_at) : '投稿日不明';
-      detail.textContent = `${song.singers?.join(' / ') || song.singer_name || '歌い手不明'} · ${date}`;
+      detail.textContent = `${song.singers?.join(' / ') || song.singer_name || '歌い手不明'} · ${date}`
+        + (mode === 'unexpected' ? ` · 確認済み注釈: ${song.listeningTags?.map(tag => tag.label).join('・')}` : '');
       item.append(title, detail, this.button('再生', () => { this.hide(); this.onPlay(song); }));
       list.appendChild(item);
     }

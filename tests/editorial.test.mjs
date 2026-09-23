@@ -3,7 +3,21 @@ import { test } from 'node:test';
 import { moduleUrl } from './loadTypeScript.mjs';
 
 const { collaborationCovers, moodCovers, recentCovers, tokyoWeekStart,
-  unheardSingerCovers, weeklyAddedCovers } = await import(moduleUrl(new URL('../src/utils/editorial.ts', import.meta.url)));
+  unheardSingerCovers, weeklyAddedCovers, favoriteSingerContrasts } = await import(
+  moduleUrl(new URL('../src/utils/editorial.ts', import.meta.url), {
+    './singerPage': moduleUrl(new URL('../src/utils/singerPage.ts', import.meta.url)),
+  }));
+
+test('unexpected favorite-singer collection requires two differently reviewed covers', () => {
+  const song = (id, singer, tag, status = 'verified') => ({ id, video_url: id.repeat(11),
+    singers: [singer], published_at: '2026-09-23', annotation: { status },
+    listeningTags: [{ id: tag, label: tag }] });
+  const songs = [song('a', '推し', 'voice-clear'), song('b', '推し', 'arrangement-piano'),
+    song('c', '別の歌い手', 'expression-whisper'), song('d', '推し', 'mood-night', 'draft')];
+  assert.deepEqual(favoriteSingerContrasts(songs, new Set(['推し'])).map(item => item.id), ['a', 'b']);
+  assert.deepEqual(favoriteSingerContrasts(songs, new Set(['別の歌い手'])), []);
+  assert.deepEqual(favoriteSingerContrasts(songs, new Set()), []);
+});
 
 test('recent covers are deterministic, omit unknown dates, and diversify singers', () => {
   const songs = [

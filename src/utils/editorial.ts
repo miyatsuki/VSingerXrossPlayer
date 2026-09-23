@@ -1,4 +1,5 @@
 import type { Song } from '../types';
+import { selectTagContrast } from './singerPage';
 
 export function recentCovers(songs: readonly Song[], limit = 5, allowedSingerNames?: Set<string>): Song[] {
   if (limit <= 0) return [];
@@ -114,4 +115,13 @@ export function moodCovers(songs: readonly Song[], moodTagId: string, limit = 5)
     if (selected.length >= limit) break;
   }
   return selected;
+}
+
+export function favoriteSingerContrasts(songs: readonly Song[], favoriteNames: ReadonlySet<string>): Song[] {
+  for (const name of [...favoriteNames].sort((a, b) => a.localeCompare(b, 'ja'))) {
+    const pair = selectTagContrast(songs.filter(song => song.singers?.includes(name)
+      || song.singer_name === name));
+    if (pair) return pair;
+  }
+  return [];
 }
