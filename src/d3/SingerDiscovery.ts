@@ -1,5 +1,5 @@
 import { SingerSimilarity } from '../utils/singerSimilarity';
-import { rankSingerMatches, DiscoveryOrder, DiscoveryPreferences } from '../utils/discoveryRanking';
+import { buildOmakaseSequence, pickOmakaseSong, rankSingerMatches, DiscoveryOrder, DiscoveryPreferences } from '../utils/discoveryRanking';
 import './singerDiscovery.css';
 
 type DiscoveryMode = 'singers' | 'songs' | 'artists';
@@ -37,6 +37,8 @@ export class SingerDiscovery {
   private selectedSinger = '';
   private selectedSong = '';
   private selectedArtist = '';
+  private omakaseSinger = '';
+  private omakaseIndex = 0;
 
   constructor(parent: HTMLElement, private similarity: SingerSimilarity, onOpen: () => void, onClose: () => void,
     private onPlayVideo?: (videoId: string) => void, private onOpenSinger?: (name: string) => void,
@@ -193,8 +195,8 @@ export class SingerDiscovery {
     const count = this.similarity.repertoires.get(singer)?.songs.size || 0;
     const preferences = this.getPreferences();
     const order = this.order.value as DiscoveryOrder;
-    const matches = rankSingerMatches(
-      this.similarity.findSimilar(singer, this.similarity.repertoires.size), order, preferences);
+    const allMatches = this.similarity.findSimilar(singer, this.similarity.repertoires.size);
+    const matches = rankSingerMatches(allMatches, order, preferences);
     const points: MapPoint[] = this.similarity.createMap().map(point => ({
       id: point.singer,
       label: point.singer,
@@ -225,6 +227,11 @@ export class SingerDiscovery {
       this.appendEmpty('この歌手と共通の原曲または原曲アーティストが登録されている歌手はまだいません。');
       return;
     }
+    if (this.omakaseSinger !== singer) {
+      this.omakaseSinger = singer;
+      this.omakaseIndex = 0;
+    }
+    this.results.appendChild(this.omakaseCard(buildOmakaseSequence(allMatches, preferences)));
     const list = document.createElement('ol');
     for (const match of matches) {
       const item = document.createElement('li');
@@ -268,6 +275,50 @@ export class SingerDiscovery {
       list.appendChild(item);
     }
     this.results.append(list, this.note('共通原曲には別動画のカバーと同じ動画での一致が含まれます。類似度の計算ではこの2種類を同じ原曲として扱い、原曲アーティストの別曲を選ぶ傾向で最大25点分を補完します。定番曲・定番アーティストの重みを下げています。'));
+  }
+
+  private omakaseCard(sequence: ReturnType<typeof buildOmakaseSequence>): HTMLElement {
+    const card = document.createElement('section');
+    card.className = 'discovery-omakase';
+    card.setAttribute('aria-label', 'おまかせ候補');
+    const showCandidate = () => {
+      card.replaceChildren();
+      const match = sequence[this.omakaseIndex % sequence.length];
+      const song = pickOmakaseSong(match, this.similarity.repertoires.get(match.singer));
+      const heading = document.createElement('h3');
+      heading.textContent = `おまかせ候補 ${this.omakaseIndex % sequence.length + 1}/${sequence.length} · ${match.singer}`;
+      const reason = document.createElement('p');
+      reason.textContent = match.independentCovers.length
+        ? `${this.selectedSinger}と共通の原曲「${match.independentCovers[0].title}」を別動画でカバー。`
+        : match.sharedVideoSongs.length
+          ? `${this.selectedSinger}と同じ動画で「${match.sharedVideoSongs[0].title}」に参加。別々のカバーではありません。`
+          : `共通の原曲アーティスト: ${match.commonArtists.slice(0, 2).join('、')}。共通の原曲はまだありません。`;
+      if (Math.min(this.similarity.repertoires.get(this.selectedSinger)?.songs.size || 0, match.songCount) < 3) {
+        reason.textContent += ' 登録曲が少ないため参考値です。';
+      }
+      const detail = document.createElement('p');
+      detail.textContent = song
+        ? `候補の1曲: ${song.title}${song.artist ? ` / ${song.artist}` : ''} · 選曲類似度 ${Math.round(match.score * 100)}/100`
+        : `選曲類似度 ${Math.round(match.score * 100)}/100`;
+      const actions = document.createElement('div');
+      actions.className = 'discovery-omakase-actions';
+      if (song && this.onPlayVideo) actions.appendChild(this.action('この候補を再生', () => this.onPlayVideo?.(song.videoId)));
+      if (song && this.onQueueVideo) actions.appendChild(this.action('キューの次に追加', () => this.onQueueVideo?.(song.videoId)));
+      if (this.onOpenSinger) actions.appendChild(this.action('歌い手ページ', () => this.onOpenSinger?.(match.singer)));
+      const next = document.createElement('button');
+      next.type = 'button';
+      next.textContent = '次の候補を見る';
+      next.disabled = sequence.length < 2;
+      next.onclick = () => {
+        this.omakaseIndex = (this.omakaseIndex + 1) % sequence.length;
+        showCandidate();
+        card.querySelector<HTMLButtonElement>('button:last-child')?.focus();
+      };
+      actions.appendChild(next);
+      card.append(heading, reason, detail, actions);
+    };
+    showCandidate();
+    return card;
   }
 
   private renderSongs() {

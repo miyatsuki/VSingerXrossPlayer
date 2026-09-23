@@ -92,6 +92,16 @@
 .discovery-songs { display: flex; flex-wrap: wrap; gap: 8px 16px; }
 .discovery-songs a { color: #a9e7e1; }
 .discovery-note { color: #bbb; font-size: 13px; }
+.discovery-omakase {
+  margin: 20px 0;
+  padding: 16px;
+  border: 1px solid #75cfc6;
+  border-radius: 12px;
+  background: #17312e;
+}
+.discovery-omakase h3 { margin: 0; font-size: 18px; }
+.discovery-omakase-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.discovery-omakase-actions button:first-child { border-color: #9be1d9; }
 @media (max-width: 720px) {
   .transpose-trigger { top: 68px; right: 20px; }
 }
