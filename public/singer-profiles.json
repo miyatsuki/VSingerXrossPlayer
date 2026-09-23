@@ -726,5 +726,31 @@
       "風楽奏斗"
     ],
     "officialChannelIds": []
+  },
+  {
+    "id": "singer-3341956137ca",
+    "name": "苑楽アソビ",
+    "legacyRefs": [
+      "苑楽アソビ"
+    ],
+    "officialChannelIds": [
+      "UCcgspKfdWRiCKtJ1E1pAWwA"
+    ],
+    "sourceUrls": [
+      "https://www.youtube.com/watch?v=XGwrZcJyqmY"
+    ]
+  },
+  {
+    "id": "singer-a472555ef1b5",
+    "name": "鴉紋ゆうく",
+    "legacyRefs": [
+      "鴉紋ゆうく"
+    ],
+    "officialChannelIds": [
+      "UCxpmipyCaJ07EHwKlrIKHkA"
+    ],
+    "sourceUrls": [
+      "https://www.youtube.com/watch?v=zB8Sxi1BrG0"
+    ]
   }
 ]

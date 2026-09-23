@@ -15,7 +15,11 @@
     "channel_title": "メーメントヴァニタス / MEMENTOVANITAS",
     "singers": [
       "メーメントヴァニタス"
-    ]
+    ],
+    "source_singer_names": [
+      "メーメントヴァニタス"
+    ],
+    "duration": 231
   },
   {
     "video_id": "F_Tx1ikHMOc",
@@ -33,7 +37,11 @@
     "channel_title": "朱名 / SHUNA",
     "singers": [
       "朱名"
-    ]
+    ],
+    "source_singer_names": [
+      "朱名"
+    ],
+    "duration": 215
   },
   {
     "video_id": "oHL-kU7tOwU",
@@ -51,7 +59,11 @@
     "channel_title": "ゆらぎゆら / YuragiYura🌙🫧",
     "singers": [
       "ゆらぎゆら"
-    ]
+    ],
+    "source_singer_names": [
+      "ゆらぎゆら"
+    ],
+    "duration": 270
   },
   {
     "video_id": "YgbclWM8v2g",
@@ -69,7 +81,11 @@
     "channel_title": "Muan ch.茨むあん",
     "singers": [
       "茨むあん"
-    ]
+    ],
+    "source_singer_names": [
+      "茨むあん"
+    ],
+    "duration": 237
   },
   {
     "video_id": "xn7IfQf7yhE",
@@ -88,7 +104,26 @@
     "singers": [
       "ジョー・力一",
       "セラフ・ダズルガーデン"
-    ]
+    ],
+    "participants": [
+      {
+        "name": "ジョー・力一",
+        "status": "confirmed",
+        "sourceUrl": "https://www.youtube.com/watch?v=xn7IfQf7yhE",
+        "reviewedAt": "2026-09-23T11:20:00Z"
+      },
+      {
+        "name": "セラフ・ダズルガーデン",
+        "status": "confirmed",
+        "sourceUrl": "https://www.youtube.com/watch?v=xn7IfQf7yhE",
+        "reviewedAt": "2026-09-23T11:20:00Z"
+      }
+    ],
+    "source_singer_names": [
+      "ジョー・力一",
+      "セラフ・ダズルガーデン"
+    ],
+    "duration": 221
   },
   {
     "video_id": "SiT2Yx1epb4",
@@ -106,7 +141,11 @@
     "channel_title": "巫てんり / Kannagi Tenri ",
     "singers": [
       "巫てんり"
-    ]
+    ],
+    "source_singer_names": [
+      "巫てんり"
+    ],
+    "duration": 214
   },
   {
     "video_id": "dwPiPBcBbgY",
@@ -124,7 +163,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 198
   },
   {
     "video_id": "57JbDc9aefw",
@@ -142,7 +185,11 @@
     "channel_title": "あくび・でもんすぺーど / Akubi Demonspade ",
     "singers": [
       "あくび・でもんすぺーど"
-    ]
+    ],
+    "source_singer_names": [
+      "あくび・でもんすぺーど"
+    ],
+    "duration": 265
   },
   {
     "video_id": "Z07wK_HfAyA",
@@ -161,7 +208,26 @@
     "singers": [
       "緑仙",
       "空澄セナ"
-    ]
+    ],
+    "participants": [
+      {
+        "name": "緑仙",
+        "status": "confirmed",
+        "sourceUrl": "https://www.youtube.com/watch?v=Z07wK_HfAyA",
+        "reviewedAt": "2026-09-23T11:20:00Z"
+      },
+      {
+        "name": "空澄セナ",
+        "status": "confirmed",
+        "sourceUrl": "https://www.youtube.com/watch?v=Z07wK_HfAyA",
+        "reviewedAt": "2026-09-23T11:20:00Z"
+      }
+    ],
+    "source_singer_names": [
+      "緑仙",
+      "空澄セナ"
+    ],
+    "duration": 130
   },
   {
     "video_id": "IEW679LlToY",
@@ -180,7 +246,12 @@
     "singers": [
       "花譜",
       "理芽"
-    ]
+    ],
+    "source_singer_names": [
+      "花譜",
+      "理芽"
+    ],
+    "duration": 244
   },
   {
     "video_id": "FFLYHWCcxS8",
@@ -198,7 +269,11 @@
     "channel_title": "KMNZ_TINAM",
     "singers": [
       "KMNZ TINA"
-    ]
+    ],
+    "source_singer_names": [
+      "KMNZ TINA"
+    ],
+    "duration": 341
   },
   {
     "video_id": "mMW3R0j2cLQ",
@@ -216,7 +291,11 @@
     "channel_title": "花譜 -KAF-",
     "singers": [
       "花譜"
-    ]
+    ],
+    "source_singer_names": [
+      "花譜"
+    ],
+    "duration": 193
   },
   {
     "video_id": "uuWmatUI9gs",
@@ -234,7 +313,11 @@
     "channel_title": "Kohaku Ch.羽奏 こはく",
     "singers": [
       "羽奏こはく"
-    ]
+    ],
+    "source_singer_names": [
+      "羽奏こはく"
+    ],
+    "duration": 182
   },
   {
     "video_id": "YeQ-9dFrXI4",
@@ -252,7 +335,11 @@
     "channel_title": "花譜 -KAF-",
     "singers": [
       "花譜"
-    ]
+    ],
+    "source_singer_names": [
+      "花譜"
+    ],
+    "duration": 197
   },
   {
     "video_id": "ANH-qtTREzk",
@@ -270,7 +357,11 @@
     "channel_title": "焔魔るり CH. / Ruri Enma",
     "singers": [
       "焔魔るり"
-    ]
+    ],
+    "source_singer_names": [
+      "焔魔るり"
+    ],
+    "duration": 284
   },
   {
     "video_id": "IYAghY0-QvA",
@@ -289,7 +380,12 @@
     "singers": [
       "ジョー・力一",
       "舞元啓介"
-    ]
+    ],
+    "source_singer_names": [
+      "ジョー・力一",
+      "舞元啓介"
+    ],
+    "duration": 221
   },
   {
     "video_id": "mYhEOSjvJTA",
@@ -307,7 +403,11 @@
     "channel_title": "ゆらぎゆら / YuragiYura🌙🫧",
     "singers": [
       "ゆらぎゆら"
-    ]
+    ],
+    "source_singer_names": [
+      "ゆらぎゆら"
+    ],
+    "duration": 367
   },
   {
     "video_id": "fuUpxIEihkc",
@@ -325,7 +425,11 @@
     "channel_title": "あくび・でもんすぺーど / Akubi Demonspade ",
     "singers": [
       "あくび・でもんすぺーど"
-    ]
+    ],
+    "source_singer_names": [
+      "あくび・でもんすぺーど"
+    ],
+    "duration": 264
   },
   {
     "video_id": "GAfP66seS90",
@@ -343,7 +447,11 @@
     "channel_title": "焔魔るり CH. / Ruri Enma",
     "singers": [
       "焔魔るり"
-    ]
+    ],
+    "source_singer_names": [
+      "焔魔るり"
+    ],
+    "duration": 229
   },
   {
     "video_id": "1xbooG8RYzI",
@@ -361,7 +469,11 @@
     "channel_title": "花譜 -KAF-",
     "singers": [
       "花譜"
-    ]
+    ],
+    "source_singer_names": [
+      "花譜"
+    ],
+    "duration": 217
   },
   {
     "video_id": "DO9LVd8qoJw",
@@ -379,7 +491,11 @@
     "channel_title": "ミナミイズミ / IZUMI MINAMI",
     "singers": [
       "ミナミイズミ"
-    ]
+    ],
+    "source_singer_names": [
+      "ミナミイズミ"
+    ],
+    "duration": 267
   },
   {
     "video_id": "u1LWGCiGCHE",
@@ -397,7 +513,11 @@
     "channel_title": "KMNZ_TINAM",
     "singers": [
       "KMNZ TINA"
-    ]
+    ],
+    "source_singer_names": [
+      "KMNZ TINA"
+    ],
+    "duration": 171
   },
   {
     "video_id": "smrj3R_Gzqk",
@@ -416,7 +536,12 @@
     "singers": [
       "焔魔るり",
       "羽緒"
-    ]
+    ],
+    "source_singer_names": [
+      "焔魔るり",
+      "羽緒"
+    ],
+    "duration": 60
   },
   {
     "video_id": "yiHeVN-R6ng",
@@ -434,7 +559,11 @@
     "channel_title": "花譜 -KAF-",
     "singers": [
       "花譜"
-    ]
+    ],
+    "source_singer_names": [
+      "花譜"
+    ],
+    "duration": 181
   },
   {
     "video_id": "YMc019-6shs",
@@ -452,7 +581,11 @@
     "channel_title": "Muan ch.茨むあん",
     "singers": [
       "茨むあん"
-    ]
+    ],
+    "source_singer_names": [
+      "茨むあん"
+    ],
+    "duration": 257
   },
   {
     "video_id": "bIAavfTV_MA",
@@ -473,7 +606,14 @@
       "茜音カンナ",
       "焔魔るり",
       "折咲もしゅ"
-    ]
+    ],
+    "source_singer_names": [
+      "宙月ティラ",
+      "茜音カンナ",
+      "焔魔るり",
+      "折咲もしゅ"
+    ],
+    "duration": 212
   },
   {
     "video_id": "199cYpJf5_Y",
@@ -491,7 +631,11 @@
     "channel_title": "弦月 藤士郎 / Genzuki Tojiro【にじさんじ】",
     "singers": [
       "弦月藤士郎"
-    ]
+    ],
+    "source_singer_names": [
+      "弦月藤士郎"
+    ],
+    "duration": 220
   },
   {
     "video_id": "UhnQrQ-2qT0",
@@ -511,7 +655,13 @@
       "巫てんり",
       "朝ノ瑠璃",
       "ばあちゃる"
-    ]
+    ],
+    "source_singer_names": [
+      "巫てんり",
+      "朝ノ瑠璃",
+      "ばあちゃる"
+    ],
+    "duration": 272
   },
   {
     "video_id": "fsf7nZbeftE",
@@ -529,7 +679,11 @@
     "channel_title": "朱名 / SHUNA",
     "singers": [
       "朱名"
-    ]
+    ],
+    "source_singer_names": [
+      "朱名"
+    ],
+    "duration": 203
   },
   {
     "video_id": "1iK_t91WQLQ",
@@ -547,7 +701,11 @@
     "channel_title": "Muan ch.茨むあん",
     "singers": [
       "茨むあん"
-    ]
+    ],
+    "source_singer_names": [
+      "茨むあん"
+    ],
+    "duration": 142
   },
   {
     "video_id": "qWf1qcm23d4",
@@ -565,7 +723,11 @@
     "channel_title": "緑仙 / Ryushen",
     "singers": [
       "緑仙"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙"
+    ],
+    "duration": 276
   },
   {
     "video_id": "h-9YstN0nrs",
@@ -583,7 +745,11 @@
     "channel_title": "メーメントヴァニタス / MEMENTOVANITAS",
     "singers": [
       "メーメントヴァニタス"
-    ]
+    ],
+    "source_singer_names": [
+      "メーメントヴァニタス"
+    ],
+    "duration": 261
   },
   {
     "video_id": "a6XIYS-SkVg",
@@ -601,7 +767,11 @@
     "channel_title": "緑仙 / Ryushen",
     "singers": [
       "緑仙"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙"
+    ],
+    "duration": 213
   },
   {
     "video_id": "jDtV2H9gXzI",
@@ -619,7 +789,11 @@
     "channel_title": "花譜 -KAF-",
     "singers": [
       "花譜"
-    ]
+    ],
+    "source_singer_names": [
+      "花譜"
+    ],
+    "duration": 241
   },
   {
     "video_id": "6AsrID7euxE",
@@ -637,7 +811,11 @@
     "channel_title": "焔魔るり CH. / Ruri Enma",
     "singers": [
       "焔魔るり"
-    ]
+    ],
+    "source_singer_names": [
+      "焔魔るり"
+    ],
+    "duration": 253
   },
   {
     "video_id": "MZjRloU7Gcs",
@@ -655,7 +833,11 @@
     "channel_title": "茜音カンナ / Canna Channel【ななしいんく】",
     "singers": [
       "茜音カンナ"
-    ]
+    ],
+    "source_singer_names": [
+      "茜音カンナ"
+    ],
+    "duration": 200
   },
   {
     "video_id": "FiEc6JAJNpM",
@@ -673,7 +855,11 @@
     "channel_title": "ミナミイズミ / IZUMI MINAMI",
     "singers": [
       "ミナミイズミ"
-    ]
+    ],
+    "source_singer_names": [
+      "ミナミイズミ"
+    ],
+    "duration": 270
   },
   {
     "video_id": "5Iop35AqZ88",
@@ -691,7 +877,11 @@
     "channel_title": "あくび・でもんすぺーど / Akubi Demonspade ",
     "singers": [
       "あくび・でもんすぺーど"
-    ]
+    ],
+    "source_singer_names": [
+      "あくび・でもんすぺーど"
+    ],
+    "duration": 320
   },
   {
     "video_id": "dqx--1Sjovw",
@@ -710,7 +900,12 @@
     "singers": [
       "緑仙",
       "雫"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙",
+      "雫"
+    ],
+    "duration": 156
   },
   {
     "video_id": "IkEiizNfG0U",
@@ -728,7 +923,11 @@
     "channel_title": "長尾 景 / Nagao Kei【にじさんじ】",
     "singers": [
       "長尾景"
-    ]
+    ],
+    "source_singer_names": [
+      "長尾景"
+    ],
+    "duration": 251
   },
   {
     "video_id": "7AAMVux4xGk",
@@ -746,7 +945,11 @@
     "channel_title": "花譜 -KAF-",
     "singers": [
       "花譜"
-    ]
+    ],
+    "source_singer_names": [
+      "花譜"
+    ],
+    "duration": 199
   },
   {
     "video_id": "LOnNzke3j5E",
@@ -764,7 +967,11 @@
     "channel_title": "KMNZ_TINAM",
     "singers": [
       "KMNZ TINA"
-    ]
+    ],
+    "source_singer_names": [
+      "KMNZ TINA"
+    ],
+    "duration": 195
   },
   {
     "video_id": "LAxTwFDwDx0",
@@ -783,7 +990,12 @@
     "singers": [
       "緑仙",
       "渚トラウト"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙",
+      "渚トラウト"
+    ],
+    "duration": 194
   },
   {
     "video_id": "_CVH-E2oqxA",
@@ -801,7 +1013,11 @@
     "channel_title": "メーメントヴァニタス / MEMENTOVANITAS",
     "singers": [
       "メーメントヴァニタス"
-    ]
+    ],
+    "source_singer_names": [
+      "メーメントヴァニタス"
+    ],
+    "duration": 193
   },
   {
     "video_id": "LCyDxnGZ7Vg",
@@ -819,7 +1035,11 @@
     "channel_title": "朱名 / SHUNA",
     "singers": [
       "朱名"
-    ]
+    ],
+    "source_singer_names": [
+      "朱名"
+    ],
+    "duration": 244
   },
   {
     "video_id": "2B82bjrlFxo",
@@ -839,7 +1059,13 @@
       "メーメントヴァニタス",
       "朱名",
       "ミナミイズミ"
-    ]
+    ],
+    "source_singer_names": [
+      "メーメントヴァニタス",
+      "朱名",
+      "ミナミイズミ"
+    ],
+    "duration": 280
   },
   {
     "video_id": "07c93sMYrYE",
@@ -858,7 +1084,12 @@
     "singers": [
       "KMNZ TINA",
       "KMNZ NERO"
-    ]
+    ],
+    "source_singer_names": [
+      "KMNZ TINA",
+      "KMNZ NERO"
+    ],
+    "duration": 313
   },
   {
     "video_id": "If_fbW0VV-4",
@@ -876,7 +1107,11 @@
     "channel_title": "セラフ・ダズルガーデン / Seraph Dazzlegarden",
     "singers": [
       "セラフ・ダズルガーデン"
-    ]
+    ],
+    "source_singer_names": [
+      "セラフ・ダズルガーデン"
+    ],
+    "duration": 198
   },
   {
     "video_id": "vP_02mVuZWA",
@@ -894,7 +1129,11 @@
     "channel_title": "焔魔るり CH. / Ruri Enma",
     "singers": [
       "焔魔るり"
-    ]
+    ],
+    "source_singer_names": [
+      "焔魔るり"
+    ],
+    "duration": 184
   },
   {
     "video_id": "Z-iwk3LHFdI",
@@ -912,7 +1151,11 @@
     "channel_title": "宙月ティラ",
     "singers": [
       "宙月ティラ"
-    ]
+    ],
+    "source_singer_names": [
+      "宙月ティラ"
+    ],
+    "duration": 225
   },
   {
     "video_id": "DVRj9nMttGc",
@@ -930,7 +1173,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 192
   },
   {
     "video_id": "QqiIWskTQ0s",
@@ -948,7 +1195,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 220
   },
   {
     "video_id": "xQSTs3nRxMg",
@@ -966,7 +1217,11 @@
     "channel_title": "あくび・でもんすぺーど / Akubi Demonspade ",
     "singers": [
       "あくび・でもんすぺーど"
-    ]
+    ],
+    "source_singer_names": [
+      "あくび・でもんすぺーど"
+    ],
+    "duration": 250
   },
   {
     "video_id": "SuS23yoRKJY",
@@ -984,7 +1239,11 @@
     "channel_title": "緑仙 / Ryushen",
     "singers": [
       "緑仙"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙"
+    ],
+    "duration": 271
   },
   {
     "video_id": "K_rKjDegoHc",
@@ -1002,7 +1261,11 @@
     "channel_title": "Muan ch.茨むあん",
     "singers": [
       "茨むあん"
-    ]
+    ],
+    "source_singer_names": [
+      "茨むあん"
+    ],
+    "duration": 220
   },
   {
     "video_id": "xl2Aq-E4kN8",
@@ -1020,7 +1283,11 @@
     "channel_title": "緑仙 / Ryushen",
     "singers": [
       "緑仙"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙"
+    ],
+    "duration": 197
   },
   {
     "video_id": "WSebXIs3Eg0",
@@ -1038,7 +1305,11 @@
     "channel_title": "巫てんり / Kannagi Tenri ",
     "singers": [
       "巫てんり"
-    ]
+    ],
+    "source_singer_names": [
+      "巫てんり"
+    ],
+    "duration": 205
   },
   {
     "video_id": "_mNnwbWgk20",
@@ -1056,7 +1327,11 @@
     "channel_title": "えるの / Eruno",
     "singers": [
       "えるの"
-    ]
+    ],
+    "source_singer_names": [
+      "えるの"
+    ],
+    "duration": 246
   },
   {
     "video_id": "hTik3uYVY48",
@@ -1074,7 +1349,11 @@
     "channel_title": "緑仙 / Ryushen",
     "singers": [
       "緑仙"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙"
+    ],
+    "duration": 239
   },
   {
     "video_id": "mMTM64Wv8y4",
@@ -1093,7 +1372,12 @@
     "singers": [
       "緑仙",
       "弦月藤士郎"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙",
+      "弦月 藤士郎"
+    ],
+    "duration": 174
   },
   {
     "video_id": "8v1zfbXMvWY",
@@ -1112,7 +1396,12 @@
     "singers": [
       "ゆらぎゆら",
       "音ノ瀬らこ"
-    ]
+    ],
+    "source_singer_names": [
+      "ゆらぎゆら",
+      "音ノ瀬らこ"
+    ],
+    "duration": 317
   },
   {
     "video_id": "MLAewKVGak4",
@@ -1130,7 +1419,11 @@
     "channel_title": "メーメントヴァニタス / MEMENTOVANITAS",
     "singers": [
       "メーメントヴァニタス"
-    ]
+    ],
+    "source_singer_names": [
+      "メーメントヴァニタス"
+    ],
+    "duration": 313
   },
   {
     "video_id": "3VoAG_NPhno",
@@ -1148,7 +1441,11 @@
     "channel_title": "ゆらぎゆら / YuragiYura🌙🫧",
     "singers": [
       "ゆらぎゆら"
-    ]
+    ],
+    "source_singer_names": [
+      "ゆらぎゆら"
+    ],
+    "duration": 303
   },
   {
     "video_id": "3OY2x6Xa_7o",
@@ -1169,7 +1466,14 @@
       "Banzoin Hakka",
       "neko",
       "涅埜レヌ"
-    ]
+    ],
+    "source_singer_names": [
+      "宙月ティラ",
+      "Banzoin Hakka",
+      "neko",
+      "涅埜レヌ"
+    ],
+    "duration": 205
   },
   {
     "video_id": "7HOjqxRIy4k",
@@ -1187,7 +1491,11 @@
     "channel_title": "緑仙 / Ryushen",
     "singers": [
       "緑仙"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙"
+    ],
+    "duration": 200
   },
   {
     "video_id": "H30TFS3dbBc",
@@ -1205,7 +1513,11 @@
     "channel_title": "花譜 -KAF-",
     "singers": [
       "花譜"
-    ]
+    ],
+    "source_singer_names": [
+      "花譜"
+    ],
+    "duration": 169
   },
   {
     "video_id": "vLEfo8zXUn8",
@@ -1223,7 +1535,11 @@
     "channel_title": "巫てんり / Kannagi Tenri ",
     "singers": [
       "巫てんり"
-    ]
+    ],
+    "source_singer_names": [
+      "巫てんり"
+    ],
+    "duration": 212
   },
   {
     "video_id": "fEBjeV7U9Dw",
@@ -1243,7 +1559,13 @@
       "緑仙",
       "Alri",
       "アンジュ・カトリーナ"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙",
+      "Alri",
+      "アンジュ・カトリーナ"
+    ],
+    "duration": 197
   },
   {
     "video_id": "9QHMIMWdqwQ",
@@ -1261,7 +1583,11 @@
     "channel_title": "花譜 -KAF-",
     "singers": [
       "花譜"
-    ]
+    ],
+    "source_singer_names": [
+      "花譜"
+    ],
+    "duration": 271
   },
   {
     "video_id": "SfjSTlEHCSg",
@@ -1279,7 +1605,11 @@
     "channel_title": "ジョー・力一 Joe Rikiichi",
     "singers": [
       "ジョー・力一"
-    ]
+    ],
+    "source_singer_names": [
+      "ジョー・力一"
+    ],
+    "duration": 129
   },
   {
     "video_id": "EBuiJ598noo",
@@ -1297,7 +1627,11 @@
     "channel_title": "花譜 -KAF-",
     "singers": [
       "花譜"
-    ]
+    ],
+    "source_singer_names": [
+      "花譜"
+    ],
+    "duration": 285
   },
   {
     "video_id": "2eYUHh8AsVM",
@@ -1315,7 +1649,11 @@
     "channel_title": "花譜 -KAF-",
     "singers": [
       "花譜"
-    ]
+    ],
+    "source_singer_names": [
+      "花譜"
+    ],
+    "duration": 217
   },
   {
     "video_id": "u6jfTd-CuRQ",
@@ -1333,7 +1671,11 @@
     "channel_title": "Muan ch.茨むあん",
     "singers": [
       "茨むあん"
-    ]
+    ],
+    "source_singer_names": [
+      "茨むあん"
+    ],
+    "duration": 207
   },
   {
     "video_id": "Bf5gB-W8nQQ",
@@ -1351,7 +1693,11 @@
     "channel_title": "花譜 -KAF-",
     "singers": [
       "花譜"
-    ]
+    ],
+    "source_singer_names": [
+      "花譜"
+    ],
+    "duration": 365
   },
   {
     "video_id": "y7K40RsT824",
@@ -1369,7 +1715,11 @@
     "channel_title": "花譜 -KAF-",
     "singers": [
       "花譜"
-    ]
+    ],
+    "source_singer_names": [
+      "花譜"
+    ],
+    "duration": 132
   },
   {
     "video_id": "1fQn2hq5sKA",
@@ -1387,7 +1737,11 @@
     "channel_title": "石神のぞみ / Ishigami Nozomi【にじさんじ】",
     "singers": [
       "石神のぞみ"
-    ]
+    ],
+    "source_singer_names": [
+      "石神のぞみ"
+    ],
+    "duration": 204
   },
   {
     "video_id": "fEmdR9C8qok",
@@ -1405,7 +1759,11 @@
     "channel_title": "長尾 景 / Nagao Kei【にじさんじ】",
     "singers": [
       "長尾景"
-    ]
+    ],
+    "source_singer_names": [
+      "長尾景"
+    ],
+    "duration": 301
   },
   {
     "video_id": "BW8RhzqLVR4",
@@ -1424,7 +1782,12 @@
     "singers": [
       "宙月ティラ",
       "Jurard T Rexford"
-    ]
+    ],
+    "source_singer_names": [
+      "宙月ティラ",
+      "Jurard T Rexford"
+    ],
+    "duration": 185
   },
   {
     "video_id": "x1A4lwW5rlA",
@@ -1442,7 +1805,11 @@
     "channel_title": "セラフ・ダズルガーデン / Seraph Dazzlegarden",
     "singers": [
       "セラフ・ダズルガーデン"
-    ]
+    ],
+    "source_singer_names": [
+      "セラフ・ダズルガーデン"
+    ],
+    "duration": 209
   },
   {
     "video_id": "1ULUey4ZOis",
@@ -1461,7 +1828,12 @@
     "singers": [
       "えるの",
       "四宮伊織"
-    ]
+    ],
+    "source_singer_names": [
+      "えるの",
+      "四宮伊織"
+    ],
+    "duration": 211
   },
   {
     "video_id": "U9aFjsdjBQ8",
@@ -1479,7 +1851,11 @@
     "channel_title": "メーメントヴァニタス / MEMENTOVANITAS",
     "singers": [
       "メーメントヴァニタス"
-    ]
+    ],
+    "source_singer_names": [
+      "メーメントヴァニタス"
+    ],
+    "duration": 193
   },
   {
     "video_id": "AvDCXw52bjo",
@@ -1497,7 +1873,11 @@
     "channel_title": "花譜 -KAF-",
     "singers": [
       "花譜"
-    ]
+    ],
+    "source_singer_names": [
+      "花譜"
+    ],
+    "duration": 330
   },
   {
     "video_id": "7VYcZIcO-kI",
@@ -1515,7 +1895,11 @@
     "channel_title": "花譜 -KAF-",
     "singers": [
       "花譜"
-    ]
+    ],
+    "source_singer_names": [
+      "花譜"
+    ],
+    "duration": 237
   },
   {
     "video_id": "urWhy4EO0UQ",
@@ -1533,7 +1917,11 @@
     "channel_title": "あくび・でもんすぺーど / Akubi Demonspade ",
     "singers": [
       "あくび・でもんすぺーど"
-    ]
+    ],
+    "source_singer_names": [
+      "あくび・でもんすぺーど"
+    ],
+    "duration": 235
   },
   {
     "video_id": "Wh6grvewCm4",
@@ -1551,7 +1939,11 @@
     "channel_title": "花譜 -KAF-",
     "singers": [
       "花譜"
-    ]
+    ],
+    "source_singer_names": [
+      "花譜"
+    ],
+    "duration": 296
   },
   {
     "video_id": "3ZVm_kJsSX8",
@@ -1569,7 +1961,11 @@
     "channel_title": "Muan ch.茨むあん",
     "singers": [
       "茨むあん"
-    ]
+    ],
+    "source_singer_names": [
+      "茨むあん"
+    ],
+    "duration": 204
   },
   {
     "video_id": "HHfClMPtVBQ",
@@ -1587,7 +1983,11 @@
     "channel_title": "花譜 -KAF-",
     "singers": [
       "花譜"
-    ]
+    ],
+    "source_singer_names": [
+      "花譜"
+    ],
+    "duration": 255
   },
   {
     "video_id": "RFwtF-VgBVg",
@@ -1605,7 +2005,11 @@
     "channel_title": "Muan ch.茨むあん",
     "singers": [
       "茨むあん"
-    ]
+    ],
+    "source_singer_names": [
+      "茨むあん"
+    ],
+    "duration": 308
   },
   {
     "video_id": "beXAU2y06C0",
@@ -1623,7 +2027,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 282
   },
   {
     "video_id": "nN6P1exiVwk",
@@ -1641,7 +2049,11 @@
     "channel_title": "えるの / Eruno",
     "singers": [
       "えるの"
-    ]
+    ],
+    "source_singer_names": [
+      "えるの"
+    ],
+    "duration": 218
   },
   {
     "video_id": "VJc4MXRH5zk",
@@ -1659,7 +2071,11 @@
     "channel_title": "朱名 / SHUNA",
     "singers": [
       "朱名"
-    ]
+    ],
+    "source_singer_names": [
+      "朱名"
+    ],
+    "duration": 196
   },
   {
     "video_id": "XYsbxV2M6a0",
@@ -1678,7 +2094,12 @@
     "singers": [
       "花譜",
       "神聖かまってちゃん"
-    ]
+    ],
+    "source_singer_names": [
+      "花譜",
+      "神聖かまってちゃん"
+    ],
+    "duration": 269
   },
   {
     "video_id": "1ezNy47bYU8",
@@ -1696,7 +2117,11 @@
     "channel_title": "緑仙 / Ryushen",
     "singers": [
       "緑仙"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙"
+    ],
+    "duration": 228
   },
   {
     "video_id": "qrPKacLcqhM",
@@ -1714,7 +2139,11 @@
     "channel_title": "緑仙 / Ryushen",
     "singers": [
       "緑仙"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙"
+    ],
+    "duration": 215
   },
   {
     "video_id": "imZZ3jlWqUI",
@@ -1732,7 +2161,11 @@
     "channel_title": "花譜 -KAF-",
     "singers": [
       "花譜"
-    ]
+    ],
+    "source_singer_names": [
+      "花譜"
+    ],
+    "duration": 158
   },
   {
     "video_id": "F59pi4ymkNE",
@@ -1750,7 +2183,11 @@
     "channel_title": "KMNZ_TINAM",
     "singers": [
       "KMNZ TINA"
-    ]
+    ],
+    "source_singer_names": [
+      "KMNZ TINA"
+    ],
+    "duration": 135
   },
   {
     "video_id": "JWQ5BA51tNA",
@@ -1768,7 +2205,11 @@
     "channel_title": "緑仙 / Ryushen",
     "singers": [
       "緑仙"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙"
+    ],
+    "duration": 232
   },
   {
     "video_id": "MxrnywtLkR0",
@@ -1786,7 +2227,11 @@
     "channel_title": "あくび・でもんすぺーど / Akubi Demonspade ",
     "singers": [
       "あくび・でもんすぺーど"
-    ]
+    ],
+    "source_singer_names": [
+      "あくび・でもんすぺーど"
+    ],
+    "duration": 280
   },
   {
     "video_id": "I19AsJwfjV0",
@@ -1804,7 +2249,11 @@
     "channel_title": "緑仙 / Ryushen",
     "singers": [
       "緑仙"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙"
+    ],
+    "duration": 232
   },
   {
     "video_id": "oUrdRL9uLek",
@@ -1822,7 +2271,11 @@
     "channel_title": "花譜 -KAF-",
     "singers": [
       "花譜"
-    ]
+    ],
+    "source_singer_names": [
+      "花譜"
+    ],
+    "duration": 199
   },
   {
     "video_id": "cXPNwLQ_-A0",
@@ -1841,7 +2294,12 @@
     "singers": [
       "緑仙",
       "弦月藤士郎"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙",
+      "弦月藤士郎"
+    ],
+    "duration": 215
   },
   {
     "video_id": "V2-pPVnIs6E",
@@ -1861,7 +2319,13 @@
       "ゆらぎゆら",
       "音ノ瀬らこ",
       "虹深°ぬふ"
-    ]
+    ],
+    "source_singer_names": [
+      "ゆらぎゆら",
+      "音ノ瀬らこ",
+      "虹深°ぬふ"
+    ],
+    "duration": 256
   },
   {
     "video_id": "GL1ioJuAtdg",
@@ -1879,7 +2343,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 241
   },
   {
     "video_id": "yj1QvfRn2ew",
@@ -1898,7 +2366,12 @@
     "singers": [
       "前島麻由",
       "RISANO"
-    ]
+    ],
+    "source_singer_names": [
+      "前島麻由",
+      "RISANO"
+    ],
+    "duration": 68
   },
   {
     "video_id": "Hf6eVwoteXU",
@@ -1916,7 +2389,11 @@
     "channel_title": "花譜 -KAF-",
     "singers": [
       "花譜"
-    ]
+    ],
+    "source_singer_names": [
+      "花譜"
+    ],
+    "duration": 203
   },
   {
     "video_id": "fykDiLXc1CA",
@@ -1934,7 +2411,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 277
   },
   {
     "video_id": "HxbMxOTJvxw",
@@ -1952,7 +2433,11 @@
     "channel_title": "KMNZ_TINAM",
     "singers": [
       "KMNZ TINA"
-    ]
+    ],
+    "source_singer_names": [
+      "KMNZ TINA"
+    ],
+    "duration": 206
   },
   {
     "video_id": "EGJWPEqaGrs",
@@ -1970,7 +2455,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 238
   },
   {
     "video_id": "a-hiXAHD56g",
@@ -1988,7 +2477,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 253
   },
   {
     "video_id": "o0CVVvG_t5g",
@@ -2006,7 +2499,11 @@
     "channel_title": "緑仙 / Ryushen",
     "singers": [
       "緑仙"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙"
+    ],
+    "duration": 180
   },
   {
     "video_id": "cA8FZFZaAtU",
@@ -2024,7 +2521,11 @@
     "channel_title": "花譜 -KAF-",
     "singers": [
       "花譜"
-    ]
+    ],
+    "source_singer_names": [
+      "花譜"
+    ],
+    "duration": 281
   },
   {
     "video_id": "Co_4omOJRYY",
@@ -2042,7 +2543,11 @@
     "channel_title": "花譜 -KAF-",
     "singers": [
       "花譜"
-    ]
+    ],
+    "source_singer_names": [
+      "花譜"
+    ],
+    "duration": 157
   },
   {
     "video_id": "bFXIjwoU1D0",
@@ -2060,7 +2565,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 211
   },
   {
     "video_id": "9lgnQj6rXSY",
@@ -2079,7 +2588,12 @@
     "singers": [
       "ジョー・力一",
       "える（にじさんじ）"
-    ]
+    ],
+    "source_singer_names": [
+      "ジョー・力一",
+      "える（にじさんじ）"
+    ],
+    "duration": 150
   },
   {
     "video_id": "-rgTpxJyMng",
@@ -2097,7 +2611,11 @@
     "channel_title": "緑仙 / Ryushen",
     "singers": [
       "緑仙"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙"
+    ],
+    "duration": 200
   },
   {
     "video_id": "bNGkNKGOMRI",
@@ -2115,7 +2633,11 @@
     "channel_title": "KMNZ_TINAM",
     "singers": [
       "KMNZ TINA"
-    ]
+    ],
+    "source_singer_names": [
+      "KMNZ TINA"
+    ],
+    "duration": 201
   },
   {
     "video_id": "Apzv1UlOstc",
@@ -2133,7 +2655,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 243
   },
   {
     "video_id": "jkWTsI1XSIE",
@@ -2151,7 +2677,11 @@
     "channel_title": "緑仙 / Ryushen",
     "singers": [
       "緑仙"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙"
+    ],
+    "duration": 261
   },
   {
     "video_id": "-6tVAEymkAQ",
@@ -2170,7 +2700,12 @@
     "singers": [
       "花譜",
       "崎山蒼志"
-    ]
+    ],
+    "source_singer_names": [
+      "花譜",
+      "崎山蒼志"
+    ],
+    "duration": 61
   },
   {
     "video_id": "FQkK0ZT0PhI",
@@ -2189,7 +2724,12 @@
     "singers": [
       "緑仙",
       "健屋花那"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙",
+      "健屋花那"
+    ],
+    "duration": 243
   },
   {
     "video_id": "kWZNlWEstkw",
@@ -2207,7 +2747,11 @@
     "channel_title": "緑仙 / Ryushen",
     "singers": [
       "緑仙"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙"
+    ],
+    "duration": 236
   },
   {
     "video_id": "pZNVuRC3F3A",
@@ -2225,7 +2769,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 276
   },
   {
     "video_id": "edDlH2gdp40",
@@ -2243,7 +2791,11 @@
     "channel_title": "花譜 -KAF-",
     "singers": [
       "花譜"
-    ]
+    ],
+    "source_singer_names": [
+      "花譜"
+    ],
+    "duration": 243
   },
   {
     "video_id": "thJ1JsunRbE",
@@ -2261,7 +2813,11 @@
     "channel_title": "KMNZ_TINAM",
     "singers": [
       "KMNZ TINA"
-    ]
+    ],
+    "source_singer_names": [
+      "KMNZ TINA"
+    ],
+    "duration": 212
   },
   {
     "video_id": "K_RF34PQJ-g",
@@ -2279,7 +2835,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 260
   },
   {
     "video_id": "bWGSbtTh73o",
@@ -2297,7 +2857,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 179
   },
   {
     "video_id": "6tfc1IVl9_0",
@@ -2315,7 +2879,11 @@
     "channel_title": "えるの / Eruno",
     "singers": [
       "えるの"
-    ]
+    ],
+    "source_singer_names": [
+      "えるの"
+    ],
+    "duration": 304
   },
   {
     "video_id": "vgTKNbb3iMU",
@@ -2334,7 +2902,12 @@
     "singers": [
       "YuNi",
       "巫てんり"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi",
+      "巫てんり"
+    ],
+    "duration": 269
   },
   {
     "video_id": "RhqhuWZkGEA",
@@ -2354,7 +2927,13 @@
       "ジョー・力一",
       "夢追翔",
       "伊波ライ"
-    ]
+    ],
+    "source_singer_names": [
+      "ジョー・力一",
+      "夢追翔",
+      "伊波ライ"
+    ],
+    "duration": 200
   },
   {
     "video_id": "ceQ4ITCx0sw",
@@ -2372,7 +2951,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 274
   },
   {
     "video_id": "APPl8y7m5B8",
@@ -2390,7 +2973,11 @@
     "channel_title": "緑仙 / Ryushen",
     "singers": [
       "緑仙"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙"
+    ],
+    "duration": 209
   },
   {
     "video_id": "PxAva1LyFrw",
@@ -2408,7 +2995,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 302
   },
   {
     "video_id": "6Ni1SRzUvQg",
@@ -2426,7 +3017,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 339
   },
   {
     "video_id": "wJ4tKXo0hvE",
@@ -2444,7 +3039,11 @@
     "channel_title": "緑仙 / Ryushen",
     "singers": [
       "緑仙"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙"
+    ],
+    "duration": 235
   },
   {
     "video_id": "gI7PL2wLvJ4",
@@ -2462,7 +3061,11 @@
     "channel_title": "KMNZ_TINAM",
     "singers": [
       "KMNZ TINA"
-    ]
+    ],
+    "source_singer_names": [
+      "KMNZ TINA"
+    ],
+    "duration": 314
   },
   {
     "video_id": "hec0ZRHedwY",
@@ -2480,7 +3083,11 @@
     "channel_title": "あくび・でもんすぺーど / Akubi Demonspade ",
     "singers": [
       "あくび・でもんすぺーど"
-    ]
+    ],
+    "source_singer_names": [
+      "あくび・でもんすぺーど"
+    ],
+    "duration": 192
   },
   {
     "video_id": "kEIsdrXwOo4",
@@ -2498,7 +3105,11 @@
     "channel_title": "緑仙 / Ryushen",
     "singers": [
       "緑仙"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙"
+    ],
+    "duration": 199
   },
   {
     "video_id": "Fv75MSLE_Bo",
@@ -2516,7 +3127,11 @@
     "channel_title": "花譜 -KAF-",
     "singers": [
       "花譜"
-    ]
+    ],
+    "source_singer_names": [
+      "花譜"
+    ],
+    "duration": 271
   },
   {
     "video_id": "mYKRGVI782M",
@@ -2535,7 +3150,12 @@
     "singers": [
       "花譜",
       "もっさ"
-    ]
+    ],
+    "source_singer_names": [
+      "花譜",
+      "もっさ"
+    ],
+    "duration": 216
   },
   {
     "video_id": "DLtixgc426U",
@@ -2554,7 +3174,12 @@
     "singers": [
       "緑仙",
       "シノダ"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙",
+      "シノダ"
+    ],
+    "duration": 167
   },
   {
     "video_id": "Q4nhC_yRewg",
@@ -2573,7 +3198,12 @@
     "singers": [
       "茨むあん",
       "MEDA"
-    ]
+    ],
+    "source_singer_names": [
+      "茨むあん",
+      "MEDA"
+    ],
+    "duration": 212
   },
   {
     "video_id": "Ja4iy3E2OSk",
@@ -2591,7 +3221,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 237
   },
   {
     "video_id": "2ilqAC4ULnI",
@@ -2609,7 +3243,11 @@
     "channel_title": "えるの / Eruno",
     "singers": [
       "えるの"
-    ]
+    ],
+    "source_singer_names": [
+      "えるの"
+    ],
+    "duration": 216
   },
   {
     "video_id": "8cSeby-Ob6E",
@@ -2627,7 +3265,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 245
   },
   {
     "video_id": "XG3Er7xAukY",
@@ -2645,7 +3287,11 @@
     "channel_title": "緑仙 / Ryushen",
     "singers": [
       "緑仙"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙"
+    ],
+    "duration": 203
   },
   {
     "video_id": "PGRk42VuBVs",
@@ -2663,7 +3309,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 261
   },
   {
     "video_id": "BfFcV1rqKOA",
@@ -2682,7 +3332,12 @@
     "singers": [
       "緑仙",
       "フレン・E・ルスタリオ"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙",
+      "フレン・E・ルスタリオ"
+    ],
+    "duration": 265
   },
   {
     "video_id": "qzVT02HQCOo",
@@ -2700,7 +3355,34 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 258
+  },
+  {
+    "video_id": "XGwrZcJyqmY",
+    "video_title": "IRIS OUT/歌ってみた【苑楽アソビ】",
+    "channel_id": "UCcgspKfdWRiCKtJ1E1pAWwA",
+    "song_title": "IRIS OUT",
+    "original_song_id": "title-artist:v1:2474789dadd281a433dfc9fdd1a63ba1303e2fde9846dd19142e4607422afb7b",
+    "original_song_title": "IRIS OUT",
+    "original_artist_name": "米津玄師",
+    "published_at": "2025-11-08T10:00:06Z",
+    "thumbnail_url": "https://i.ytimg.com/vi/XGwrZcJyqmY/hqdefault.jpg",
+    "view_count": 437433,
+    "like_count": 23350,
+    "comment_count": 1098,
+    "channel_title": "苑楽アソビ【びじぱと】",
+    "singers": [
+      "苑楽アソビ"
+    ],
+    "first_seen_at": "2026-09-23T12:04:08.933798+00:00",
+    "source_singer_names": [
+      "苑楽アソビ"
+    ],
+    "duration": 147
   },
   {
     "video_id": "NQDig3e10eg",
@@ -2718,7 +3400,11 @@
     "channel_title": "KMNZ_TINAM",
     "singers": [
       "KMNZ TINA"
-    ]
+    ],
+    "source_singer_names": [
+      "KMNZ TINA"
+    ],
+    "duration": 286
   },
   {
     "video_id": "usk2XRzaemE",
@@ -2736,7 +3422,11 @@
     "channel_title": "花譜 -KAF-",
     "singers": [
       "花譜"
-    ]
+    ],
+    "source_singer_names": [
+      "花譜"
+    ],
+    "duration": 250
   },
   {
     "video_id": "8g7LySI4GDI",
@@ -2754,7 +3444,11 @@
     "channel_title": "ゆらぎゆら / YuragiYura🌙🫧",
     "singers": [
       "ゆらぎゆら"
-    ]
+    ],
+    "source_singer_names": [
+      "ゆらぎゆら"
+    ],
+    "duration": 311
   },
   {
     "video_id": "mZ-PnGIXxpk",
@@ -2772,7 +3466,11 @@
     "channel_title": "ゆらぎゆら / YuragiYura🌙🫧",
     "singers": [
       "ゆらぎゆら"
-    ]
+    ],
+    "source_singer_names": [
+      "ゆらぎゆら"
+    ],
+    "duration": 236
   },
   {
     "video_id": "nzm_kg1HjWU",
@@ -2790,7 +3488,11 @@
     "channel_title": "緑仙 / Ryushen",
     "singers": [
       "緑仙"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙"
+    ],
+    "duration": 301
   },
   {
     "video_id": "iw4xnxyqSOE",
@@ -2808,7 +3510,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 274
   },
   {
     "video_id": "ZhIY19ThH2o",
@@ -2826,7 +3532,11 @@
     "channel_title": "ジョー・力一 Joe Rikiichi",
     "singers": [
       "ジョー・力一"
-    ]
+    ],
+    "source_singer_names": [
+      "ジョー・力一"
+    ],
+    "duration": 187
   },
   {
     "video_id": "6Vnkg4UrGAM",
@@ -2849,7 +3559,16 @@
       "セラフ・ダズルガーデン",
       "星導ショウ",
       "栞葉るり"
-    ]
+    ],
+    "source_singer_names": [
+      "ジョー・力一",
+      "周央サンゴ",
+      "壱百満天原サロメ",
+      "セラフ・ダズルガーデン",
+      "星導ショウ",
+      "栞葉るり"
+    ],
+    "duration": 200
   },
   {
     "video_id": "U7MMFyB-70c",
@@ -2867,7 +3586,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 148
   },
   {
     "video_id": "Ng1kzy_eyRU",
@@ -2885,7 +3608,11 @@
     "channel_title": "緑仙 / Ryushen",
     "singers": [
       "緑仙"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙"
+    ],
+    "duration": 259
   },
   {
     "video_id": "piraMYPsO1Q",
@@ -2903,7 +3630,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 210
   },
   {
     "video_id": "6hG0JHOg9C0",
@@ -2921,7 +3652,11 @@
     "channel_title": "花譜 -KAF-",
     "singers": [
       "花譜"
-    ]
+    ],
+    "source_singer_names": [
+      "花譜"
+    ],
+    "duration": 189
   },
   {
     "video_id": "-__lvFD4KIM",
@@ -2939,7 +3674,11 @@
     "channel_title": "緑仙 / Ryushen",
     "singers": [
       "緑仙"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙"
+    ],
+    "duration": 273
   },
   {
     "video_id": "2Aeua1JYA2A",
@@ -2957,7 +3696,11 @@
     "channel_title": "えるの / Eruno",
     "singers": [
       "えるの"
-    ]
+    ],
+    "source_singer_names": [
+      "えるの"
+    ],
+    "duration": 195
   },
   {
     "video_id": "F9zhe3vTktk",
@@ -2975,7 +3718,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 316
   },
   {
     "video_id": "eA5ucnsM4CQ",
@@ -2993,7 +3740,11 @@
     "channel_title": "KMNZ_TINAM",
     "singers": [
       "KMNZ TINA"
-    ]
+    ],
+    "source_singer_names": [
+      "KMNZ TINA"
+    ],
+    "duration": 155
   },
   {
     "video_id": "U07lJmbld-A",
@@ -3011,7 +3762,34 @@
     "channel_title": "緑仙 / Ryushen",
     "singers": [
       "緑仙"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙"
+    ],
+    "duration": 298
+  },
+  {
+    "video_id": "zB8Sxi1BrG0",
+    "video_title": "IRIS OUT / ver. 鴉紋ゆうく 【歌ってみた】",
+    "channel_id": "UCxpmipyCaJ07EHwKlrIKHkA",
+    "song_title": "IRIS OUT",
+    "original_song_id": "title-artist:v1:2474789dadd281a433dfc9fdd1a63ba1303e2fde9846dd19142e4607422afb7b",
+    "original_song_title": "IRIS OUT",
+    "original_artist_name": "米津玄師",
+    "published_at": "2025-10-09T08:00:06Z",
+    "thumbnail_url": "https://i.ytimg.com/vi/zB8Sxi1BrG0/hqdefault.jpg",
+    "view_count": 309362,
+    "like_count": 7451,
+    "comment_count": 138,
+    "channel_title": "鴉紋ゆうく / Amon Yuuku",
+    "singers": [
+      "鴉紋ゆうく"
+    ],
+    "first_seen_at": "2026-09-23T12:03:50.637145+00:00",
+    "source_singer_names": [
+      "鴉紋ゆうく"
+    ],
+    "duration": 148
   },
   {
     "video_id": "EyMUTjjp37s",
@@ -3029,7 +3807,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 227
   },
   {
     "video_id": "zVGUUTliQCA",
@@ -3047,7 +3829,11 @@
     "channel_title": "緑仙 / Ryushen",
     "singers": [
       "緑仙"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙"
+    ],
+    "duration": 276
   },
   {
     "video_id": "_sZmBaRiKds",
@@ -3065,7 +3851,11 @@
     "channel_title": "花譜 -KAF-",
     "singers": [
       "花譜"
-    ]
+    ],
+    "source_singer_names": [
+      "花譜"
+    ],
+    "duration": 219
   },
   {
     "video_id": "HapYTE-PQxY",
@@ -3083,7 +3873,11 @@
     "channel_title": "ジョー・力一 Joe Rikiichi",
     "singers": [
       "ジョー・力一"
-    ]
+    ],
+    "source_singer_names": [
+      "ジョー・力一"
+    ],
+    "duration": 205
   },
   {
     "video_id": "79Wajd8oghg",
@@ -3101,7 +3895,11 @@
     "channel_title": "えるの / Eruno",
     "singers": [
       "えるの"
-    ]
+    ],
+    "source_singer_names": [
+      "えるの"
+    ],
+    "duration": 189
   },
   {
     "video_id": "KFC363UnL5k",
@@ -3120,7 +3918,12 @@
     "singers": [
       "緑仙",
       "渡会雲雀"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙",
+      "渡会雲雀"
+    ],
+    "duration": 237
   },
   {
     "video_id": "jBQ8CH_rZM4",
@@ -3138,7 +3941,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 205
   },
   {
     "video_id": "hkQcDSTLbwA",
@@ -3156,7 +3963,11 @@
     "channel_title": "あくび・でもんすぺーど / Akubi Demonspade ",
     "singers": [
       "あくび・でもんすぺーど"
-    ]
+    ],
+    "source_singer_names": [
+      "あくび・でもんすぺーど"
+    ],
+    "duration": 143
   },
   {
     "video_id": "5pe7hUARpjM",
@@ -3174,7 +3985,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 234
   },
   {
     "video_id": "rboYtZL6DVk",
@@ -3192,7 +4007,11 @@
     "channel_title": "長尾 景 / Nagao Kei【にじさんじ】",
     "singers": [
       "長尾景"
-    ]
+    ],
+    "source_singer_names": [
+      "長尾景"
+    ],
+    "duration": 60
   },
   {
     "video_id": "k5yWlE8XMSY",
@@ -3210,7 +4029,11 @@
     "channel_title": "緑仙 / Ryushen",
     "singers": [
       "緑仙"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙"
+    ],
+    "duration": 161
   },
   {
     "video_id": "QMCgOaR25aQ",
@@ -3228,7 +4051,11 @@
     "channel_title": "KMNZ_TINAM",
     "singers": [
       "KMNZ TINA"
-    ]
+    ],
+    "source_singer_names": [
+      "KMNZ TINA"
+    ],
+    "duration": 181
   },
   {
     "video_id": "ow1Q90sE0Qo",
@@ -3246,7 +4073,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 244
   },
   {
     "video_id": "9qlPTksRCYc",
@@ -3264,7 +4095,11 @@
     "channel_title": "えるの / Eruno",
     "singers": [
       "えるの"
-    ]
+    ],
+    "source_singer_names": [
+      "えるの"
+    ],
+    "duration": 144
   },
   {
     "video_id": "aoe9DwQ8578",
@@ -3282,7 +4117,11 @@
     "channel_title": "長尾 景 / Nagao Kei【にじさんじ】",
     "singers": [
       "長尾景"
-    ]
+    ],
+    "source_singer_names": [
+      "長尾景"
+    ],
+    "duration": 62
   },
   {
     "video_id": "F4Xh5vTps28",
@@ -3300,7 +4139,11 @@
     "channel_title": "Kohaku Ch.羽奏 こはく",
     "singers": [
       "羽奏こはく"
-    ]
+    ],
+    "source_singer_names": [
+      "羽奏こはく"
+    ],
+    "duration": 181
   },
   {
     "video_id": "y42FLl4MVCQ",
@@ -3319,7 +4162,12 @@
     "singers": [
       "KMNZ TINA",
       "CULUA"
-    ]
+    ],
+    "source_singer_names": [
+      "KMNZ TINA",
+      "CULUA"
+    ],
+    "duration": 178
   },
   {
     "video_id": "AbJZGmIrGPM",
@@ -3337,7 +4185,11 @@
     "channel_title": "緑仙 / Ryushen",
     "singers": [
       "緑仙"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙"
+    ],
+    "duration": 305
   },
   {
     "video_id": "g_u6IdXBKxo",
@@ -3355,7 +4207,11 @@
     "channel_title": "緑仙 / Ryushen",
     "singers": [
       "緑仙"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙"
+    ],
+    "duration": 278
   },
   {
     "video_id": "UfWx2o1VyZ0",
@@ -3373,7 +4229,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 235
   },
   {
     "video_id": "DvDVY7nXVco",
@@ -3404,7 +4264,24 @@
       "宇佐美リト",
       "緋八マナ",
       "渚トラウト"
-    ]
+    ],
+    "source_singer_names": [
+      "長尾景",
+      "北見遊征",
+      "弦月藤士郎",
+      "セラフ・ダズルガーデン",
+      "酒寄颯馬",
+      "榊ネス",
+      "伊波ライ",
+      "ミラン・ケストレル",
+      "風楽奏斗",
+      "ジョー・力一",
+      "甲斐田晴",
+      "宇佐美リト",
+      "緋八マナ",
+      "渚トラウト"
+    ],
+    "duration": 287
   },
   {
     "video_id": "GdAhDVOYUmY",
@@ -3422,7 +4299,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 295
   },
   {
     "video_id": "G6Gog8dXE8U",
@@ -3440,7 +4321,11 @@
     "channel_title": "KMNZ_TINAM",
     "singers": [
       "KMNZ TINA"
-    ]
+    ],
+    "source_singer_names": [
+      "KMNZ TINA"
+    ],
+    "duration": 218
   },
   {
     "video_id": "_hN2FvUwv5g",
@@ -3458,7 +4343,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 253
   },
   {
     "video_id": "K6VGEacQWoU",
@@ -3476,7 +4365,11 @@
     "channel_title": "緑仙 / Ryushen",
     "singers": [
       "緑仙"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙"
+    ],
+    "duration": 225
   },
   {
     "video_id": "bU4i5h2qqoc",
@@ -3494,7 +4387,11 @@
     "channel_title": "ゆらぎゆら / YuragiYura🌙🫧",
     "singers": [
       "ゆらぎゆら"
-    ]
+    ],
+    "source_singer_names": [
+      "ゆらぎゆら"
+    ],
+    "duration": 199
   },
   {
     "video_id": "nFgLIqvoYog",
@@ -3512,7 +4409,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 189
   },
   {
     "video_id": "VpV6ODuqZ04",
@@ -3530,7 +4431,11 @@
     "channel_title": "あくび・でもんすぺーど / Akubi Demonspade ",
     "singers": [
       "あくび・でもんすぺーど"
-    ]
+    ],
+    "source_singer_names": [
+      "あくび・でもんすぺーど"
+    ],
+    "duration": 234
   },
   {
     "video_id": "zhPqoWW_6GA",
@@ -3548,7 +4453,11 @@
     "channel_title": "緑仙 / Ryushen",
     "singers": [
       "緑仙"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙"
+    ],
+    "duration": 207
   },
   {
     "video_id": "cAncXV27uX0",
@@ -3566,7 +4475,11 @@
     "channel_title": "えるの / Eruno",
     "singers": [
       "えるの"
-    ]
+    ],
+    "source_singer_names": [
+      "えるの"
+    ],
+    "duration": 282
   },
   {
     "video_id": "yHPyQpKIwvg",
@@ -3584,7 +4497,11 @@
     "channel_title": "緑仙 / Ryushen",
     "singers": [
       "緑仙"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙"
+    ],
+    "duration": 217
   },
   {
     "video_id": "DTZ4MO8MZkE",
@@ -3602,7 +4519,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 170
   },
   {
     "video_id": "G9Ve3bKoUpw",
@@ -3620,7 +4541,11 @@
     "channel_title": "緑仙 / Ryushen",
     "singers": [
       "緑仙"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙"
+    ],
+    "duration": 185
   },
   {
     "video_id": "OucDDzhTIpk",
@@ -3638,7 +4563,11 @@
     "channel_title": "長尾 景 / Nagao Kei【にじさんじ】",
     "singers": [
       "長尾景"
-    ]
+    ],
+    "source_singer_names": [
+      "長尾景"
+    ],
+    "duration": 198
   },
   {
     "video_id": "xWjJl1hxgaY",
@@ -3656,7 +4585,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 197
   },
   {
     "video_id": "GCE4f9JtiLI",
@@ -3674,7 +4607,11 @@
     "channel_title": "えるの / Eruno",
     "singers": [
       "えるの"
-    ]
+    ],
+    "source_singer_names": [
+      "えるの"
+    ],
+    "duration": 205
   },
   {
     "video_id": "9K9NqHoc6R4",
@@ -3692,7 +4629,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 227
   },
   {
     "video_id": "kXHxSHSpLQA",
@@ -3710,7 +4651,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 251
   },
   {
     "video_id": "-M7hxUrS8gI",
@@ -3728,7 +4673,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 186
   },
   {
     "video_id": "mAeWdXPwztg",
@@ -3746,7 +4695,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 234
   },
   {
     "video_id": "Cfs3z_9IW_I",
@@ -3764,7 +4717,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 188
   },
   {
     "video_id": "FNRZITeGPqQ",
@@ -3782,7 +4739,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 230
   },
   {
     "video_id": "v4hbRxOIIHM",
@@ -3802,7 +4763,13 @@
       "YuNi",
       "巫てんり",
       "花鋏キョウ"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi",
+      "巫てんり",
+      "花鋏キョウ"
+    ],
+    "duration": 212
   },
   {
     "video_id": "8VwSVY7_M9g",
@@ -3820,7 +4787,11 @@
     "channel_title": "KMNZ_TINAM",
     "singers": [
       "KMNZ TINA"
-    ]
+    ],
+    "source_singer_names": [
+      "KMNZ TINA"
+    ],
+    "duration": 190
   },
   {
     "video_id": "WkCsA-8zKno",
@@ -3838,7 +4809,11 @@
     "channel_title": "えるの / Eruno",
     "singers": [
       "えるの"
-    ]
+    ],
+    "source_singer_names": [
+      "えるの"
+    ],
+    "duration": 208
   },
   {
     "video_id": "SBCv9Pefb0Q",
@@ -3856,7 +4831,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 297
   },
   {
     "video_id": "b2jliByzQtU",
@@ -3875,7 +4854,12 @@
     "singers": [
       "長尾景",
       "星導ショウ"
-    ]
+    ],
+    "source_singer_names": [
+      "長尾景",
+      "星導ショウ"
+    ],
+    "duration": 290
   },
   {
     "video_id": "bNLg2LwPOes",
@@ -3893,7 +4877,11 @@
     "channel_title": "えるの / Eruno",
     "singers": [
       "えるの"
-    ]
+    ],
+    "source_singer_names": [
+      "えるの"
+    ],
+    "duration": 207
   },
   {
     "video_id": "Nv0-ZhQg6fg",
@@ -3911,7 +4899,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 97
   },
   {
     "video_id": "HMhWaIGW4HM",
@@ -3929,7 +4921,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 288
   },
   {
     "video_id": "YkxjfXbV7rI",
@@ -3947,7 +4943,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 215
   },
   {
     "video_id": "UJ1RMSrl3gs",
@@ -3965,7 +4965,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 143
   },
   {
     "video_id": "PxK6bvcBq48",
@@ -3983,7 +4987,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 190
   },
   {
     "video_id": "OOyEnqvpntI",
@@ -4001,7 +5009,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 143
   },
   {
     "video_id": "rXAMzypjNVk",
@@ -4019,7 +5031,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 241
   },
   {
     "video_id": "rHihhJr-hWw",
@@ -4037,7 +5053,11 @@
     "channel_title": "ゆらぎゆら / YuragiYura🌙🫧",
     "singers": [
       "ゆらぎゆら"
-    ]
+    ],
+    "source_singer_names": [
+      "ゆらぎゆら"
+    ],
+    "duration": 270
   },
   {
     "video_id": "W2zZPMAfYZw",
@@ -4055,7 +5075,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 206
   },
   {
     "video_id": "Xcotaqjyaz0",
@@ -4073,7 +5097,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 182
   },
   {
     "video_id": "64EmWanCeeE",
@@ -4091,7 +5119,11 @@
     "channel_title": "長尾 景 / Nagao Kei【にじさんじ】",
     "singers": [
       "長尾景"
-    ]
+    ],
+    "source_singer_names": [
+      "長尾景"
+    ],
+    "duration": 189
   },
   {
     "video_id": "eu20dzLYruo",
@@ -4109,7 +5141,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 259
   },
   {
     "video_id": "LqdUhTK2sCY",
@@ -4128,7 +5164,12 @@
     "singers": [
       "ゆらぎゆら",
       "音ノ瀬らこ"
-    ]
+    ],
+    "source_singer_names": [
+      "ゆらぎゆら",
+      "音ノ瀬らこ"
+    ],
+    "duration": 279
   },
   {
     "video_id": "FK-JPVha820",
@@ -4146,7 +5187,11 @@
     "channel_title": "KMNZ_TINAM",
     "singers": [
       "KMNZ TINA"
-    ]
+    ],
+    "source_singer_names": [
+      "KMNZ TINA"
+    ],
+    "duration": 201
   },
   {
     "video_id": "IYT_v8RgPQw",
@@ -4164,7 +5209,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 236
   },
   {
     "video_id": "jDV93Ui9cr8",
@@ -4182,7 +5231,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 194
   },
   {
     "video_id": "8TSoXUMNLUQ",
@@ -4200,7 +5253,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 220
   },
   {
     "video_id": "1H6CcOh76JU",
@@ -4218,7 +5275,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 228
   },
   {
     "video_id": "-VF-M2fPs7c",
@@ -4236,7 +5297,11 @@
     "channel_title": "長尾 景 / Nagao Kei【にじさんじ】",
     "singers": [
       "長尾景"
-    ]
+    ],
+    "source_singer_names": [
+      "長尾景"
+    ],
+    "duration": 60
   },
   {
     "video_id": "k4U1mjvmBtI",
@@ -4254,7 +5319,11 @@
     "channel_title": "あくび・でもんすぺーど / Akubi Demonspade ",
     "singers": [
       "あくび・でもんすぺーど"
-    ]
+    ],
+    "source_singer_names": [
+      "あくび・でもんすぺーど"
+    ],
+    "duration": 204
   },
   {
     "video_id": "o_0TZbWjYVc",
@@ -4272,7 +5341,11 @@
     "channel_title": "KMNZ_TINAM",
     "singers": [
       "KMNZ TINA"
-    ]
+    ],
+    "source_singer_names": [
+      "KMNZ TINA"
+    ],
+    "duration": 166
   },
   {
     "video_id": "TiaaBLF4PB0",
@@ -4290,7 +5363,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 183
   },
   {
     "video_id": "UNDur4sv8_Y",
@@ -4308,7 +5385,11 @@
     "channel_title": "あくび・でもんすぺーど / Akubi Demonspade ",
     "singers": [
       "あくび・でもんすぺーど"
-    ]
+    ],
+    "source_singer_names": [
+      "あくび・でもんすぺーど"
+    ],
+    "duration": 245
   },
   {
     "video_id": "fBz5oBoe2cg",
@@ -4326,7 +5407,11 @@
     "channel_title": "KMNZ_TINAM",
     "singers": [
       "KMNZ TINA"
-    ]
+    ],
+    "source_singer_names": [
+      "KMNZ TINA"
+    ],
+    "duration": 224
   },
   {
     "video_id": "GEULPncwxv4",
@@ -4344,7 +5429,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 253
   },
   {
     "video_id": "s3CWg9JCFkA",
@@ -4362,7 +5451,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 256
   },
   {
     "video_id": "Qr31605Nvmc",
@@ -4380,7 +5473,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 418
   },
   {
     "video_id": "6rl1n1EO6F8",
@@ -4398,7 +5495,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 184
   },
   {
     "video_id": "p3IVJfttGgQ",
@@ -4417,7 +5518,12 @@
     "singers": [
       "緑仙",
       "ましろ"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙",
+      "ましろ"
+    ],
+    "duration": 190
   },
   {
     "video_id": "SUCKZ3alWoU",
@@ -4435,7 +5541,11 @@
     "channel_title": "花譜 -KAF-",
     "singers": [
       "花譜"
-    ]
+    ],
+    "source_singer_names": [
+      "花譜"
+    ],
+    "duration": 251
   },
   {
     "video_id": "Cj-Bx_uAtyg",
@@ -4453,7 +5563,11 @@
     "channel_title": "えるの / Eruno",
     "singers": [
       "えるの"
-    ]
+    ],
+    "source_singer_names": [
+      "えるの"
+    ],
+    "duration": 181
   },
   {
     "video_id": "2ALJg1oPfIE",
@@ -4471,7 +5585,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 210
   },
   {
     "video_id": "n_subQqsRKQ",
@@ -4489,7 +5607,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 186
   },
   {
     "video_id": "XGjePQRcZFQ",
@@ -4507,7 +5629,11 @@
     "channel_title": "花譜 -KAF-",
     "singers": [
       "花譜"
-    ]
+    ],
+    "source_singer_names": [
+      "花譜"
+    ],
+    "duration": 198
   },
   {
     "video_id": "n_CsEGk81Rw",
@@ -4525,7 +5651,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 259
   },
   {
     "video_id": "qErRvOJ6XkE",
@@ -4543,7 +5673,11 @@
     "channel_title": "緑仙 / Ryushen",
     "singers": [
       "緑仙"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙"
+    ],
+    "duration": 199
   },
   {
     "video_id": "hlOWXcfI4YQ",
@@ -4561,7 +5695,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 182
   },
   {
     "video_id": "mpoy14F2uwQ",
@@ -4579,7 +5717,11 @@
     "channel_title": "えるの / Eruno",
     "singers": [
       "えるの"
-    ]
+    ],
+    "source_singer_names": [
+      "えるの"
+    ],
+    "duration": 217
   },
   {
     "video_id": "YQvvUBvrVqw",
@@ -4597,7 +5739,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 260
   },
   {
     "video_id": "KV41x8TiqYw",
@@ -4615,7 +5761,11 @@
     "channel_title": "花譜 -KAF-",
     "singers": [
       "花譜"
-    ]
+    ],
+    "source_singer_names": [
+      "花譜"
+    ],
+    "duration": 210
   },
   {
     "video_id": "gpoE2eQ7yQQ",
@@ -4634,7 +5784,12 @@
     "singers": [
       "長尾景",
       "町田ちま"
-    ]
+    ],
+    "source_singer_names": [
+      "長尾景",
+      "町田ちま"
+    ],
+    "duration": 283
   },
   {
     "video_id": "IbMmUwQFvrU",
@@ -4652,7 +5807,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 171
   },
   {
     "video_id": "tH5x6vKtjj0",
@@ -4670,7 +5829,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 160
   },
   {
     "video_id": "20-PLhHNpGw",
@@ -4688,7 +5851,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 149
   },
   {
     "video_id": "HvAeHfEh2Xg",
@@ -4706,7 +5873,11 @@
     "channel_title": "ゆらぎゆら / YuragiYura🌙🫧",
     "singers": [
       "ゆらぎゆら"
-    ]
+    ],
+    "source_singer_names": [
+      "ゆらぎゆら"
+    ],
+    "duration": 290
   },
   {
     "video_id": "aF7O5_OZzdA",
@@ -4724,7 +5895,11 @@
     "channel_title": "えるの / Eruno",
     "singers": [
       "えるの"
-    ]
+    ],
+    "source_singer_names": [
+      "えるの"
+    ],
+    "duration": 227
   },
   {
     "video_id": "HQ19oGxeYTM",
@@ -4742,7 +5917,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 258
   },
   {
     "video_id": "DjNbcHCxVD4",
@@ -4760,7 +5939,11 @@
     "channel_title": "あくび・でもんすぺーど / Akubi Demonspade ",
     "singers": [
       "あくび・でもんすぺーど"
-    ]
+    ],
+    "source_singer_names": [
+      "あくび・でもんすぺーど"
+    ],
+    "duration": 274
   },
   {
     "video_id": "_ptwnEhlTZQ",
@@ -4778,7 +5961,11 @@
     "channel_title": "えるの / Eruno",
     "singers": [
       "えるの"
-    ]
+    ],
+    "source_singer_names": [
+      "えるの"
+    ],
+    "duration": 250
   },
   {
     "video_id": "Hl1ZOaAiSVI",
@@ -4796,7 +5983,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 202
   },
   {
     "video_id": "ETMztKIkGY0",
@@ -4814,7 +6005,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 224
   },
   {
     "video_id": "no48WunDXvs",
@@ -4832,7 +6027,11 @@
     "channel_title": "YuNi - official channel -",
     "singers": [
       "YuNi"
-    ]
+    ],
+    "source_singer_names": [
+      "YuNi"
+    ],
+    "duration": 256
   },
   {
     "video_id": "tJ4tklyXRKo",
@@ -4850,7 +6049,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 278
   },
   {
     "video_id": "ZFkyBgqSknc",
@@ -4868,7 +6071,11 @@
     "channel_title": "花譜 -KAF-",
     "singers": [
       "花譜"
-    ]
+    ],
+    "source_singer_names": [
+      "花譜"
+    ],
+    "duration": 191
   },
   {
     "video_id": "ac6ImT50j9s",
@@ -4886,7 +6093,11 @@
     "channel_title": "花譜 -KAF-",
     "singers": [
       "花譜"
-    ]
+    ],
+    "source_singer_names": [
+      "花譜"
+    ],
+    "duration": 207
   },
   {
     "video_id": "qf4ED0XbEkM",
@@ -4904,7 +6115,11 @@
     "channel_title": "花譜 -KAF-",
     "singers": [
       "花譜"
-    ]
+    ],
+    "source_singer_names": [
+      "花譜"
+    ],
+    "duration": 198
   },
   {
     "video_id": "AQYMmpiFJK8",
@@ -4922,7 +6137,11 @@
     "channel_title": "長尾 景 / Nagao Kei【にじさんじ】",
     "singers": [
       "長尾景"
-    ]
+    ],
+    "source_singer_names": [
+      "長尾景"
+    ],
+    "duration": 246
   },
   {
     "video_id": "VUg7hPS6lzI",
@@ -4940,7 +6159,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 179
   },
   {
     "video_id": "R-tU8enQSPc",
@@ -4958,7 +6181,11 @@
     "channel_title": "緑仙 / Ryushen",
     "singers": [
       "緑仙"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙"
+    ],
+    "duration": 181
   },
   {
     "video_id": "7LYGF4Np8YQ",
@@ -4976,7 +6203,11 @@
     "channel_title": "長尾 景 / Nagao Kei【にじさんじ】",
     "singers": [
       "長尾景"
-    ]
+    ],
+    "source_singer_names": [
+      "長尾景"
+    ],
+    "duration": 249
   },
   {
     "video_id": "4N05SrDdqYU",
@@ -4996,7 +6227,13 @@
       "くろくも",
       "前島麻由",
       "えるの"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも",
+      "前島麻由",
+      "えるの"
+    ],
+    "duration": 181
   },
   {
     "video_id": "ufZ5IHq14vs",
@@ -5014,7 +6251,11 @@
     "channel_title": "えるの / Eruno",
     "singers": [
       "えるの"
-    ]
+    ],
+    "source_singer_names": [
+      "えるの"
+    ],
+    "duration": 197
   },
   {
     "video_id": "3qtyNXtOXwg",
@@ -5032,7 +6273,11 @@
     "channel_title": "えるの / Eruno",
     "singers": [
       "えるの"
-    ]
+    ],
+    "source_singer_names": [
+      "えるの"
+    ],
+    "duration": 248
   },
   {
     "video_id": "Bi7OPSYrxHo",
@@ -5051,7 +6296,12 @@
     "singers": [
       "長尾景",
       "相羽ういは"
-    ]
+    ],
+    "source_singer_names": [
+      "長尾景",
+      "相羽ういは"
+    ],
+    "duration": 189
   },
   {
     "video_id": "g8jY1_05cRY",
@@ -5069,7 +6319,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 319
   },
   {
     "video_id": "BbfyINmj1u4",
@@ -5087,7 +6341,11 @@
     "channel_title": "えるの / Eruno",
     "singers": [
       "えるの"
-    ]
+    ],
+    "source_singer_names": [
+      "えるの"
+    ],
+    "duration": 190
   },
   {
     "video_id": "mSiwPZSByyA",
@@ -5105,7 +6363,11 @@
     "channel_title": "緑仙 / Ryushen",
     "singers": [
       "緑仙"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙"
+    ],
+    "duration": 211
   },
   {
     "video_id": "IuRrikRnFJQ",
@@ -5123,7 +6385,11 @@
     "channel_title": "えるの / Eruno",
     "singers": [
       "えるの"
-    ]
+    ],
+    "source_singer_names": [
+      "えるの"
+    ],
+    "duration": 190
   },
   {
     "video_id": "AdlPDfFOfaw",
@@ -5141,7 +6407,11 @@
     "channel_title": "長尾 景 / Nagao Kei【にじさんじ】",
     "singers": [
       "長尾景"
-    ]
+    ],
+    "source_singer_names": [
+      "長尾景"
+    ],
+    "duration": 190
   },
   {
     "video_id": "pJaMw9W5fc4",
@@ -5159,7 +6429,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 190
   },
   {
     "video_id": "kTckfy9O3Rk",
@@ -5178,7 +6452,12 @@
     "singers": [
       "くろくも",
       "えるの"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも",
+      "えるの"
+    ],
+    "duration": 254
   },
   {
     "video_id": "4ZVKRK8izt4",
@@ -5197,7 +6476,12 @@
     "singers": [
       "えるの",
       "りする"
-    ]
+    ],
+    "source_singer_names": [
+      "えるの",
+      "りする"
+    ],
+    "duration": 287
   },
   {
     "video_id": "najbUsj09pg",
@@ -5215,7 +6499,11 @@
     "channel_title": "えるの / Eruno",
     "singers": [
       "えるの"
-    ]
+    ],
+    "source_singer_names": [
+      "えるの"
+    ],
+    "duration": 290
   },
   {
     "video_id": "SqKoCdaK0Qs",
@@ -5233,7 +6521,11 @@
     "channel_title": "えるの / Eruno",
     "singers": [
       "えるの"
-    ]
+    ],
+    "source_singer_names": [
+      "えるの"
+    ],
+    "duration": 168
   },
   {
     "video_id": "v0OXEeNiRhY",
@@ -5251,7 +6543,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 159
   },
   {
     "video_id": "H6M-vsyFDz0",
@@ -5269,7 +6565,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 178
   },
   {
     "video_id": "5ZWWc4W8q4U",
@@ -5287,7 +6587,11 @@
     "channel_title": "えるの / Eruno",
     "singers": [
       "えるの"
-    ]
+    ],
+    "source_singer_names": [
+      "えるの"
+    ],
+    "duration": 203
   },
   {
     "video_id": "0JSVlt-g2dw",
@@ -5305,7 +6609,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 163
   },
   {
     "video_id": "BaJCI9AFj94",
@@ -5323,7 +6631,11 @@
     "channel_title": "えるの / Eruno",
     "singers": [
       "えるの"
-    ]
+    ],
+    "source_singer_names": [
+      "えるの"
+    ],
+    "duration": 158
   },
   {
     "video_id": "_NScDHJXHn0",
@@ -5341,7 +6653,11 @@
     "channel_title": "緑仙 / Ryushen",
     "singers": [
       "緑仙"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙"
+    ],
+    "duration": 186
   },
   {
     "video_id": "Gp6jsQztXJw",
@@ -5359,7 +6675,11 @@
     "channel_title": "えるの / Eruno",
     "singers": [
       "えるの"
-    ]
+    ],
+    "source_singer_names": [
+      "えるの"
+    ],
+    "duration": 224
   },
   {
     "video_id": "K2lbnQKLJBw",
@@ -5378,7 +6698,12 @@
     "singers": [
       "緑仙",
       "社築"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙",
+      "社築"
+    ],
+    "duration": 196
   },
   {
     "video_id": "e0hdq2V_bQw",
@@ -5396,7 +6721,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 143
   },
   {
     "video_id": "u0W7VuhpU0o",
@@ -5415,7 +6744,12 @@
     "singers": [
       "くろくも",
       "ゆある"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも",
+      "ゆある"
+    ],
+    "duration": 235
   },
   {
     "video_id": "amyVwsTZgKA",
@@ -5433,7 +6767,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 200
   },
   {
     "video_id": "kRcFRnJq7kk",
@@ -5451,7 +6789,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 136
   },
   {
     "video_id": "xzSt6Jy2yR4",
@@ -5469,7 +6811,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 198
   },
   {
     "video_id": "oK98KlG3Bis",
@@ -5487,7 +6833,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 212
   },
   {
     "video_id": "rIpzJwnwMOc",
@@ -5505,7 +6855,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 230
   },
   {
     "video_id": "BJowOv5KO08",
@@ -5523,7 +6877,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 136
   },
   {
     "video_id": "sa3aYNIz6S0",
@@ -5542,7 +6900,12 @@
     "singers": [
       "緑仙",
       "アンジュ・カトリーナ"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙",
+      "アンジュ・カトリーナ"
+    ],
+    "duration": 230
   },
   {
     "video_id": "CUk8UauUAYw",
@@ -5560,7 +6923,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 153
   },
   {
     "video_id": "Y-lIbbH2lYE",
@@ -5578,7 +6945,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 278
   },
   {
     "video_id": "ufbNFQLpxus",
@@ -5596,7 +6967,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 315
   },
   {
     "video_id": "88VEBN7QIoo",
@@ -5615,7 +6990,12 @@
     "singers": [
       "花譜",
       "佐倉綾音"
-    ]
+    ],
+    "source_singer_names": [
+      "花譜",
+      "佐倉綾音"
+    ],
+    "duration": 448
   },
   {
     "video_id": "ByhRN9BcHxk",
@@ -5633,7 +7013,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 216
   },
   {
     "video_id": "qzUU5tfFAeA",
@@ -5652,7 +7036,12 @@
     "singers": [
       "花譜",
       "可不(KAFU)"
-    ]
+    ],
+    "source_singer_names": [
+      "花譜",
+      "可不(KAFU)"
+    ],
+    "duration": 203
   },
   {
     "video_id": "Kq9pzfN3AZo",
@@ -5670,7 +7059,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 205
   },
   {
     "video_id": "_1hQg-tFnEY",
@@ -5692,7 +7085,15 @@
       "戌亥とこ",
       "加賀美ハヤト",
       "樋口楓"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙",
+      "不破湊",
+      "戌亥とこ",
+      "加賀美ハヤト",
+      "樋口楓"
+    ],
+    "duration": 267
   },
   {
     "video_id": "3yTY_WuM7S8",
@@ -5710,7 +7111,11 @@
     "channel_title": "花譜 -KAF-",
     "singers": [
       "花譜"
-    ]
+    ],
+    "source_singer_names": [
+      "花譜"
+    ],
+    "duration": 252
   },
   {
     "video_id": "H5tq6S0yaCU",
@@ -5728,7 +7133,11 @@
     "channel_title": "花譜 -KAF-",
     "singers": [
       "花譜"
-    ]
+    ],
+    "source_singer_names": [
+      "花譜"
+    ],
+    "duration": 227
   },
   {
     "video_id": "ytMe5V6Dnc0",
@@ -5746,7 +7155,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 277
   },
   {
     "video_id": "AkDle3EK0dA",
@@ -5764,7 +7177,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 132
   },
   {
     "video_id": "RT2YP2O-8co",
@@ -5782,7 +7199,11 @@
     "channel_title": "緑仙 / Ryushen",
     "singers": [
       "緑仙"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙"
+    ],
+    "duration": 182
   },
   {
     "video_id": "WeLJVOXwjPc",
@@ -5800,7 +7221,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 188
   },
   {
     "video_id": "8CUId_1qbMY",
@@ -5819,7 +7244,12 @@
     "singers": [
       "長尾景",
       "フミ"
-    ]
+    ],
+    "source_singer_names": [
+      "長尾景",
+      "フミ"
+    ],
+    "duration": 251
   },
   {
     "video_id": "ow_pwV1hJd8",
@@ -5837,7 +7267,11 @@
     "channel_title": "花譜 -KAF-",
     "singers": [
       "花譜"
-    ]
+    ],
+    "source_singer_names": [
+      "花譜"
+    ],
+    "duration": 269
   },
   {
     "video_id": "31-Ze4ZRz9M",
@@ -5855,7 +7289,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 203
   },
   {
     "video_id": "kT_Jg-v6hAo",
@@ -5873,7 +7311,11 @@
     "channel_title": "長尾 景 / Nagao Kei【にじさんじ】",
     "singers": [
       "長尾景"
-    ]
+    ],
+    "source_singer_names": [
+      "長尾景"
+    ],
+    "duration": 215
   },
   {
     "video_id": "zrADc4meMJ8",
@@ -5891,7 +7333,11 @@
     "channel_title": "緑仙 / Ryushen",
     "singers": [
       "緑仙"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙"
+    ],
+    "duration": 211
   },
   {
     "video_id": "WjMJhygSp9A",
@@ -5911,7 +7357,14 @@
       "長尾景",
       "弦月藤士郎",
       "甲斐田晴"
-    ]
+    ],
+    "source_singer_names": [
+      "長尾景",
+      "VΔLZ",
+      "甲斐田晴",
+      "弦月藤士郎"
+    ],
+    "duration": 232
   },
   {
     "video_id": "VsIdEGP15F4",
@@ -5929,7 +7382,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 135
   },
   {
     "video_id": "Ci5GATo8PfA",
@@ -5947,7 +7404,11 @@
     "channel_title": "ゆある",
     "singers": [
       "ゆある"
-    ]
+    ],
+    "source_singer_names": [
+      "ゆある"
+    ],
+    "duration": 176
   },
   {
     "video_id": "1Phzcf1T-U8",
@@ -5967,7 +7428,13 @@
       "緑仙",
       "花畑チャイカ",
       "社築"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙",
+      "花畑チャイカ",
+      "社築"
+    ],
+    "duration": 267
   },
   {
     "video_id": "1BFBHblJ0A0",
@@ -5985,7 +7452,11 @@
     "channel_title": "花譜 -KAF-",
     "singers": [
       "花譜"
-    ]
+    ],
+    "source_singer_names": [
+      "花譜"
+    ],
+    "duration": 282
   },
   {
     "video_id": "oLnuTC9zmtM",
@@ -6003,7 +7474,11 @@
     "channel_title": "長尾 景 / Nagao Kei【にじさんじ】",
     "singers": [
       "長尾景"
-    ]
+    ],
+    "source_singer_names": [
+      "長尾景"
+    ],
+    "duration": 228
   },
   {
     "video_id": "V0Olmwnnpj8",
@@ -6021,7 +7496,11 @@
     "channel_title": "花譜 -KAF-",
     "singers": [
       "花譜"
-    ]
+    ],
+    "source_singer_names": [
+      "花譜"
+    ],
+    "duration": 242
   },
   {
     "video_id": "NiczB6-puw8",
@@ -6039,7 +7518,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 285
   },
   {
     "video_id": "Yh6hMer3h-k",
@@ -6057,7 +7540,11 @@
     "channel_title": "緑仙 / Ryushen",
     "singers": [
       "緑仙"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙"
+    ],
+    "duration": 201
   },
   {
     "video_id": "jYtpvqeczHM",
@@ -6075,7 +7562,11 @@
     "channel_title": "長尾 景 / Nagao Kei【にじさんじ】",
     "singers": [
       "長尾景"
-    ]
+    ],
+    "source_singer_names": [
+      "長尾景"
+    ],
+    "duration": 281
   },
   {
     "video_id": "LdzXm93GnAg",
@@ -6096,7 +7587,14 @@
       "伏見ガク",
       "夢追翔",
       "叶"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙",
+      "伏見ガク",
+      "夢追翔",
+      "叶"
+    ],
+    "duration": 270
   },
   {
     "video_id": "ueJdFTdz3ts",
@@ -6114,7 +7612,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 205
   },
   {
     "video_id": "vbOoZnGz9cQ",
@@ -6132,7 +7634,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 244
   },
   {
     "video_id": "G_6STHgB0j0",
@@ -6150,7 +7656,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 100
   },
   {
     "video_id": "7al_h-9s2Q0",
@@ -6168,7 +7678,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 237
   },
   {
     "video_id": "k_rR4bqXcBA",
@@ -6186,7 +7700,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 263
   },
   {
     "video_id": "Yq4qu5WiPY8",
@@ -6204,7 +7722,11 @@
     "channel_title": "緑仙 / Ryushen",
     "singers": [
       "緑仙"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙"
+    ],
+    "duration": 330
   },
   {
     "video_id": "NK1po3z2pto",
@@ -6222,7 +7744,11 @@
     "channel_title": "緑仙 / Ryushen",
     "singers": [
       "緑仙"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙"
+    ],
+    "duration": 247
   },
   {
     "video_id": "8pvNiT8O0Fc",
@@ -6242,7 +7768,14 @@
       "緑仙",
       "夢追翔",
       "加賀美ハヤト"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙",
+      "le jouet",
+      "夢追翔",
+      "加賀美ハヤト"
+    ],
+    "duration": 76
   },
   {
     "video_id": "n0ov2G-_UvU",
@@ -6260,7 +7793,11 @@
     "channel_title": "花譜 -KAF-",
     "singers": [
       "花譜"
-    ]
+    ],
+    "source_singer_names": [
+      "花譜"
+    ],
+    "duration": 261
   },
   {
     "video_id": "ZJKa92D3x1w",
@@ -6278,7 +7815,11 @@
     "channel_title": "緑仙 / Ryushen",
     "singers": [
       "緑仙"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙"
+    ],
+    "duration": 292
   },
   {
     "video_id": "vU3ofKiAjLk",
@@ -6301,7 +7842,16 @@
       "ゆき夜",
       "06noy",
       "syun"
-    ]
+    ],
+    "source_singer_names": [
+      "ゆある",
+      "相沢",
+      "山田",
+      "ゆき夜",
+      "06noy",
+      "syun"
+    ],
+    "duration": 250
   },
   {
     "video_id": "tMKrECxEpq8",
@@ -6319,7 +7869,11 @@
     "channel_title": "花譜 -KAF-",
     "singers": [
       "花譜"
-    ]
+    ],
+    "source_singer_names": [
+      "花譜"
+    ],
+    "duration": 245
   },
   {
     "video_id": "Mbngzoz8rWA",
@@ -6337,7 +7891,11 @@
     "channel_title": "緑仙 / Ryushen",
     "singers": [
       "緑仙"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙"
+    ],
+    "duration": 226
   },
   {
     "video_id": "AqwFHfsAlx0",
@@ -6355,7 +7913,11 @@
     "channel_title": "花譜 -KAF-",
     "singers": [
       "花譜"
-    ]
+    ],
+    "source_singer_names": [
+      "花譜"
+    ],
+    "duration": 284
   },
   {
     "video_id": "R0BHfKV9ioI",
@@ -6373,7 +7935,11 @@
     "channel_title": "花譜 -KAF-",
     "singers": [
       "花譜"
-    ]
+    ],
+    "source_singer_names": [
+      "花譜"
+    ],
+    "duration": 289
   },
   {
     "video_id": "jpwy7kP8Pps",
@@ -6391,7 +7957,11 @@
     "channel_title": "花譜 -KAF-",
     "singers": [
       "花譜"
-    ]
+    ],
+    "source_singer_names": [
+      "花譜"
+    ],
+    "duration": 259
   },
   {
     "video_id": "k_L-THSZrDk",
@@ -6409,7 +7979,11 @@
     "channel_title": "ゆある",
     "singers": [
       "ゆある"
-    ]
+    ],
+    "source_singer_names": [
+      "ゆある"
+    ],
+    "duration": 213
   },
   {
     "video_id": "XSGvP4N4Mhc",
@@ -6427,7 +8001,11 @@
     "channel_title": "緑仙 / Ryushen",
     "singers": [
       "緑仙"
-    ]
+    ],
+    "source_singer_names": [
+      "緑仙"
+    ],
+    "duration": 248
   },
   {
     "video_id": "PnkPtD9One4",
@@ -6446,7 +8024,12 @@
     "singers": [
       "くろくも",
       "ゆきむら。"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも",
+      "ゆきむら。"
+    ],
+    "duration": 284
   },
   {
     "video_id": "yTFaPPGfCLM",
@@ -6464,7 +8047,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 246
   },
   {
     "video_id": "UbFp4WGasmQ",
@@ -6482,7 +8069,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 261
   },
   {
     "video_id": "xn-FRXZQsDs",
@@ -6500,7 +8091,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 199
   },
   {
     "video_id": "Qr-j_-aYgN8",
@@ -6519,7 +8114,12 @@
     "singers": [
       "くろくも",
       "めいちゃん"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも",
+      "めいちゃん"
+    ],
+    "duration": 204
   },
   {
     "video_id": "_HtvZDNgZFs",
@@ -6537,7 +8137,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 235
   },
   {
     "video_id": "WSCIYAOiiLc",
@@ -6555,7 +8159,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 292
   },
   {
     "video_id": "fP5aSkEmRmY",
@@ -6573,7 +8181,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 237
   },
   {
     "video_id": "m5jZE6UcAyA",
@@ -6591,7 +8203,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 248
   },
   {
     "video_id": "v55-cRHSNrQ",
@@ -6609,7 +8225,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 241
   },
   {
     "video_id": "7f8W1J8TOwo",
@@ -6627,7 +8247,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 247
   },
   {
     "video_id": "igjXQnHamzc",
@@ -6645,7 +8269,11 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 255
   },
   {
     "video_id": "vsnXE547g8k",
@@ -6663,6 +8291,10 @@
     "channel_title": "Kurokumo Official ",
     "singers": [
       "くろくも"
-    ]
+    ],
+    "source_singer_names": [
+      "くろくも"
+    ],
+    "duration": 325
   }
 ]
