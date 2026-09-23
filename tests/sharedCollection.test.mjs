@@ -32,3 +32,11 @@ test('shared collection URL rejects invalid IDs, times and payloads', () => {
   assert.equal(parseSharedCollectionHash('#/collection/' + 'A'.repeat(6001)), null);
   assert.equal(parseSharedCollectionHash('#/collection/e30'), null);
 });
+
+test('HTML-looking titles remain data in a shared collection payload', () => {
+  const name = '<b>雨の日に聴く</b>';
+  const hash = formatSharedCollectionHash({ name, entries: [
+    { entryId: 'one', videoId: 'aaaaaaaaaaa' },
+  ] });
+  assert.equal(parseSharedCollectionHash(hash)?.name, name);
+});

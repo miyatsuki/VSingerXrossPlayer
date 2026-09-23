@@ -254,6 +254,24 @@ test('moments validate time range and keep private notes out of share links', ()
   store.destroy();
 });
 
+test('multiple moments on one video keep zero seconds and HTML-looking notes as plain data', () => {
+  const values = new Map();
+  const store = new LibraryStore({
+    getItem: key => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+  });
+  const note = '<img src=x onerror=alert(1)>';
+  const first = store.saveMoment({ videoId: 'aaaaaaaaaaa', startSeconds: 0,
+    endSeconds: 5, label: '冒頭', note });
+  const second = store.saveMoment({ videoId: 'aaaaaaaaaaa', startSeconds: 119,
+    endSeconds: 120, label: '終端直前', note: '' });
+  assert.notEqual(first.id, second.id);
+  assert.deepEqual(store.read().moments.map(item => item.startSeconds), [119, 0]);
+  assert.equal(store.read().moments[1].note, note);
+  assert.equal(store.exportJson().includes(note), true);
+  store.destroy();
+});
+
 test('saved collections preserve order and duplicate video moments, and reject invalid entries', () => {
   const values = new Map();
   const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
