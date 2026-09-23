@@ -1,4 +1,6 @@
 import { SingerSimilarity } from '../utils/singerSimilarity';
+import type { OriginalSong } from '../utils/singerSimilarity';
+import type { ApiVideo } from '../api/client';
 import { buildOmakaseSequence, pickOmakaseSong, rankSingerMatches, DiscoveryOrder, DiscoveryPreferences } from '../utils/discoveryRanking';
 import { VerifiedTagIndex } from '../domain/tagEvidence';
 import './singerDiscovery.css';
@@ -18,6 +20,8 @@ interface MapMatch {
   id: string;
   score: number;
 }
+
+type DiscoveryMaps = Record<DiscoveryMode, MapPoint[]>;
 
 export class SingerDiscovery {
   private trigger = document.createElement('button');
@@ -42,13 +46,17 @@ export class SingerDiscovery {
   private omakaseIndex = 0;
   private returnFocus: HTMLElement | null = null;
   private preferencesKey = '';
+  private renderRevision = 0;
+  private mapWorker: Worker | null = null;
+  private largeMaps?: Promise<DiscoveryMaps>;
 
   constructor(parent: HTMLElement, private similarity: SingerSimilarity, onOpen: () => void, onClose: () => void,
     private onPlayVideo?: (videoId: string) => void, private onOpenSinger?: (name: string) => void,
     private onQueueVideo?: (videoId: string) => void,
     private getPreferences: () => DiscoveryPreferences = () => ({
       heardSingers: new Set(), favoriteSingers: new Set(), available: false,
-    }), private tagIndex = new VerifiedTagIndex([])) {
+    }), private tagIndex = new VerifiedTagIndex([]),
+    private mapVideos: ApiVideo[] = [], private mapOriginals: OriginalSong[] = []) {
     this.trigger.className = 'discovery-trigger';
     this.trigger.textContent = '選曲類似マップ';
     this.trigger.type = 'button';
@@ -112,6 +120,7 @@ export class SingerDiscovery {
     this.results.setAttribute('aria-live', 'polite');
     this.dialog.append(header, searchLabel, label, this.orderLabel, zoomControls, this.results);
     this.dialog.addEventListener('close', () => {
+      this.renderRevision += 1;
       onClose();
       (this.returnFocus?.isConnected ? this.returnFocus : this.trigger).focus();
       this.returnFocus = null;
@@ -173,6 +182,7 @@ export class SingerDiscovery {
   }
 
   private render() {
+    this.renderRevision += 1;
     this.zoomOut.disabled = this.zoom <= 1;
     this.zoomIn.disabled = this.zoom >= 3;
     this.zoomStatus.textContent = `表示倍率 ${Math.round(this.zoom * 100)}%`;
@@ -185,6 +195,53 @@ export class SingerDiscovery {
     if (this.mode === 'singers') this.renderSingers();
     else if (this.mode === 'songs') this.renderSongs();
     else this.renderArtists();
+  }
+
+  private computeLargeMaps(): Promise<DiscoveryMaps> {
+    if (this.largeMaps) return this.largeMaps;
+    this.largeMaps = new Promise<DiscoveryMaps>((resolve, reject) => {
+      try {
+        const worker = new Worker(new URL('./discoveryMapWorker.ts', import.meta.url), { type: 'module' });
+        this.mapWorker = worker;
+        worker.onmessage = (event: MessageEvent<DiscoveryMaps>) => {
+          worker.terminate();
+          this.mapWorker = null;
+          resolve(event.data);
+        };
+        worker.onerror = () => {
+          worker.terminate();
+          this.mapWorker = null;
+          reject(new Error('マップを計算できませんでした'));
+        };
+        worker.postMessage({ videos: this.mapVideos, originals: this.mapOriginals });
+      } catch (error) {
+        this.mapWorker?.terminate();
+        this.mapWorker = null;
+        reject(error);
+      }
+    }).catch(error => {
+      this.largeMaps = undefined;
+      throw error;
+    });
+    return this.largeMaps;
+  }
+
+  private appendDeferredMap(mode: DiscoveryMode, summaryText: string, mapLabel: string,
+    matches: MapMatch[], selectedId: string, lowDataThreshold: number, denseLabels: boolean) {
+    const mount = document.createElement('div');
+    const notice = this.note('マップを計算中です。下の候補一覧は先に操作できます。');
+    mount.appendChild(notice);
+    this.results.appendChild(mount);
+    const revision = this.renderRevision;
+    void this.computeLargeMaps().then(maps => {
+      if (revision !== this.renderRevision || !this.dialog.open) return;
+      mount.replaceChildren();
+      this.appendSummaryAndMap(summaryText, mapLabel, maps[mode], matches,
+        selectedId, lowDataThreshold, denseLabels, mount, revision);
+    }).catch(() => {
+      if (revision !== this.renderRevision || !this.dialog.open) return;
+      notice.textContent = 'マップを表示できませんでした。下の候補一覧から探せます。';
+    });
   }
 
   private updateModeText() {
@@ -212,23 +269,18 @@ export class SingerDiscovery {
     const matches = rankSingerMatches(allMatches, order, preferences);
     const coPerformers = this.similarity.findCoPerformers(singer);
     const coPerformerByName = new Map(coPerformers.map(item => [item.singer, item]));
-    const points: MapPoint[] = this.similarity.createMap().map(point => ({
-      id: point.singer,
-      label: point.singer,
-      count: point.songCount,
-      x: point.x,
-      y: point.y,
-      countLabel: `${point.songCount}曲`,
-    }));
-    this.appendSummaryAndMap(
-      `${points.length}人を全体配置。${singer}：比較できる登録曲 ${count}曲。`,
-      '全歌手の選曲類似度を二次元に近似したマップ',
-      points,
-      matches.map(match => ({ id: match.singer, score: match.score })),
-      singer,
-      3,
-      false,
-    );
+    const mapMatches = matches.map(match => ({ id: match.singer, score: match.score }));
+    const summary = `${this.similarity.repertoires.size}人を全体配置。${singer}：比較できる登録曲 ${count}曲。`;
+    const mapLabel = '全歌手の選曲類似度を二次元に近似したマップ';
+    if (this.similarity.repertoires.size > 400) {
+      this.appendDeferredMap('singers', summary, mapLabel, mapMatches, singer, 3, false);
+    } else {
+      const points: MapPoint[] = this.similarity.createMap().map(point => ({
+        id: point.singer, label: point.singer, count: point.songCount,
+        x: point.x, y: point.y, countLabel: `${point.songCount}曲`,
+      }));
+      this.appendSummaryAndMap(summary, mapLabel, points, mapMatches, singer, 3, false);
+    }
     const orderNote = document.createElement('p');
     orderNote.className = 'discovery-note';
     orderNote.textContent = !preferences.available && (order === 'unheard' || order === 'favorites')
@@ -420,23 +472,18 @@ export class SingerDiscovery {
     const song = this.similarity.songProfiles.get(key);
     if (!song) return;
     const matches = this.similarity.findSimilarSongs(key);
-    const points: MapPoint[] = this.similarity.createSongMap().map(point => ({
-      id: point.key,
-      label: point.title,
-      count: point.singerCount,
-      x: point.x,
-      y: point.y,
-      countLabel: `${point.singerCount}人`,
-    }));
-    this.appendSummaryAndMap(
-      `${points.length}曲を全体配置。${song.title}：歌った登録歌手 ${song.singers.size}人。`,
-      '全楽曲を歌った歌手の類似度で二次元に近似したマップ',
-      points,
-      matches.map(match => ({ id: match.key, score: match.score })),
-      key,
-      2,
-      true,
-    );
+    const mapMatches = matches.map(match => ({ id: match.key, score: match.score }));
+    const summary = `${this.similarity.songProfiles.size}曲を全体配置。${song.title}：歌った登録歌手 ${song.singers.size}人。`;
+    const mapLabel = '全楽曲を歌った歌手の類似度で二次元に近似したマップ';
+    if (this.similarity.songProfiles.size > 400) {
+      this.appendDeferredMap('songs', summary, mapLabel, mapMatches, key, 2, true);
+    } else {
+      const points: MapPoint[] = this.similarity.createSongMap().map(point => ({
+        id: point.key, label: point.title, count: point.singerCount,
+        x: point.x, y: point.y, countLabel: `${point.singerCount}人`,
+      }));
+      this.appendSummaryAndMap(summary, mapLabel, points, mapMatches, key, 2, true);
+    }
     if (!matches.length) {
       this.appendEmpty('この楽曲を歌った歌手による別の登録曲はまだありません。');
       return;
@@ -464,23 +511,18 @@ export class SingerDiscovery {
     const artist = this.similarity.artistProfiles.get(key);
     if (!artist) return;
     const matches = this.similarity.findSimilarArtists(key);
-    const points: MapPoint[] = this.similarity.createArtistMap().map(point => ({
-      id: point.key,
-      label: point.name,
-      count: point.singerCount,
-      x: point.x,
-      y: point.y,
-      countLabel: `${point.singerCount}人`,
-    }));
-    this.appendSummaryAndMap(
-      `${points.length}組の原曲アーティストを全体配置。${artist.name}：登録曲 ${artist.songs.size}曲、歌った登録歌手 ${artist.singers.size}人。`,
-      '原曲アーティストを歌った歌手の類似度で二次元に近似したマップ',
-      points,
-      matches.map(match => ({ id: match.key, score: match.score })),
-      key,
-      2,
-      true,
-    );
+    const mapMatches = matches.map(match => ({ id: match.key, score: match.score }));
+    const summary = `${this.similarity.artistProfiles.size}組の原曲アーティストを全体配置。${artist.name}：登録曲 ${artist.songs.size}曲、歌った登録歌手 ${artist.singers.size}人。`;
+    const mapLabel = '原曲アーティストを歌った歌手の類似度で二次元に近似したマップ';
+    if (this.similarity.artistProfiles.size > 400) {
+      this.appendDeferredMap('artists', summary, mapLabel, mapMatches, key, 2, true);
+    } else {
+      const points: MapPoint[] = this.similarity.createArtistMap().map(point => ({
+        id: point.key, label: point.name, count: point.singerCount,
+        x: point.x, y: point.y, countLabel: `${point.singerCount}人`,
+      }));
+      this.appendSummaryAndMap(summary, mapLabel, points, mapMatches, key, 2, true);
+    }
     if (!matches.length) {
       this.appendEmpty('この原曲アーティストの曲を歌った歌手による、別の原曲アーティストの登録曲はまだありません。');
       return;
@@ -509,10 +551,12 @@ export class SingerDiscovery {
     selectedId: string,
     lowDataThreshold: number,
     denseLabels: boolean,
+    mount: HTMLElement = this.results,
+    revision = this.renderRevision,
   ) {
     const summary = document.createElement('p');
     summary.textContent = summaryText;
-    this.results.appendChild(summary);
+    mount.appendChild(summary);
     const map = document.createElement('div');
     map.className = 'discovery-map';
     if (denseLabels) map.classList.add('is-dense');
@@ -541,46 +585,59 @@ export class SingerDiscovery {
       }
     }
     const neighborIds = new Set(matches.map(match => match.id));
-    for (const point of positions.values()) {
-      const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-      const isSelected = point.id === selectedId;
-      group.classList.add('discovery-node');
-      if (isSelected) group.classList.add('is-selected');
-      if (neighborIds.has(point.id)) group.classList.add('is-neighbor');
-      if (point.count < lowDataThreshold) group.classList.add('is-low-data');
-      group.setAttribute('transform', `translate(${point.px} ${point.py})`);
-      group.setAttribute('role', 'button');
-      group.setAttribute('tabindex', '0');
-      group.setAttribute('aria-label', `${point.label}、${point.countLabel}`);
-      const radius = Math.min(11, 5 + Math.sqrt(point.count));
-      const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-      circle.setAttribute('r', String(isSelected ? radius + 3 : radius));
-      const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-      label.setAttribute('y', String(-radius - 5));
-      label.textContent = point.label;
-      const title = document.createElementNS('http://www.w3.org/2000/svg', 'title');
-      title.textContent = `${point.label} · ${point.countLabel}`;
-      const choose = () => {
-        this.select.value = point.id;
-        if (this.mode === 'singers') this.selectedSinger = point.id;
-        else if (this.mode === 'songs') this.selectedSong = point.id;
-        else this.selectedArtist = point.id;
-        this.render();
-      };
-      group.addEventListener('click', choose);
-      group.addEventListener('keydown', event => {
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault();
-          choose();
-        }
-      });
-      group.append(circle, label, title);
-      svg.appendChild(group);
-    }
+    const allPoints = Array.from(positions.values());
+    let pointIndex = 0;
+    const appendPoints = () => {
+      if (revision !== this.renderRevision || !map.isConnected) return;
+      const end = Math.min(allPoints.length, pointIndex + (allPoints.length > 400 ? 200 : allPoints.length));
+      for (; pointIndex < end; pointIndex += 1) {
+        const point = allPoints[pointIndex];
+        const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        const isSelected = point.id === selectedId;
+        group.classList.add('discovery-node');
+        if (isSelected) group.classList.add('is-selected');
+        if (neighborIds.has(point.id)) group.classList.add('is-neighbor');
+        if (point.count < lowDataThreshold) group.classList.add('is-low-data');
+        group.setAttribute('transform', `translate(${point.px} ${point.py})`);
+        group.setAttribute('role', 'button');
+        group.setAttribute('tabindex', '0');
+        group.setAttribute('aria-label', `${point.label}、${point.countLabel}`);
+        const radius = Math.min(11, 5 + Math.sqrt(point.count));
+        const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        circle.setAttribute('r', String(isSelected ? radius + 3 : radius));
+        const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        label.setAttribute('y', String(-radius - 5));
+        label.textContent = point.label;
+        const title = document.createElementNS('http://www.w3.org/2000/svg', 'title');
+        title.textContent = `${point.label} · ${point.countLabel}`;
+        const choose = () => {
+          this.select.value = point.id;
+          if (this.mode === 'singers') this.selectedSinger = point.id;
+          else if (this.mode === 'songs') this.selectedSong = point.id;
+          else this.selectedArtist = point.id;
+          this.render();
+        };
+        group.addEventListener('click', choose);
+        group.addEventListener('keydown', event => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            choose();
+          }
+        });
+        group.append(circle, label, title);
+        svg.appendChild(group);
+      }
+      if (pointIndex < allPoints.length) requestAnimationFrame(appendPoints);
+      else drawingStatus?.remove();
+    };
+    const drawingStatus = allPoints.length > 400 ? this.note('マップを描画中です。候補一覧は操作できます。') : null;
+    if (drawingStatus) mount.appendChild(drawingStatus);
     map.appendChild(svg);
-    this.results.append(map, this.note(points.length > 400
+    mount.append(map, this.note(points.length > 400
       ? '大きなカタログでは歌い手・楽曲の共有関係を軽量に近似して配置します。点の近さだけでは判断せず、下の数値と理由で比較してください。軸・方向に意味はありません。'
       : '近い点ほど傾向が似ています。軸・方向に意味はなく、下の数値が比較基準です。点の大きさは登録数、薄い点はデータが少ない項目です。'));
+    if (allPoints.length > 400) requestAnimationFrame(appendPoints);
+    else appendPoints();
   }
 
   private appendEmpty(message: string) {
@@ -615,6 +672,8 @@ export class SingerDiscovery {
   }
 
   destroy() {
+    this.renderRevision += 1;
+    this.mapWorker?.terminate();
     this.dialog.remove();
     this.trigger.remove();
   }

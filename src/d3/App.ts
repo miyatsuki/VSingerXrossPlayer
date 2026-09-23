@@ -1,5 +1,5 @@
 import { Category, Singer, Song } from '../types';
-import { fetchCatalogSnapshot, fetchOriginalSongs, fetchOriginalSongDetails, fetchSingerMetadata, fetchSingerProfiles, fetchVideoParticipants, fetchVerifiedAnnotations, fetchEditorialCollections, SingerMetadata } from '../api/client';
+import { fetchCatalogSnapshot, fetchOriginalSongs, fetchOriginalSongDetails, fetchSingerMetadata, fetchSingerProfiles, fetchVideoParticipants, fetchVerifiedAnnotations, fetchEditorialCollections, SingerMetadata, type ApiVideo } from '../api/client';
 import { VerifiedTagIndex } from '../domain/tagEvidence';
 import { normalizeAIStats } from '../domain/analysisStats';
 import type { EditorialCollection } from '../domain/editorialCollections';
@@ -15,7 +15,7 @@ import { XMBInterface } from './XMBInterface';
 import { VideoDetailCard } from './VideoDetailCard';
 import { RadarChart } from './RadarChart';
 import { WordCloud } from './WordCloud';
-import { SingerSimilarity, groupOriginalArtist } from '../utils/singerSimilarity';
+import { SingerSimilarity, groupOriginalArtist, type OriginalSong } from '../utils/singerSimilarity';
 import { SingerDiscovery } from './SingerDiscovery';
 import { ColumnPlaylist, columnVideoIds } from './ColumnPlaylist';
 import type { PlaybackSource } from './ColumnPlaylist';
@@ -90,6 +90,8 @@ export class App {
   private suppressUrlWrites = false;
   private singerRoutePushed = false;
   private similarity = new SingerSimilarity([]);
+  private similarityVideos: ApiVideo[] = [];
+  private similarityOriginals: OriginalSong[] = [];
   private singerDiscovery: SingerDiscovery | null = null;
 
   async init() {
@@ -179,7 +181,8 @@ export class App {
             } catch {
               return { heardSingers: new Set<string>(), favoriteSingers: new Set<string>(), available: false };
             }
-          }, new VerifiedTagIndex(Array.from(this.songsByVideo.values())));
+          }, new VerifiedTagIndex(Array.from(this.songsByVideo.values())),
+          this.similarityVideos, this.similarityOriginals);
         this.welcomePanel = new WelcomePanel(appContainer,
           () => this.chooseBrowseGroup('songs'),
           () => this.chooseBrowseGroup('singers'),
@@ -281,6 +284,8 @@ export class App {
     }
 
     const displayVideos = apiVideos.map(video => videoWithCurrentSingerNames(video, registry));
+    this.similarityVideos = displayVideos;
+    this.similarityOriginals = originalSongs;
     this.similarity = new SingerSimilarity(displayVideos, originalSongs);
 
     // Build singer map
