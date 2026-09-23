@@ -39,7 +39,8 @@ export function parseListeningTags(value: unknown): ListeningTag[] {
   return tags;
 }
 
-export function parseVideoAnnotations(value: unknown, tags: ListeningTag[], videoIds: Set<string>): VideoAnnotation[] {
+export function parseVideoAnnotations(value: unknown, tags: ListeningTag[], videoIds: Set<string>,
+  durations: ReadonlyMap<string, number> = new Map()): VideoAnnotation[] {
   if (!Array.isArray(value)) throw new Error('動画注釈は配列です');
   const knownTags = new Set(tags.map(tag => tag.id));
   const seen = new Set<string>();
@@ -62,9 +63,12 @@ export function parseVideoAnnotations(value: unknown, tags: ListeningTag[], vide
       || typeof item.updatedAt !== 'string' || !Number.isFinite(Date.parse(item.updatedAt))) {
       throw new Error(`動画注釈が不正です: ${String(item.videoId)}`);
     }
+    const duration = durations.get(item.videoId as string);
     if (item.moments !== undefined && (!Array.isArray(item.moments) || !item.moments.every(moment =>
       moment && typeof moment === 'object' && Number.isFinite(moment.startSeconds) && moment.startSeconds >= 0
       && (moment.endSeconds === undefined || Number.isFinite(moment.endSeconds) && moment.endSeconds > moment.startSeconds)
+      && (duration === undefined || !Number.isFinite(duration) || duration <= 0
+        || moment.startSeconds < duration && (moment.endSeconds === undefined || moment.endSeconds <= duration))
       && typeof moment.label === 'string' && !!moment.label.trim() && moment.label.length <= 80))) {
       throw new Error(`聴きどころの時刻が不正です: ${item.videoId}`);
     }

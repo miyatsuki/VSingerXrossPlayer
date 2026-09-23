@@ -71,7 +71,7 @@ export async function fetchSingerProfiles(): Promise<SingerProfile[]> {
   return parseSingerProfiles(await response.json());
 }
 
-export async function fetchVerifiedAnnotations(videoIds: Set<string>): Promise<{
+export async function fetchVerifiedAnnotations(videoIds: Set<string>, durations: ReadonlyMap<string, number>): Promise<{
   tags: ListeningTag[]; annotations: VideoAnnotation[];
 }> {
   const [tagsResponse, annotationsResponse] = await Promise.all([
@@ -80,7 +80,7 @@ export async function fetchVerifiedAnnotations(videoIds: Set<string>): Promise<{
   ]);
   if (!tagsResponse.ok || !annotationsResponse.ok) throw new Error('歌唱タグを読み込めませんでした');
   const tags = parseListeningTags(await tagsResponse.json());
-  const annotations = parseVideoAnnotations(await annotationsResponse.json(), tags, videoIds)
+  const annotations = parseVideoAnnotations(await annotationsResponse.json(), tags, videoIds, durations)
     .filter(item => item.status === 'verified');
   return { tags, annotations };
 }

@@ -18,6 +18,12 @@ test('annotation validation accepts reviewed data and rejects unknown references
   assert.throws(() => parseVideoAnnotations([{ ...valid, sourceUrls: [] }], tags, videoIds));
   assert.throws(() => parseVideoAnnotations([{ ...valid, videoId: 'bbbbbbbbbbb' }], tags, videoIds));
   assert.throws(() => parseVideoAnnotations([{ ...valid, moments: [{ startSeconds: 95, endSeconds: 83, label: '逆' }] }], tags, videoIds));
+  const durations = new Map([['aaaaaaaaaaa', 100]]);
+  assert.equal(parseVideoAnnotations([valid], tags, videoIds, durations).length, 1);
+  assert.throws(() => parseVideoAnnotations([{ ...valid, moments: [{ startSeconds: 100, label: '尺外' }] }],
+    tags, videoIds, durations));
+  assert.throws(() => parseVideoAnnotations([{ ...valid, moments: [{ startSeconds: 90, endSeconds: 101, label: '尺外' }] }],
+    tags, videoIds, durations));
 });
 
 test('listening tag filters are OR within a kind and AND across kinds', () => {

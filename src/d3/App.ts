@@ -185,7 +185,9 @@ export class App {
     const apiVideos = Array.from(catalog.videos.values());
     let annotations: Awaited<ReturnType<typeof fetchVerifiedAnnotations>> = { tags: [], annotations: [] };
     try {
-      annotations = await fetchVerifiedAnnotations(new Set(apiVideos.map(video => video.video_id)));
+      annotations = await fetchVerifiedAnnotations(new Set(apiVideos.map(video => video.video_id)),
+        new Map(apiVideos.flatMap(video => typeof video.duration === 'number'
+          ? [[video.video_id, video.duration] as const] : [])));
     } catch (error) {
       console.warn('[App] Verified listening annotations are unavailable:', error);
     }
