@@ -1,7 +1,7 @@
 import type { Category, Singer, Song } from '../types';
 import type { SingerProfile } from '../domain/catalog';
 import { LibraryStore } from '../storage/libraryStore';
-import { selectSingerSongs, selectIntroSongs, topOriginalArtists,
+import { selectSingerSongs, selectIntroSongs, topOriginalArtists, formatFirstSeenAt,
   SingerCreditFilter, SingerSongOrder } from '../utils/singerPage';
 import { formatPublishedDate } from '../utils/format';
 import { publicShareHref } from '../utils/publicShare';
@@ -39,8 +39,9 @@ export class SingerPage {
     controls.className = 'singer-page-controls';
     this.order = document.createElement('select');
     this.order.setAttribute('aria-label', '作品の並び順');
-    this.order.add(new Option('新しい順', 'newest'));
-    this.order.add(new Option('古い順', 'oldest'));
+    this.order.add(new Option('投稿が新しい順', 'newest'));
+    this.order.add(new Option('投稿が古い順', 'oldest'));
+    this.order.add(new Option('アプリ初収録が新しい順', 'added'));
     this.credit = document.createElement('select');
     this.credit.setAttribute('aria-label', '歌唱形態');
     this.credit.add(new Option('すべて', 'all'));
@@ -66,6 +67,7 @@ export class SingerPage {
     this.category = category;
     this.profile = profile;
     this.artistFilter = null;
+    this.order.options[2].disabled = !category.items.some(song => formatFirstSeenAt(song.first_seen_at));
     this.order.value = 'newest';
     this.credit.value = 'all';
     this.unseen.checked = false;
@@ -159,12 +161,18 @@ export class SingerPage {
     const unseenIds = this.unseen.checked
       ? new Set(this.category.items.filter(song => !history.some(item => item.videoId === song.video_url && item.viewed))
         .map(song => song.video_url)) : undefined;
-    const songs = selectSingerSongs(this.category.items, this.singer.name,
+    const singerNames = [this.singer.name, ...(this.profile?.legacyRefs || [])];
+    const songs = selectSingerSongs(this.category.items, singerNames,
       this.order.value as SingerSongOrder, this.credit.value as SingerCreditFilter, unseenIds)
       .filter(song => !this.artistFilter || song.original_artist_name?.trim() === this.artistFilter);
     const listHeading = document.createElement('h3');
     listHeading.textContent = `収録作品（${songs.length}本）${this.artistFilter ? ` · ${this.artistFilter}` : ''}`;
     this.content.appendChild(listHeading);
+    if (this.order.value === 'added') {
+      const note = document.createElement('p');
+      note.textContent = 'アプリへの初回収録日が分かる作品だけを表示しています。投稿日とは別の記録です。';
+      this.content.appendChild(note);
+    }
     if (!songs.length) {
       const empty = document.createElement('p');
       empty.textContent = 'この条件の作品はありません。';
@@ -176,7 +184,9 @@ export class SingerPage {
       const title = document.createElement('strong');
       title.textContent = song.title;
       const meta = document.createElement('span');
-      meta.textContent = song.published_at ? formatPublishedDate(song.published_at) : '投稿日不明';
+      const firstSeen = formatFirstSeenAt(song.first_seen_at);
+      meta.textContent = `投稿日: ${song.published_at ? formatPublishedDate(song.published_at) : '不明'}`
+        + (firstSeen ? ` · アプリ初収録: ${firstSeen}` : '');
       row.append(title, meta);
       if (song.annotation?.status === 'verified') {
         const annotation = document.createElement('span');
@@ -193,12 +203,13 @@ export class SingerPage {
       }
       this.content.appendChild(row);
     }
+    const singerAliases = new Set(singerNames.map(name => name.normalize('NFKC').trim()));
     const collaborators = new Set(this.category.items.flatMap(song => {
       const registered = new Set(song.singers || []);
       const confirmed = song.participants?.filter(participant => participant.status === 'confirmed')
         .map(participant => participant.name).filter(name => registered.has(name)) || [];
-      return confirmed.includes(this.singer!.name)
-        ? confirmed.filter(name => name !== this.singer!.name) : [];
+      return confirmed.some(name => singerAliases.has(name.normalize('NFKC').trim()))
+        ? confirmed.filter(name => !singerAliases.has(name.normalize('NFKC').trim())) : [];
     }));
     if (collaborators.size) {
       const heading = document.createElement('h3');

@@ -1,21 +1,41 @@
 import type { Song } from '../types';
 
-export type SingerSongOrder = 'newest' | 'oldest';
+export type SingerSongOrder = 'newest' | 'oldest' | 'added';
 export type SingerCreditFilter = 'all' | 'solo' | 'collab';
 
-export function selectSingerSongs(songs: readonly Song[], singerName: string,
+function dateTimestamp(value?: string): number | null {
+  if (!value) return null;
+  const time = Date.parse(value);
+  return Number.isFinite(time) ? time : null;
+}
+
+export function formatFirstSeenAt(value?: string): string | null {
+  const time = dateTimestamp(value);
+  return time === null ? null : new Intl.DateTimeFormat('ja-JP', {
+    timeZone: 'Asia/Tokyo', year: 'numeric', month: 'numeric', day: 'numeric',
+  }).format(new Date(time));
+}
+
+export function selectSingerSongs(songs: readonly Song[], singerNames: readonly string[],
   order: SingerSongOrder, credit: SingerCreditFilter, unseenIds?: Set<string>): Song[] {
+  const aliases = new Set(singerNames.map(name => name.normalize('NFKC').trim()));
+  const seen = new Set<string>();
   return songs.filter(song => {
+    if (seen.has(song.video_url)) return false;
     const names = song.source_singer_names || [];
-    if (credit === 'solo' && !(names.length === 1 && names.includes(singerName))) return false;
-    if (credit === 'collab' && !(names.length > 1 && names.includes(singerName))) return false;
+    const credited = names.some(name => aliases.has(name.normalize('NFKC').trim()));
+    if (credit === 'solo' && !(names.length === 1 && credited)) return false;
+    if (credit === 'collab' && !(names.length > 1 && credited)) return false;
     if (unseenIds && !unseenIds.has(song.video_url)) return false;
+    if (order === 'added' && dateTimestamp(song.first_seen_at) === null) return false;
+    seen.add(song.video_url);
     return true;
   }).sort((a, b) => {
-    if (!a.published_at) return b.published_at ? 1 : a.id.localeCompare(b.id);
-    if (!b.published_at) return -1;
-    return (order === 'newest' ? -1 : 1) * a.published_at.localeCompare(b.published_at)
-      || a.id.localeCompare(b.id);
+    const left = dateTimestamp(order === 'added' ? a.first_seen_at : a.published_at);
+    const right = dateTimestamp(order === 'added' ? b.first_seen_at : b.published_at);
+    if (left === null) return right === null ? a.id.localeCompare(b.id) : 1;
+    if (right === null) return -1;
+    return (order === 'oldest' ? 1 : -1) * (left - right) || a.id.localeCompare(b.id);
   });
 }
 
@@ -30,7 +50,7 @@ export function selectIntroSongs(songs: readonly Song[], featuredVideoIds: reado
     if (selected.length === 3) break;
   }
   const curatedCount = selected.length;
-  for (const song of selectSingerSongs(songs, '', 'newest', 'all')) {
+  for (const song of selectSingerSongs(songs, [], 'newest', 'all')) {
     if (selected.length === 3) break;
     if (!seen.has(song.video_url)) { selected.push(song); seen.add(song.video_url); }
   }

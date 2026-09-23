@@ -621,6 +621,7 @@ export class App {
     const route = window.location.hash
       ? parseBrowseRoute(window.location.hash)
       : { kind: 'browse' as const, group: 'songs' as const, query: '', tag: '', artist: '' };
+    if (route?.kind !== 'singer') this.singerPage?.hide();
     if (this.routeNotice) this.routeNotice.textContent = '';
     this.suppressUrlWrites = true;
     if (route) {
@@ -651,7 +652,7 @@ export class App {
         const singerId = this.catalog?.singers.resolve(route.singerId);
         if (!singerId || !this.navigation?.select(`cat_singer_${singerId}`)) {
           if (this.routeNotice) this.routeNotice.textContent = 'リンク先の歌い手が見つかりません。検索から探してください。';
-        }
+        } else this.openCurrentSingerPage();
       } else if (route.kind === 'song' && route.originalKey) {
         const originalKey = this.catalog
           ? resolveOriginalRef(this.catalog, route.originalKey, route.videoId) : undefined;
