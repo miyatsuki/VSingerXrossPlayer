@@ -48,6 +48,22 @@ export class LibraryPanel {
       const favorites = data.favorites.filter(item => item.ref.kind === 'video').map(item => item.ref.id);
       this.section('お気に入りの歌唱', favorites, videoId => this.store.toggleFavorite({ kind: 'video', id: videoId }));
       this.section('あとで聴く', data.watchLater.map(item => item.videoId), videoId => this.store.toggleWatchLater(videoId));
+      const historyHeading = document.createElement('h3');
+      historyHeading.textContent = `再生履歴（${data.history.length}本）`;
+      const historyToggle = this.button(data.recordHistory ? '履歴の記録を停止' : '履歴の記録を再開',
+        () => this.store.setRecordHistory(!data.recordHistory));
+      this.content.append(historyHeading, historyToggle);
+      for (const item of data.history) {
+        const song = this.songs.get(item.videoId);
+        const row = document.createElement('div');
+        row.className = 'library-row';
+        const label = document.createElement('span');
+        label.textContent = `${song?.title || item.videoId} · ${item.viewed ? '視聴済み' : '未聴'} · ${Math.floor(item.playedSeconds)}秒`;
+        row.appendChild(label);
+        if (song) row.appendChild(this.button('再生', () => this.onPlay(song)));
+        row.appendChild(this.button('履歴から削除', () => this.store.removeHistory(item.videoId)));
+        this.content.appendChild(row);
+      }
     } catch (error) {
       this.status.textContent = error instanceof Error ? error.message : 'ライブラリを読み込めませんでした';
     }

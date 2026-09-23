@@ -82,7 +82,7 @@ export class App {
         this.columnPlaylist = new ColumnPlaylist(appContainer, () => {
           this.navigation?.enable();
           this.playlistButton?.focus();
-        }, clientId);
+        }, clientId, this.libraryStore);
         if (clientId) void loadGoogleIdentity().catch(() => undefined);
         this.videoDetailCard = new VideoDetailCard(appContainer, song => this.playSong(song),
           song => this.columnPlaylist?.enqueue(song, 'play-next'), this.libraryStore);

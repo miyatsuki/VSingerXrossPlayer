@@ -1,18 +1,28 @@
 export type LibraryRef = { kind: 'video' | 'song' | 'singer'; id: string };
 export interface SavedRef { ref: LibraryRef; savedAt: string }
 export interface WatchLaterItem { videoId: string; savedAt: string }
+export interface HistoryItem {
+  videoId: string;
+  firstPlayedAt: string;
+  lastPlayedAt: string;
+  lastPosition: number;
+  playedSeconds: number;
+  viewed: boolean;
+}
 export interface LibraryData {
   schemaVersion: 1;
   updatedAt: string;
   favorites: SavedRef[];
   watchLater: WatchLaterItem[];
+  history: HistoryItem[];
+  recordHistory: boolean;
 }
 
 export const libraryKey = 'vsxp:library:v1';
 const videoIdPattern = /^[a-zA-Z0-9_-]{11}$/;
 
 export function emptyLibrary(): LibraryData {
-  return { schemaVersion: 1, updatedAt: new Date(0).toISOString(), favorites: [], watchLater: [] };
+  return { schemaVersion: 1, updatedAt: new Date(0).toISOString(), favorites: [], watchLater: [], history: [], recordHistory: true };
 }
 
 export function parseLibrary(raw: string): LibraryData {
@@ -37,8 +47,18 @@ export function parseLibrary(raw: string): LibraryData {
       && validDate((item as WatchLaterItem).savedAt))) {
     throw new Error('ライブラリの項目が不正です');
   }
-  if (data.favorites.length > 5000 || data.watchLater.length > 5000) throw new Error('ライブラリの件数が多すぎます');
-  return data as unknown as LibraryData;
+  const history = data.history === undefined ? [] : data.history;
+  if (!Array.isArray(history) || !history.every(item => item && typeof item === 'object'
+    && videoIdPattern.test((item as HistoryItem).videoId)
+    && validDate((item as HistoryItem).firstPlayedAt) && validDate((item as HistoryItem).lastPlayedAt)
+    && Number.isFinite((item as HistoryItem).lastPosition) && (item as HistoryItem).lastPosition >= 0
+    && Number.isFinite((item as HistoryItem).playedSeconds) && (item as HistoryItem).playedSeconds >= 0
+    && typeof (item as HistoryItem).viewed === 'boolean')) throw new Error('履歴の形式が不正です');
+  if (data.recordHistory !== undefined && typeof data.recordHistory !== 'boolean') throw new Error('履歴設定の形式が不正です');
+  if (data.favorites.length > 5000 || data.watchLater.length > 5000 || history.length > 500) {
+    throw new Error('ライブラリの件数が多すぎます');
+  }
+  return { ...data, history, recordHistory: data.recordHistory !== false } as LibraryData;
 }
 
 export class LibraryStore {
@@ -95,6 +115,39 @@ export class LibraryStore {
     else data.watchLater.push({ videoId, savedAt: new Date().toISOString() });
     this.write(data);
     return index < 0;
+  }
+
+  recordProgress(videoId: string, playedSeconds: number, lastPosition: number): void {
+    if (!videoIdPattern.test(videoId) || !Number.isFinite(playedSeconds) || playedSeconds < 0
+      || !Number.isFinite(lastPosition) || lastPosition < 0) return;
+    const data = this.read();
+    if (!data.recordHistory) return;
+    const now = new Date().toISOString();
+    let item = data.history.find(entry => entry.videoId === videoId);
+    if (!item) {
+      item = { videoId, firstPlayedAt: now, lastPlayedAt: now,
+        lastPosition: 0, playedSeconds: 0, viewed: false };
+      data.history.unshift(item);
+    }
+    item.lastPlayedAt = now;
+    item.lastPosition = lastPosition;
+    item.playedSeconds += playedSeconds;
+    item.viewed = item.playedSeconds >= 30;
+    data.history.sort((a, b) => b.lastPlayedAt.localeCompare(a.lastPlayedAt));
+    data.history = data.history.slice(0, 500);
+    this.write(data);
+  }
+
+  setRecordHistory(enabled: boolean) {
+    const data = this.read();
+    data.recordHistory = enabled;
+    this.write(data);
+  }
+
+  removeHistory(videoId: string) {
+    const data = this.read();
+    data.history = data.history.filter(item => item.videoId !== videoId);
+    this.write(data);
   }
 
   subscribe(listener: () => void): () => void {

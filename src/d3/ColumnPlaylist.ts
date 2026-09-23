@@ -2,6 +2,7 @@ import { Category, Song } from '../types';
 import { PlaybackQueue, QueueEntry, RepeatMode } from '../player/PlaybackQueue';
 import { YouTubePlayer } from '../player/YouTubePlayer';
 import { PlaylistSaveError, saveYoutubePlaylist } from '../utils/youtubePlaylist';
+import { LibraryStore } from '../storage/libraryStore';
 
 const youtubeIdPattern = /^[a-zA-Z0-9_-]{11}$/;
 
@@ -29,8 +30,13 @@ export class ColumnPlaylist {
   private saving = false;
   private loadRevision = 0;
   private failedEntries = new Set<string>();
+  private historyTimer: number | null = null;
+  private trackingVideoId: string | null = null;
+  private lastPosition = 0;
+  private lastSampleAt = 0;
 
-  constructor(parent: HTMLElement, private onClose: () => void, private clientId?: string) {
+  constructor(parent: HTMLElement, private onClose: () => void, private clientId?: string,
+    private library?: LibraryStore) {
     this.panel = document.createElement('div');
     this.panel.className = 'column-playlist-panel';
     this.panel.hidden = true;
@@ -45,8 +51,8 @@ export class ColumnPlaylist {
     mount.appendChild(document.createElement('div'));
     this.player = new YouTubePlayer(mount.firstElementChild as HTMLElement, {
       onEnded: () => this.onEnded(),
-      onPlaying: () => { this.status.textContent = '再生中'; },
-      onPaused: () => { this.status.textContent = '一時停止中'; },
+      onPlaying: () => { this.status.textContent = '再生中'; this.startTracking(); },
+      onPaused: () => { this.stopTracking(); this.status.textContent = '一時停止中'; },
       onError: code => this.onPlayerError(code),
     });
     const controls = document.createElement('div');
@@ -86,6 +92,7 @@ export class ColumnPlaylist {
   }
 
   show(category: Category, videoIds: string[]) {
+    this.stopTracking();
     this.category = category;
     this.songsByVideoId = new Map(category.items.map(song => [song.video_url, song]));
     this.failedEntries.clear();
@@ -118,6 +125,7 @@ export class ColumnPlaylist {
   hide() {
     if (this.panel.hidden || this.saving) return;
     this.loadRevision += 1;
+    this.stopTracking();
     this.panel.hidden = true;
     this.player.stop();
     this.onClose();
@@ -133,6 +141,7 @@ export class ColumnPlaylist {
 
   private async loadEntry(entry: QueueEntry | null, autoplay: boolean) {
     if (!entry) return;
+    this.stopTracking();
     const revision = ++this.loadRevision;
     this.renderQueue();
     this.status.textContent = 'プレーヤーを準備しています…';
@@ -153,12 +162,14 @@ export class ColumnPlaylist {
   }
 
   private onEnded() {
+    this.stopTracking();
     const next = this.queue.next(true);
     if (next) this.playEntry(next, true);
     else this.status.textContent = '再生が終了しました';
   }
 
   private onPlayerError(code: number) {
+    this.stopTracking();
     const current = this.queue.current;
     if (current) this.failedEntries.add(current.entryId);
     if (this.failedEntries.size >= this.queue.items.length) {
@@ -244,7 +255,41 @@ export class ColumnPlaylist {
     if (event.key === 'Escape' && !this.panel.hidden) { event.preventDefault(); this.hide(); }
   };
 
+  private startTracking() {
+    const current = this.queue.current;
+    if (!current || this.player.getVideoId() !== current.videoId || !this.library) return;
+    this.stopTracking();
+    this.trackingVideoId = current.videoId;
+    this.lastPosition = this.player.getCurrentTime();
+    this.lastSampleAt = performance.now();
+    try { this.library.recordProgress(current.videoId, 0, this.lastPosition); } catch { /* Playback remains available. */ }
+    this.historyTimer = window.setInterval(() => this.sampleProgress(), 5000);
+  }
+
+  private sampleProgress() {
+    if (!this.trackingVideoId || this.player.getVideoId() !== this.trackingVideoId) return;
+    const position = this.player.getCurrentTime();
+    const now = performance.now();
+    const delta = position - this.lastPosition;
+    const elapsed = (now - this.lastSampleAt) / 1000;
+    if (delta > 0 && delta <= elapsed + 1.5) {
+      try { this.library?.recordProgress(this.trackingVideoId, delta, position); } catch { /* Playback remains available. */ }
+    }
+    this.lastPosition = position;
+    this.lastSampleAt = now;
+  }
+
+  private stopTracking() {
+    if (this.historyTimer !== null) {
+      this.sampleProgress();
+      window.clearInterval(this.historyTimer);
+      this.historyTimer = null;
+    }
+    this.trackingVideoId = null;
+  }
+
   destroy() {
+    this.stopTracking();
     document.removeEventListener('keydown', this.handleKeyDown);
     this.player.destroy();
     this.panel.remove();

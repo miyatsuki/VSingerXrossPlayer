@@ -33,3 +33,30 @@ test('corrupt and unknown schemas are rejected without overwriting storage', () 
   assert.equal(values.get(libraryKey), '{broken');
   store.destroy();
 });
+
+test('history starts on playback, marks viewed after thirty seconds, and respects recording setting', () => {
+  const values = new Map();
+  const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
+  const store = new LibraryStore(storage);
+  store.recordProgress('aaaaaaaaaaa', 0, 0);
+  assert.equal(store.read().history[0].viewed, false);
+  store.recordProgress('aaaaaaaaaaa', 12, 12);
+  store.recordProgress('aaaaaaaaaaa', 18, 30);
+  assert.equal(store.read().history[0].viewed, true);
+  assert.equal(store.read().history[0].playedSeconds, 30);
+  store.setRecordHistory(false);
+  store.recordProgress('aaaaaaaaaaa', 10, 40);
+  assert.equal(store.read().history[0].playedSeconds, 30);
+  store.removeHistory('aaaaaaaaaaa');
+  assert.equal(store.read().history.length, 0);
+  store.destroy();
+});
+
+test('the earlier v1 save without history remains readable', () => {
+  const oldSave = {
+    schemaVersion: 1, updatedAt: new Date().toISOString(), favorites: [], watchLater: [],
+  };
+  const parsed = parseLibrary(JSON.stringify(oldSave));
+  assert.deepEqual(parsed.history, []);
+  assert.equal(parsed.recordHistory, true);
+});
