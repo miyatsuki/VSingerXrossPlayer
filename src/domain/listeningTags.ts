@@ -14,6 +14,7 @@ export interface VideoAnnotation {
   status: 'draft' | 'verified';
   sourceUrls: string[];
   updatedAt: string;
+  reviewedAt?: string;
   moments?: { startSeconds: number; endSeconds?: number; label: string }[];
 }
 
@@ -60,7 +61,10 @@ export function parseVideoAnnotations(value: unknown, tags: ListeningTag[], vide
         try { return new URL(url).protocol === 'https:'; } catch { return false; }
       })
       || (item.status === 'verified' && item.sourceUrls.length === 0)
-      || typeof item.updatedAt !== 'string' || !Number.isFinite(Date.parse(item.updatedAt))) {
+      || typeof item.updatedAt !== 'string' || !Number.isFinite(Date.parse(item.updatedAt))
+      || (item.reviewedAt !== undefined && (typeof item.reviewedAt !== 'string'
+        || !Number.isFinite(Date.parse(item.reviewedAt))))
+      || (item.authorType === 'ai' && item.status === 'verified' && !item.reviewedAt)) {
       throw new Error(`動画注釈が不正です: ${String(item.videoId)}`);
     }
     const duration = durations.get(item.videoId as string);

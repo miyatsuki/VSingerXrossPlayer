@@ -166,7 +166,7 @@ export class SongComparison {
             const labels = song.listeningTags?.filter(tag => tag.kind === kind).map(tag => tag.label) || [];
             return labels.length ? `${kindLabels[kind]}: ${labels.join('・')}` : '';
           }).filter(Boolean);
-        annotation.textContent = `${song.annotation.authorType === 'editor' ? '編集者確認' : '確認済みAI注釈'}: ${tagLabels.join(' / ') || 'タグなし'}${song.annotation.summary ? ` — ${song.annotation.summary}` : ''}`;
+        annotation.textContent = `${song.annotation.authorType === 'editor' ? '編集者確認' : 'AI案を実動画で確認'}: ${tagLabels.join(' / ') || 'タグなし'}${song.annotation.summary ? ` — ${song.annotation.summary}` : ''}`;
         details.appendChild(annotation);
       }
       const singerNames = song.singers?.length ? song.singers : [song.singer_name || '歌い手不明'];

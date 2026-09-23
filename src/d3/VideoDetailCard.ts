@@ -202,7 +202,7 @@ export class VideoDetailCard {
     if (song.annotation?.status === 'verified') {
       if (song.listeningTags?.length) addMetadataLine('確認済みの歌唱タグ', song.listeningTags.map(tag => tag.label).join(' · '));
       if (song.annotation.summary) addMetadataLine(
-        song.annotation.authorType === 'editor' ? '編集者の紹介' : '確認済みAI注釈', song.annotation.summary);
+        song.annotation.authorType === 'editor' ? '編集者の紹介' : 'AI案を実動画で確認した紹介', song.annotation.summary);
       for (const moment of song.annotation.moments || []) {
         const button = document.createElement('button');
         button.type = 'button';

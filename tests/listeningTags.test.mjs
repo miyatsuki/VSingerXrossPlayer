@@ -16,6 +16,9 @@ test('annotation validation accepts reviewed data and rejects unknown references
   assert.throws(() => parseVideoAnnotations([valid, valid], tags, videoIds));
   assert.throws(() => parseVideoAnnotations([{ ...valid, tagIds: ['unknown'] }], tags, videoIds));
   assert.throws(() => parseVideoAnnotations([{ ...valid, sourceUrls: [] }], tags, videoIds));
+  assert.throws(() => parseVideoAnnotations([{ ...valid, authorType: 'ai' }], tags, videoIds));
+  assert.equal(parseVideoAnnotations([{ ...valid, authorType: 'ai', reviewedAt: valid.updatedAt }],
+    tags, videoIds).length, 1);
   assert.throws(() => parseVideoAnnotations([{ ...valid, videoId: 'bbbbbbbbbbb' }], tags, videoIds));
   assert.throws(() => parseVideoAnnotations([{ ...valid, moments: [{ startSeconds: 95, endSeconds: 83, label: '逆' }] }], tags, videoIds));
   const durations = new Map([['aaaaaaaaaaa', 100]]);

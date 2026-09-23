@@ -113,3 +113,5 @@ dist
 
 # Private collector state (public snapshots live in public/data/)
 data/collector-store.json
+data/annotation-candidates.json
+data/annotation-reviews.json

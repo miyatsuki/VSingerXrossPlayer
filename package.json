@@ -19,6 +19,7 @@
     "catalog:snapshot": "node scripts/catalog-snapshot.mjs",
     "discovery:bench": "node scripts/benchmark-discovery.mjs",
     "annotations:check": "node scripts/validate-annotations.mjs",
+    "annotations:review": "node scripts/review-annotations.mjs",
     "participants:check": "node scripts/validate-participants.mjs",
     "editorial:check": "node scripts/validate-editorial.mjs"
   },
