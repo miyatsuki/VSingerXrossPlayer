@@ -611,6 +611,7 @@ export class App {
   }
 
   private restoreFromUrl = () => {
+    this.songComparison?.hide();
     if (window.location.hash.startsWith('#/collection/')) {
       const shared = parseSharedCollectionHash(window.location.hash);
       if (shared) this.sharedCollectionPanel?.show(shared);
@@ -658,6 +659,9 @@ export class App {
           ? resolveOriginalRef(this.catalog, route.originalKey, route.videoId) : undefined;
         if (!originalKey || !this.navigation?.select(`cat_song_${originalKey}`, route.videoId)) {
           if (this.routeNotice) this.routeNotice.textContent = 'リンク先の曲が見つかりません。検索から探してください。';
+        } else {
+          const category = this.categorySets.songs.find(item => item.id === `cat_song_${originalKey}`);
+          if (category) this.songComparison?.show(category, category);
         }
       } else if (route.kind === 'browse' && route.categoryId) {
         if (!this.navigation?.select(route.categoryId, route.videoId) && route.videoId) {
