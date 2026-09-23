@@ -158,3 +158,13 @@ export function createCatalog(
   }
   return { videos: indexedVideos, originals, originalRefMigrations, singers: registry };
 }
+
+export function videoWithCurrentSingerNames(video: CatalogVideo, registry: SingerRegistry): CatalogVideo {
+  const currentName = (name: string) => registry.profile(registry.idForName(name))?.name || name;
+  return {
+    ...video,
+    singers: video.singers?.map((name, index) => registry.profile(video.singerIds[index])?.name || name),
+    participants: video.participants?.map(participant => ({ ...participant,
+      name: currentName(participant.name) })),
+  };
+}

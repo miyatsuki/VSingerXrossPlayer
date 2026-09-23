@@ -7,7 +7,9 @@ const resolverUrl = moduleUrl(new URL('../src/utils/singerSimilarity.ts', import
 const catalogUrl = moduleUrl(new URL('../src/domain/catalog.ts', import.meta.url), {
   '../utils/singerSimilarity': resolverUrl,
 });
-const { createCatalog, parseSingerProfiles, resolveOriginalRef, SingerRegistry } = await import(catalogUrl);
+const { createCatalog, parseSingerProfiles, resolveOriginalRef, SingerRegistry,
+  videoWithCurrentSingerNames } = await import(catalogUrl);
+const { SingerSimilarity } = await import(resolverUrl);
 
 const profiles = parseSingerProfiles(JSON.parse(readFileSync(new URL('../public/singer-profiles.json', import.meta.url))));
 const originalContract = JSON.parse(readFileSync(new URL('./fixtures/original-song-contract.json', import.meta.url)));
@@ -37,6 +39,28 @@ test('registered singer IDs survive legacy names and provisional references', ()
     { id: 'singer-abcdef123456', name: 'B', legacyRefs: ['A'], officialChannelIds: [] },
   ]), /Conflicting singer name/);
   assert.equal(new SingerRegistry(profiles).idForName('緑仙').startsWith('singer-'), true);
+});
+
+test('renamed singers keep their stable IDs and current names in recommendations', () => {
+  const registry = new SingerRegistry([
+    { id: 'singer-123456789abc', name: '新名', legacyRefs: ['旧名'], officialChannelIds: [] },
+    { id: 'singer-abcdef123456', name: '相手', legacyRefs: [], officialChannelIds: [] },
+  ]);
+  const catalog = createCatalog([{
+    video_id: 'aaaaaaaaaaa', video_title: 'Cover', song_title: '曲A', original_song_id: 'original-a',
+    singers: ['旧名', '相手'], source_singer_names: ['旧名', '相手'],
+    participants: [{ name: '旧名', status: 'confirmed' }, { name: '相手', status: 'confirmed' }],
+  }], [], registry, names => names);
+  const video = catalog.videos.get('aaaaaaaaaaa');
+  const display = videoWithCurrentSingerNames(video, registry);
+  assert.deepEqual(video.singerIds, ['singer-123456789abc', 'singer-abcdef123456']);
+  assert.deepEqual(video.singers, ['旧名', '相手']);
+  assert.deepEqual(display.singers, ['新名', '相手']);
+  assert.deepEqual(display.sourceSingerNames, ['旧名', '相手']);
+  const similarity = new SingerSimilarity([display]);
+  assert.equal(similarity.repertoires.has('旧名'), false);
+  assert.equal(similarity.repertoires.has('新名'), true);
+  assert.deepEqual(similarity.findCoPerformers('新名').map(item => item.singer), ['相手']);
 });
 
 test('catalog keeps same-name originals distinct and expands collaborators once', () => {

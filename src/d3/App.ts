@@ -6,7 +6,7 @@ import { normalizeAIStats } from '../domain/analysisStats';
 import type { EditorialCollection } from '../domain/editorialCollections';
 import type { OriginalSongDetail } from '../domain/originalSongDetails';
 import type { ListeningTag, ListeningTagKind } from '../domain/listeningTags';
-import { Catalog, createCatalog, resolveOriginalRef, SingerRegistry } from '../domain/catalog';
+import { Catalog, createCatalog, resolveOriginalRef, SingerRegistry, videoWithCurrentSingerNames } from '../domain/catalog';
 import { BrowseGroup, formatBrowseRoute, parseBrowseRoute } from '../state/browseRoute';
 import type { Moment, SavedCollection } from '../storage/libraryStore';
 import { groupVideosByOriginal } from '../utils/browseGroups';
@@ -281,7 +281,8 @@ export class App {
       this.dataWarnings.push('編集特集のデータを読み込めませんでした。editorial-collections.jsonを確認してください。');
     }
 
-    this.similarity = new SingerSimilarity(apiVideos, originalSongs);
+    const displayVideos = apiVideos.map(video => videoWithCurrentSingerNames(video, registry));
+    this.similarity = new SingerSimilarity(displayVideos, originalSongs);
 
     // Build singer map
     const singerMap = new Map<string, Singer>();
@@ -328,7 +329,7 @@ export class App {
 
     // Convert API videos to songs
     const songsByVideo = new Map<string, Song>();
-    apiVideos.forEach(v => {
+    displayVideos.forEach(v => {
       const songTitle = v.song_title || v.video_title;
       const originalArtist = groupOriginalArtist(v.original_artist_name);
       const youtubeId = v.video_id;
