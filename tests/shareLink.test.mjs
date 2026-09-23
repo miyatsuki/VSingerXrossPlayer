@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { moduleUrl } from './loadTypeScript.mjs';
+
+const { shareWithCopy } = await import(moduleUrl(new URL('../src/utils/shareLink.ts', import.meta.url)));
+const url = 'https://example.com/#/video/aaaaaaaaaaa?t=83';
+
+test('native sharing sends only the intended title and URL', async () => {
+  let shared;
+  const result = await shareWithCopy(url, 'ラスサビ', data => { shared = data; return Promise.resolve(); },
+    () => { throw new Error('copy should not run'); });
+  assert.equal(result, 'shared');
+  assert.deepEqual(shared, { title: 'ラスサビ', url });
+});
+
+test('share cancellation does not copy, while unsupported and failed sharing fall back', async () => {
+  let copied = 0;
+  const copy = text => { assert.equal(text, url); copied += 1; return Promise.resolve(); };
+  assert.equal(await shareWithCopy(url, 'song', undefined, copy), 'copied');
+  assert.equal(await shareWithCopy(url, 'song', () => Promise.reject(new Error('blocked')), copy), 'copied');
+  const cancelled = new Error('cancel');
+  cancelled.name = 'AbortError';
+  assert.equal(await shareWithCopy(url, 'song', () => Promise.reject(cancelled), copy), 'cancelled');
+  assert.equal(copied, 2);
+  assert.equal(await shareWithCopy(url, 'song', undefined, () => Promise.reject(new Error('blocked'))), 'manual');
+});

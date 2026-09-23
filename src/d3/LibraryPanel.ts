@@ -3,6 +3,7 @@ import { LibraryStore, maxLibraryFileBytes, parseLibrary } from '../storage/libr
 import type { LibraryData, Moment, SavedCollection } from '../storage/libraryStore';
 import { formatVideoMomentHash } from '../state/browseRoute';
 import { formatSharedCollectionHash } from '../state/sharedCollection';
+import { shareWithCopy } from '../utils/shareLink';
 import './libraryPanel.css';
 
 export class LibraryPanel {
@@ -137,6 +138,9 @@ export class LibraryPanel {
         if (hash) row.appendChild(this.button('リンクをコピー', () => {
           void this.copyAppLink(row, hash, 'メモを含まないリンクをコピーしました');
         }));
+        if (hash && typeof navigator.share === 'function') row.appendChild(this.button('この瞬間を共有', () => {
+          void this.shareAppLink(row, hash, moment.label);
+        }));
         row.appendChild(this.button('削除', () => this.store.removeMoment(moment.id)));
         this.content.appendChild(row);
       }
@@ -156,6 +160,13 @@ export class LibraryPanel {
           try {
             const hash = formatSharedCollectionHash(collection);
             void this.copyAppLink(row, hash, '選曲集のリンクをコピーしました');
+          } catch (error) {
+            this.status.textContent = error instanceof Error ? error.message : 'リンクを作れませんでした';
+          }
+        }), this.button('選曲集を共有', () => {
+          try {
+            const hash = formatSharedCollectionHash(collection);
+            void this.shareAppLink(row, hash, collection.name);
           } catch (error) {
             this.status.textContent = error instanceof Error ? error.message : 'リンクを作れませんでした';
           }
@@ -251,19 +262,38 @@ export class LibraryPanel {
 
   private async copyAppLink(row: HTMLDivElement, hash: string, successText: string) {
     const url = `${window.location.origin}${window.location.pathname}${hash}`;
-    try {
-      if (!navigator.clipboard?.writeText) throw new Error('コピーを利用できません');
-      await navigator.clipboard.writeText(url);
+    const result = await shareWithCopy(url, '', undefined, text => this.copyText(text));
+    if (result === 'copied') {
       this.status.textContent = successText;
-    } catch {
-      const fallback = document.createElement('input');
-      fallback.type = 'text'; fallback.readOnly = true;
-      fallback.setAttribute('aria-label', 'コピー用のアプリ内リンク');
-      fallback.value = url;
-      row.appendChild(fallback);
-      fallback.select();
-      this.status.textContent = '自動コピーできませんでした。選択されたリンクをコピーしてください';
+    } else {
+      this.showManualLink(row, url);
     }
+  }
+
+  private async shareAppLink(row: HTMLDivElement, hash: string, title: string) {
+    const url = `${window.location.origin}${window.location.pathname}${hash}`;
+    const share = typeof navigator.share === 'function' ? navigator.share.bind(navigator) : undefined;
+    const result = await shareWithCopy(url, title, share, text => this.copyText(text));
+    if (result === 'shared') this.status.textContent = '共有メニューにリンクを渡しました';
+    else if (result === 'cancelled') this.status.textContent = '共有をキャンセルしました';
+    else if (result === 'copied') this.status.textContent = '共有リンクをコピーしました';
+    else this.showManualLink(row, url);
+  }
+
+  private copyText(text: string): Promise<void> {
+    if (!navigator.clipboard?.writeText) return Promise.reject(new Error('コピーを利用できません'));
+    return navigator.clipboard.writeText(text);
+  }
+
+  private showManualLink(row: HTMLDivElement, url: string) {
+    const fallback = row.querySelector<HTMLInputElement>('input[aria-label="コピー用のアプリ内リンク"]')
+      || document.createElement('input');
+    fallback.type = 'text'; fallback.readOnly = true;
+    fallback.setAttribute('aria-label', 'コピー用のアプリ内リンク');
+    fallback.value = url;
+    if (!fallback.isConnected) row.appendChild(fallback);
+    fallback.select();
+    this.status.textContent = '自動コピーできませんでした。選択されたリンクをコピーしてください';
   }
 
   private renderDataTransfer(current: LibraryData | null) {
