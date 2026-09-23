@@ -6,4 +6,8 @@
 .library-panel a { color: #a9e7e1; }
 .library-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 0; border-bottom: 1px solid #444; }
 .library-row span { flex: 1 1 220px; }
+.library-transfer { margin-top: 24px; padding-top: 12px; border-top: 1px solid #555; }
+.library-transfer label { display: block; margin: 12px 0; }
+.library-transfer input { display: block; max-width: 100%; margin-top: 6px; }
+.library-import-preview { padding: 0 12px; border-left: 3px solid #80cfc8; }
 @media (max-width: 720px) { .library-panel { inset: 0; padding: 16px; border-radius: 0; } }

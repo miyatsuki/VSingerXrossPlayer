@@ -1,6 +1,6 @@
 import type { Singer, Song } from '../types';
-import { LibraryStore } from '../storage/libraryStore';
-import type { Moment, SavedCollection } from '../storage/libraryStore';
+import { LibraryStore, maxLibraryFileBytes, parseLibrary } from '../storage/libraryStore';
+import type { LibraryData, Moment, SavedCollection } from '../storage/libraryStore';
 import { formatVideoMomentHash } from '../state/browseRoute';
 import './libraryPanel.css';
 
@@ -128,9 +128,75 @@ export class LibraryPanel {
         }), this.button('削除', () => this.store.removeCollection(collection.id)));
         this.content.appendChild(row);
       }
+      this.renderDataTransfer(data);
     } catch (error) {
       this.status.textContent = error instanceof Error ? error.message : 'ライブラリを読み込めませんでした';
+      this.content.replaceChildren();
+      this.renderDataTransfer(null);
     }
+  }
+
+  private renderDataTransfer(current: LibraryData | null) {
+    const section = document.createElement('section');
+    section.className = 'library-transfer';
+    const heading = document.createElement('h3');
+    heading.textContent = 'データの書き出し・読み込み';
+    const note = document.createElement('p');
+    note.textContent = current
+      ? 'この端末の保存内容をJSONファイルに書き出せます。読み込みは現在の内容をすべて置き換えます。'
+      : '保存内容を読み取れません。まず元データを退避できます。正常なJSONを読み込むと現在の内容を置き換えます。';
+    const exportButton = this.button(current ? 'JSONを書き出す' : '元データを退避する', () => {
+      try {
+        const raw = current ? this.store.exportJson() : this.store.rawJson();
+        if (raw === null) throw new Error('退避するデータがありません');
+        const url = URL.createObjectURL(new Blob([raw], { type: 'application/json' }));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `vsinger-xross-library-${current ? '' : 'raw-'}${new Date().toISOString().slice(0, 10)}.json`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        this.status.textContent = 'ライブラリを書き出しました';
+      } catch (error) {
+        this.status.textContent = error instanceof Error ? error.message : '書き出せませんでした';
+      }
+    });
+    const label = document.createElement('label');
+    label.textContent = 'JSONファイルを選ぶ';
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json,application/json';
+    const preview = document.createElement('div');
+    preview.className = 'library-import-preview';
+    input.onchange = async () => {
+      preview.replaceChildren();
+      const file = input.files?.[0];
+      if (!file) return;
+      if (file.size > maxLibraryFileBytes) {
+        this.status.textContent = 'ライブラリのファイルは2MBまでです';
+        return;
+      }
+      try {
+        const raw = await file.text();
+        const incoming = parseLibrary(raw);
+        const detail = document.createElement('p');
+        detail.textContent = `読み込み内容: お気に入り ${incoming.favorites.length}件、あとで聴く ${incoming.watchLater.length}件、履歴 ${incoming.history.length}件、好きな瞬間 ${incoming.moments.length}件、選曲集 ${incoming.collections.length}件。${current ? `現在の内容: お気に入り ${current.favorites.length}件、あとで聴く ${current.watchLater.length}件、履歴 ${current.history.length}件、好きな瞬間 ${current.moments.length}件、選曲集 ${current.collections.length}件。` : '現在の内容は読み取れません。'}`;
+        const apply = this.button('現在のライブラリを置き換えて読み込む', () => {
+          try {
+            this.store.replaceFromJson(raw);
+            this.status.textContent = 'ライブラリを読み込みました';
+          } catch (error) {
+            this.status.textContent = error instanceof Error ? error.message : '読み込めませんでした';
+          }
+        });
+        preview.append(detail, apply);
+        this.status.textContent = '内容を確認してから読み込んでください';
+      } catch (error) {
+        this.status.textContent = error instanceof Error ? error.message : '読み込めませんでした';
+      }
+    };
+    label.appendChild(input);
+    section.append(heading, note, exportButton, label, preview);
+    this.content.appendChild(section);
   }
 
   private section(title: string, videoIds: string[], remove: (videoId: string) => void) {

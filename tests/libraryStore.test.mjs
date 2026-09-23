@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { moduleUrl } from './loadTypeScript.mjs';
 
-const { LibraryStore, libraryKey, parseLibrary } = await import(moduleUrl(new URL('../src/storage/libraryStore.ts', import.meta.url)));
+const { LibraryStore, libraryKey, maxLibraryFileBytes, parseLibrary } = await import(moduleUrl(new URL('../src/storage/libraryStore.ts', import.meta.url)));
 
 test('favorites and watch later persist independently and notify subscribers', () => {
   const values = new Map();
@@ -31,6 +31,7 @@ test('corrupt and unknown schemas are rejected without overwriting storage', () 
   const store = new LibraryStore({ getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) });
   assert.throws(() => store.toggleWatchLater('aaaaaaaaaaa'));
   assert.equal(values.get(libraryKey), '{broken');
+  assert.equal(store.rawJson(), '{broken');
   store.destroy();
 });
 
@@ -95,4 +96,25 @@ test('saved collections preserve order and duplicate video moments, and reject i
   store.removeCollection(saved.id);
   assert.equal(store.read().collections.length, 0);
   store.destroy(); restored.destroy();
+});
+
+test('JSON export and import replace the library only after validation', () => {
+  const values = new Map();
+  const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
+  const store = new LibraryStore(storage);
+  store.toggleFavorite({ kind: 'video', id: 'aaaaaaaaaaa' });
+  store.saveCollection('聴き比べ', [{ entryId: 'first', videoId: 'aaaaaaaaaaa' }]);
+  const exported = store.exportJson();
+  store.toggleWatchLater('bbbbbbbbbbb');
+  assert.throws(() => store.replaceFromJson('{bad'));
+  assert.equal(store.read().watchLater.length, 1);
+  const importData = { ...JSON.parse(exported), untrustedExtra: 'discard me' };
+  store.replaceFromJson(JSON.stringify(importData));
+  assert.equal(store.read().watchLater.length, 0);
+  assert.deepEqual(store.read().collections[0].entries.map(item => item.videoId), ['aaaaaaaaaaa']);
+  assert.equal('untrustedExtra' in JSON.parse(values.get(libraryKey)), false);
+  assert.throws(() => parseLibrary(' '.repeat(maxLibraryFileBytes + 1)), /2MB/);
+  store.replaceFromJson(exported);
+  assert.equal(store.read().favorites.length, 1);
+  store.destroy();
 });

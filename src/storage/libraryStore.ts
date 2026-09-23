@@ -45,6 +45,7 @@ export interface LibraryData {
 }
 
 export const libraryKey = 'vsxp:library:v1';
+export const maxLibraryFileBytes = 2 * 1024 * 1024;
 const videoIdPattern = /^[a-zA-Z0-9_-]{11}$/;
 
 export function emptyLibrary(): LibraryData {
@@ -52,6 +53,7 @@ export function emptyLibrary(): LibraryData {
 }
 
 export function parseLibrary(raw: string): LibraryData {
+  if (new TextEncoder().encode(raw).length > maxLibraryFileBytes) throw new Error('ライブラリのファイルは2MBまでです');
   const value: unknown = JSON.parse(raw);
   if (!value || typeof value !== 'object') throw new Error('ライブラリの形式が不正です');
   const data = value as Record<string, unknown>;
@@ -103,6 +105,7 @@ export function parseLibrary(raw: string): LibraryData {
       && validDate(collection.createdAt) && validDate(collection.updatedAt)
       && Array.isArray(collection.entries) && collection.entries.length > 0 && collection.entries.length <= 100
       && collection.entries.every(entry => entry && typeof entry.entryId === 'string' && !!entry.entryId
+        && entry.entryId.length <= 100
         && videoIdPattern.test(entry.videoId)
         && (entry.startSeconds === undefined || Number.isFinite(entry.startSeconds) && entry.startSeconds >= 0)
         && (entry.endSeconds === undefined || Number.isFinite(entry.endSeconds)
@@ -114,7 +117,10 @@ export function parseLibrary(raw: string): LibraryData {
   if (data.favorites.length > 5000 || data.watchLater.length > 5000 || history.length > 500 || moments.length > 500) {
     throw new Error('ライブラリの件数が多すぎます');
   }
-  return { ...data, history, recordHistory: data.recordHistory !== false, moments, collections } as LibraryData;
+  return {
+    schemaVersion: 1, updatedAt: data.updatedAt, favorites: data.favorites, watchLater: data.watchLater,
+    history, recordHistory: data.recordHistory !== false, moments, collections,
+  } as LibraryData;
 }
 
 export class LibraryStore {
@@ -143,6 +149,20 @@ export class LibraryStore {
   read(): LibraryData {
     const raw = this.storage.getItem(libraryKey);
     return raw === null ? emptyLibrary() : parseLibrary(raw);
+  }
+
+  exportJson(): string {
+    return JSON.stringify(this.read(), null, 2);
+  }
+
+  rawJson(): string | null {
+    return this.storage.getItem(libraryKey);
+  }
+
+  replaceFromJson(raw: string): LibraryData {
+    const data = parseLibrary(raw);
+    this.write(data);
+    return data;
   }
 
   isFavorite(ref: LibraryRef): boolean {
