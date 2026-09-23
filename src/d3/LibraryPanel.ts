@@ -1,0 +1,101 @@
+import type { Song } from '../types';
+import { LibraryStore } from '../storage/libraryStore';
+import './libraryPanel.css';
+
+export class LibraryPanel {
+  private panel: HTMLDivElement;
+  private content: HTMLDivElement;
+  private status: HTMLParagraphElement;
+  private unsubscribe: () => void;
+
+  constructor(parent: HTMLElement, private store: LibraryStore, private songs: Map<string, Song>,
+    private onPlay: (song: Song) => void) {
+    this.panel = document.createElement('div');
+    this.panel.className = 'library-panel';
+    this.panel.hidden = true;
+    this.panel.setAttribute('role', 'dialog');
+    this.panel.setAttribute('aria-label', 'マイライブラリ');
+    const header = document.createElement('div');
+    header.className = 'library-panel-header';
+    const title = document.createElement('h2');
+    title.textContent = 'マイライブラリ';
+    header.append(title, this.button('閉じる', () => this.hide()));
+    const note = document.createElement('p');
+    note.textContent = 'この端末に保存されます。';
+    this.status = document.createElement('p');
+    this.status.setAttribute('role', 'status');
+    this.content = document.createElement('div');
+    this.panel.append(header, note, this.status, this.content);
+    parent.appendChild(this.panel);
+    this.unsubscribe = store.subscribe(() => { if (!this.panel.hidden) this.render(); });
+    document.addEventListener('keydown', this.handleKeyDown);
+  }
+
+  show() { this.panel.hidden = false; this.render(); this.panel.querySelector('button')?.focus(); }
+  hide() { this.panel.hidden = true; }
+
+  private render() {
+    try {
+      const data = this.store.read();
+      this.status.textContent = '';
+      this.content.replaceChildren();
+      const favorites = data.favorites.filter(item => item.ref.kind === 'video').map(item => item.ref.id);
+      this.section('お気に入りの歌唱', favorites, videoId => this.store.toggleFavorite({ kind: 'video', id: videoId }));
+      this.section('あとで聴く', data.watchLater.map(item => item.videoId), videoId => this.store.toggleWatchLater(videoId));
+    } catch (error) {
+      this.status.textContent = error instanceof Error ? error.message : 'ライブラリを読み込めませんでした';
+    }
+  }
+
+  private section(title: string, videoIds: string[], remove: (videoId: string) => void) {
+    const section = document.createElement('section');
+    const heading = document.createElement('h3');
+    heading.textContent = `${title}（${videoIds.length}本）`;
+    section.appendChild(heading);
+    if (!videoIds.length) {
+      const empty = document.createElement('p');
+      empty.textContent = 'まだありません。曲を選んで保存してください。';
+      section.appendChild(empty);
+    }
+    for (const videoId of videoIds) {
+      const song = this.songs.get(videoId);
+      const row = document.createElement('div');
+      row.className = 'library-row';
+      const label = document.createElement('span');
+      label.textContent = song ? `${song.title} · ${song.singers?.join(' / ') || song.singer_name || ''}`
+        : `${videoId}（現在のカタログにない動画）`;
+      row.appendChild(label);
+      if (song) row.appendChild(this.button('再生', () => this.onPlay(song)));
+      const link = document.createElement('a');
+      link.href = `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = 'YouTube';
+      row.append(link, this.button('解除', () => {
+        try { remove(videoId); } catch (error) {
+          this.status.textContent = error instanceof Error ? error.message : '保存できませんでした';
+        }
+      }));
+      section.appendChild(row);
+    }
+    this.content.appendChild(section);
+  }
+
+  private button(label: string, action: () => void): HTMLButtonElement {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label;
+    button.onclick = action;
+    return button;
+  }
+
+  private handleKeyDown = (event: KeyboardEvent) => {
+    if (event.key === 'Escape' && !this.panel.hidden) { event.preventDefault(); this.hide(); }
+  };
+
+  destroy() {
+    this.unsubscribe();
+    document.removeEventListener('keydown', this.handleKeyDown);
+    this.panel.remove();
+  }
+}

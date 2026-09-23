@@ -1,20 +1,26 @@
 import { Singer, Song } from '../types';
 import { formatPublishedDate, formatViewCount } from '../utils/format';
+import { LibraryStore } from '../storage/libraryStore';
 
 export class VideoDetailCard {
   private container: HTMLDivElement;
   private currentSong: Song | null = null;
   private radarChartContainer: HTMLDivElement | null = null;
   private wordCloudContainer: HTMLDivElement | null = null;
+  private favoriteButton: HTMLButtonElement | null = null;
+  private laterButton: HTMLButtonElement | null = null;
+  private saveStatus: HTMLSpanElement | null = null;
+  private unsubscribe: () => void;
 
   constructor(parentElement: HTMLElement, private onPlay: (song: Song) => void,
-    private onPlayNext: (song: Song) => void) {
+    private onPlayNext: (song: Song) => void, private library: LibraryStore) {
     this.container = document.createElement('div');
     this.container.className = 'video-detail-card';
     this.hide(); // Start hidden
 
     this.applyStyles();
     parentElement.appendChild(this.container);
+    this.unsubscribe = library.subscribe(() => this.updateSaveButtons());
   }
 
   private applyStyles() {
@@ -23,7 +29,7 @@ export class VideoDetailCard {
       bottom: '5%',
       right: '5%',
       width: '550px',
-      height: '310px',
+      height: '400px',
       maxWidth: '90vw',
       backdropFilter: 'blur(10px)',
       border: '1px solid rgba(255, 255, 255, 0.2)',
@@ -194,9 +200,10 @@ export class VideoDetailCard {
       position: 'absolute',
       right: '15px',
       bottom: '15px',
-      display: 'flex',
-      flexDirection: 'column',
-      gap: '8px',
+      display: 'grid',
+      gridTemplateColumns: 'repeat(2, minmax(90px, 1fr))',
+      width: '215px',
+      gap: '6px',
     });
     const playButton = document.createElement('button');
     playButton.type = 'button';
@@ -208,13 +215,41 @@ export class VideoDetailCard {
     nextButton.textContent = '次に再生';
     nextButton.setAttribute('aria-label', `${song.title}を次に再生`);
     nextButton.onclick = () => this.onPlayNext(song);
+    this.favoriteButton = document.createElement('button');
+    this.favoriteButton.type = 'button';
+    this.favoriteButton.onclick = () => this.toggleSave(() => this.library.toggleFavorite({ kind: 'video', id: song.video_url }));
+    this.laterButton = document.createElement('button');
+    this.laterButton.type = 'button';
+    this.laterButton.onclick = () => this.toggleSave(() => this.library.toggleWatchLater(song.video_url));
+    this.saveStatus = document.createElement('span');
+    this.saveStatus.setAttribute('role', 'status');
+    this.updateSaveButtons();
     const youtubeLink = document.createElement('a');
     youtubeLink.href = `https://www.youtube.com/watch?v=${encodeURIComponent(song.video_url)}`;
     youtubeLink.target = '_blank';
     youtubeLink.rel = 'noopener noreferrer';
     youtubeLink.textContent = 'YouTubeで開く';
-    actions.append(playButton, nextButton, youtubeLink);
+    actions.append(playButton, nextButton, this.favoriteButton, this.laterButton, youtubeLink, this.saveStatus);
     this.container.appendChild(actions);
+  }
+
+  private toggleSave(action: () => boolean) {
+    try { action(); if (this.saveStatus) this.saveStatus.textContent = ''; }
+    catch (error) {
+      if (this.saveStatus) this.saveStatus.textContent = error instanceof Error ? error.message : '保存できませんでした';
+    }
+  }
+
+  private updateSaveButtons() {
+    if (!this.currentSong || !this.favoriteButton || !this.laterButton) return;
+    try {
+      this.favoriteButton.textContent = this.library.isFavorite({ kind: 'video', id: this.currentSong.video_url })
+        ? 'お気に入り解除' : 'お気に入り';
+      this.laterButton.textContent = this.library.isWatchLater(this.currentSong.video_url)
+        ? 'あとで聴くを解除' : 'あとで聴く';
+    } catch (error) {
+      if (this.saveStatus) this.saveStatus.textContent = error instanceof Error ? error.message : '保存状態を読み込めませんでした';
+    }
   }
 
   private createDiv(styles: Partial<CSSStyleDeclaration>): HTMLDivElement {
@@ -224,6 +259,7 @@ export class VideoDetailCard {
   }
 
   destroy() {
+    this.unsubscribe();
     this.container.remove();
   }
 }

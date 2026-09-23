@@ -1,0 +1,9 @@
+.library-panel { position: fixed; inset: 10vh 12vw; z-index: 160; overflow: auto; padding: 24px; border: 1px solid #666; border-radius: 18px; background: #202020; box-shadow: 0 12px 48px #000b; color: white; }
+.library-panel[hidden] { display: none; }
+.library-panel-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.library-panel-header h2 { margin: 0; }
+.library-panel button { padding: 8px 12px; border: 1px solid #777; border-radius: 8px; background: #303030; color: white; cursor: pointer; }
+.library-panel a { color: #a9e7e1; }
+.library-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 0; border-bottom: 1px solid #444; }
+.library-row span { flex: 1 1 220px; }
+@media (max-width: 720px) { .library-panel { inset: 0; padding: 16px; border-radius: 0; } }

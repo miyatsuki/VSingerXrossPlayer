@@ -12,6 +12,8 @@ import { SingerSimilarity, groupOriginalArtist } from '../utils/singerSimilarity
 import { SingerDiscovery } from './SingerDiscovery';
 import { ColumnPlaylist, columnVideoIds } from './ColumnPlaylist';
 import { SongComparison } from './SongComparison';
+import { LibraryPanel } from './LibraryPanel';
+import { LibraryStore } from '../storage/libraryStore';
 import { loadGoogleIdentity } from '../utils/youtubePlaylist';
 import './browseControls.css';
 
@@ -38,6 +40,10 @@ export class App {
   private columnPlaylist: ColumnPlaylist | null = null;
   private songComparison: SongComparison | null = null;
   private comparisonButton: HTMLButtonElement | null = null;
+  private libraryButton: HTMLButtonElement | null = null;
+  private libraryPanel: LibraryPanel | null = null;
+  private libraryStore = new LibraryStore();
+  private songsByVideo = new Map<string, Song>();
   private searchText = '';
   private selectedTag = '';
   private selectedArtist = '';
@@ -79,7 +85,9 @@ export class App {
         }, clientId);
         if (clientId) void loadGoogleIdentity().catch(() => undefined);
         this.videoDetailCard = new VideoDetailCard(appContainer, song => this.playSong(song),
-          song => this.columnPlaylist?.enqueue(song, 'play-next'));
+          song => this.columnPlaylist?.enqueue(song, 'play-next'), this.libraryStore);
+        this.libraryPanel = new LibraryPanel(appContainer, this.libraryStore, this.songsByVideo,
+          song => this.playSong(song));
         this.songComparison = new SongComparison(appContainer,
           (category, videoIds) => this.columnPlaylist?.show(category, videoIds),
           song => this.playSong(song), song => this.columnPlaylist?.enqueue(song, 'play-next'),
@@ -187,6 +195,7 @@ export class App {
       });
     });
     const songs = Array.from(songsByVideo.values());
+    this.songsByVideo = songsByVideo;
 
     this.singers = Array.from(singerMap.values());
     this.singerMap = singerMap;
@@ -341,8 +350,13 @@ export class App {
       const full = this.categorySets.songs.find(category => category.id === selected?.id);
       if (selected && full) this.songComparison?.show(selected, full);
     };
+    this.libraryButton = document.createElement('button');
+    this.libraryButton.type = 'button';
+    this.libraryButton.className = 'column-playlist-trigger';
+    this.libraryButton.textContent = 'マイライブラリ';
+    this.libraryButton.onclick = () => this.libraryPanel?.show();
     this.controls.append(this.searchInput, this.groupingSelect, this.tagSelect, this.artistSelect,
-      this.resultCount, this.playlistButton, this.comparisonButton, this.routeNotice);
+      this.resultCount, this.playlistButton, this.comparisonButton, this.libraryButton, this.routeNotice);
     parent.appendChild(this.controls);
     this.updateBrowseControls();
     this.applyFilters();
@@ -581,6 +595,8 @@ export class App {
     this.singerDiscovery?.destroy();
     this.columnPlaylist?.destroy();
     this.songComparison?.destroy();
+    this.libraryPanel?.destroy();
+    this.libraryStore.destroy();
     this.transposeButton?.remove();
     this.controls?.remove();
     this.destroyVisualizations();
