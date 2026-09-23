@@ -66,10 +66,10 @@ export async function fetchSingerMetadata(): Promise<SingerMetadata> {
 
 export async function fetchCatalogSnapshot(): Promise<{ videos: ApiVideo[]; singers: ApiSingerSummary[] }> {
   const manifestResponse = await fetch(`${import.meta.env.BASE_URL}data/manifest.json`, { cache: 'no-store' });
-  if (!manifestResponse.ok) throw new Error(`Failed to fetch catalog manifest: ${manifestResponse.status}`);
+  if (!manifestResponse.ok) throw new Error(`カタログの更新情報を取得できませんでした（HTTP ${manifestResponse.status}）。少し待って再読み込みしてください。`);
   const manifest = parseCatalogManifest(await manifestResponse.json());
   const snapshotResponse = await fetch(`${import.meta.env.BASE_URL}data/snapshots/${manifest.snapshotId}.json`);
-  if (!snapshotResponse.ok) throw new Error(`Failed to fetch catalog snapshot: ${snapshotResponse.status}`);
+  if (!snapshotResponse.ok) throw new Error(`カタログ本体を取得できませんでした（HTTP ${snapshotResponse.status}）。少し待って再読み込みしてください。`);
   const snapshot = parseCatalogSnapshot(await snapshotResponse.json(), manifest);
   return { videos: snapshot.videos, singers: snapshot.singers };
 }
