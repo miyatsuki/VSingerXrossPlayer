@@ -133,8 +133,10 @@ class CollectionTest(unittest.TestCase):
             public.mkdir()
             curated = {
                 name: '[{"editorNote":"keep exactly"}]'
-                for name in ('video-annotations.json', 'editorial-collections.json', 'original-songs.json')
+                for name in ('video-annotations.json', 'editorial-collections.json',
+                             'original-songs.json', 'singer-profiles.json')
             }
+            curated['singer-metadata.json'] = '{"aliases":{},"units":{},"editorNote":"keep exactly"}'
             for name, content in curated.items():
                 (root / name).write_text(content, encoding='utf-8')
             store = LocalJsonStore(root / 'private.json', public)
@@ -195,6 +197,7 @@ class CollectionTest(unittest.TestCase):
             videos.upsert_video(video)
             videos.update_grounding('channel', 'video', {
                 'status': 'identified', 'research_text': 'private evidence',
+                'source_url': 'https://private.example/research',
             })
             videos.update_song_info(
                 'channel', 'video', 'Song', ['Singer'], True,
@@ -218,6 +221,10 @@ class CollectionTest(unittest.TestCase):
             singers = json.loads((root / 'public' / 'singers.json').read_text())
             self.assertEqual(singers[0]['avatar_url'], 'avatar')
             self.assertIn('private evidence', (root / 'private.json').read_text())
+            manifest = json.loads((root / 'public' / 'manifest.json').read_text())
+            snapshot_text = (root / 'public' / 'snapshots' / f"{manifest['snapshotId']}.json").read_text()
+            for private_value in ('private evidence', 'https://private.example/research', 'grounding'):
+                self.assertNotIn(private_value, snapshot_text)
 
     def test_local_index_replacement_keeps_old_snapshot_until_upsert(self):
         with tempfile.TemporaryDirectory() as directory:
