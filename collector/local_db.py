@@ -58,6 +58,21 @@ def load_curated_participants(path: Path) -> dict[str, list[dict]]:
     return result
 
 
+def merge_analysis_provenance(previous, current):
+    """Record the latest attempt without losing when a retained value succeeded."""
+    if current is None:
+        return previous
+    merged = {**current}
+    for section in ('characteristics', 'chorus'):
+        status = current.get(section, {})
+        old = previous.get(section, {}) if isinstance(previous, dict) else {}
+        last_success = status.get('last_success_at') or old.get('last_success_at')
+        if not last_success and old.get('status') == 'success':
+            last_success = previous.get('attempted_at')
+        merged[section] = {**status, **({'last_success_at': last_success} if last_success else {})}
+    return merged
+
+
 class LocalJsonStore:
     def __init__(self, path: str, public_dir: str):
         self.path = Path(path)
@@ -123,7 +138,7 @@ class LocalJsonStore:
                     "original_song_id", "original_song_title", "original_artist_name",
                     "published_at", "thumbnail_url", "ai_stats", "comment_cloud",
                     "chorus_start_time", "chorus_end_time", "view_count",
-                    "like_count", "comment_count", "channel_title",
+                    "like_count", "comment_count", "channel_title", "analysis_provenance",
                 )
                 if first.get(key) is not None
             } | {"singers": singers}
@@ -289,7 +304,8 @@ class LocalVideoRepository:
     def update_song_info(self, channel_id, video_id, song_title, singers, is_cover,
                          link=None, ai_stats=None, comment_cloud=None,
                          chorus_start_time=None, chorus_end_time=None,
-                         original_song_id=None, original_artist_name=None):
+                         original_song_id=None, original_artist_name=None,
+                         analysis_provenance=None):
         video = self.store.data["videos"][channel_id][video_id]
         video.update({
             "video_type": "SONG", "song_title": song_title, "singers": singers,
@@ -303,6 +319,9 @@ class LocalVideoRepository:
         }.items():
             if value is not None:
                 video[key] = value
+        if analysis_provenance is not None:
+            video['analysis_provenance'] = merge_analysis_provenance(
+                video.get('analysis_provenance'), analysis_provenance)
         self.store.save(publish=False)
 
 
@@ -326,6 +345,8 @@ class LocalSingerVideoIndexRepository:
             for key in ("ai_stats", "comment_cloud", "chorus_start_time", "chorus_end_time"):
                 if values.get(key) is None and previous[0].get(key) is not None:
                     values[key] = previous[0][key]
+            values['analysis_provenance'] = merge_analysis_provenance(
+                previous[0].get('analysis_provenance'), values.get('analysis_provenance'))
         records = []
         for singer in values["singers"]:
             record = {key: value for key, value in values.items() if key != "singers"}

@@ -169,7 +169,7 @@ export class VideoDetailCard {
     });
     metadataBox.className = 'video-detail-metadata';
 
-    const addMetadataLine = (label: string, value: string) => {
+    const addMetadataLine = (label: string, value: string, wrap = false) => {
       const line = document.createElement('div');
       line.style.cssText = `
         white-space: nowrap;
@@ -180,6 +180,12 @@ export class VideoDetailCard {
       heading.style.cssText = 'color: white; font-weight: 600;';
       heading.textContent = `${label}: `;
       line.append(heading, document.createTextNode(value));
+      line.title = `${label}: ${value}`;
+      if (wrap) {
+        line.style.whiteSpace = 'normal';
+        line.style.overflow = 'visible';
+        line.style.overflowWrap = 'anywhere';
+      }
       metadataBox.appendChild(line);
     };
 
@@ -221,11 +227,29 @@ export class VideoDetailCard {
       addMetadataLine('動画情報の取得', new Date(song.metadata_updated_at)
         .toLocaleString('ja-JP', { dateStyle: 'short', timeStyle: 'short' }));
     }
+    const analysis = song.analysis_provenance;
     if (song.ai_stats) {
-      addMetadataLine('5軸グラフ', '動画の音声・映像をAIが評価した印象（0〜100）。歌唱能力の評価ではありません');
+      const latestFailed = analysis?.characteristics.status === 'error';
+      const when = analysis?.characteristics.last_success_at
+        ? new Date(analysis.characteristics.last_success_at).toLocaleDateString('ja-JP') : '日時不明';
+      addMetadataLine('5軸グラフ', `動画の音声・映像によるAIの印象（0〜100、${analysis?.model || 'モデル不明'}、${when}）${latestFailed ? '。最新の再解析は失敗' : ''}。歌唱能力の評価ではありません`, true);
+    } else {
+      addMetadataLine('5軸解析', analysis?.characteristics.status === 'error' ? '解析失敗。評価値はありません' : '未分析');
     }
     if (song.comment_cloud?.length) {
-      addMetadataLine('コメントの特徴語', '視聴者コメントから抽出した言葉。歌唱能力の評価ではありません');
+      addMetadataLine('コメントの特徴語', '視聴者コメントから抽出した言葉。歌唱能力の評価ではありません', true);
+    }
+    if (Number.isFinite(song.chorus_start_time) && Number.isFinite(song.chorus_end_time)
+      && song.chorus_start_time! >= 0 && song.chorus_end_time! > song.chorus_start_time!) {
+      const chorus = document.createElement('button');
+      chorus.type = 'button';
+      chorus.textContent = `AI推定のサビ候補から再生（${song.chorus_start_time}秒）`;
+      chorus.title = '確認済みの編集者の聴きどころとは別のAI推定です';
+      chorus.onclick = () => this.onPlayMoment(song, {
+        startSeconds: song.chorus_start_time!, endSeconds: song.chorus_end_time!,
+        label: 'AI推定のサビ候補',
+      });
+      metadataBox.appendChild(chorus);
     }
 
     this.container.appendChild(metadataBox);

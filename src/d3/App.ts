@@ -349,6 +349,7 @@ export class App {
         first_seen_at: v.first_seen_at,
         metadata_updated_at: v.metadata_updated_at,
         ai_stats: normalizeAIStats(v.ai_stats),
+        analysis_provenance: v.analysis_provenance,
         comment_cloud: v.comment_cloud,
         chorus_start_time: v.chorus_start_time,
         chorus_end_time: v.chorus_end_time,

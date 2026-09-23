@@ -22,6 +22,16 @@ test('a catalog generation is read only when manifest and snapshot agree', () =>
     metadata_updated_at: '2026-09-23T00:00:00Z' }] }, manifest).videos.length, 1);
   assert.throws(() => parseCatalogSnapshot({ ...snapshot, videos: [{ ...snapshot.videos[0],
     metadata_updated_at: 'unknown' }] }, manifest));
+  const provenance = { schema_version: 1, input_kind: 'youtube-video-audio',
+    model: 'test-model', processor_version: 1, attempted_at: '2026-09-24T00:00:00Z',
+    characteristics: { status: 'error', last_success_at: '2026-09-23T00:00:00Z' },
+    chorus: { status: 'success', last_success_at: '2026-09-24T00:00:00Z' } };
+  assert.equal(parseCatalogSnapshot({ ...snapshot, videos: [{ ...snapshot.videos[0],
+    analysis_provenance: provenance }] }, manifest).videos.length, 1);
+  assert.throws(() => parseCatalogSnapshot({ ...snapshot, videos: [{ ...snapshot.videos[0],
+    analysis_provenance: { ...provenance, input_kind: 'title-text' } }] }, manifest));
+  assert.throws(() => parseCatalogSnapshot({ ...snapshot, videos: [{ ...snapshot.videos[0],
+    analysis_provenance: { ...provenance, characteristics: { status: 'success' } } }] }, manifest));
 });
 
 test('checked-in manifest selects an existing, matching public snapshot', () => {

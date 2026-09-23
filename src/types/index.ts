@@ -11,6 +11,21 @@ export interface CommentWord {
   importance: number;  // 重要度 (0-100)
 }
 
+export interface AnalysisAttempt {
+  status: 'success' | 'error';
+  last_success_at?: string;
+}
+
+export interface VideoAnalysisProvenance {
+  schema_version: 1;
+  input_kind: 'youtube-video-audio';
+  model: string;
+  processor_version: number;
+  attempted_at: string;
+  characteristics: AnalysisAttempt;
+  chorus: AnalysisAttempt;
+}
+
 export interface Singer {
   id: string;
   name: string;
@@ -33,6 +48,7 @@ export interface Song {
   thumbnail_url?: string;
   ai_tags?: string[];
   ai_stats?: AIStats;
+  analysis_provenance?: VideoAnalysisProvenance;
   average_stats?: AIStats; // Average stats for this song across all covers
   comment_cloud?: CommentWord[]; // Top 10-20 characteristic words from comments
   killer_phrase?: string; // Most characteristic phrase for display

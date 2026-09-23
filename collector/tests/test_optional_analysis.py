@@ -47,15 +47,30 @@ class OptionalAnalysisTest(unittest.TestCase):
             base = {"video_id": "abcdefghijk", "song_title": "Song", "video_title": "Cover"}
             stats = {"cool": 0, "cute": 30, "energetic": 80,
                      "surprising": 20, "emotional": 50}
+            first_provenance = {
+                'schema_version': 1, 'input_kind': 'youtube-video-audio',
+                'model': 'test-model', 'processor_version': 1,
+                'attempted_at': '2026-09-23T00:00:00Z',
+                'characteristics': {'status': 'success', 'last_success_at': '2026-09-23T00:00:00Z'},
+                'chorus': {'status': 'success', 'last_success_at': '2026-09-23T00:00:00Z'},
+            }
+            second_provenance = {**first_provenance, 'attempted_at': '2026-09-24T00:00:00Z',
+                                 'characteristics': {'status': 'error'}, 'chorus': {'status': 'error'}}
             index.upsert_singer_video_index(**base, singers=['Singer'], ai_stats=stats,
-                                            chorus_start_time=12, chorus_end_time=30)
+                                            chorus_start_time=12, chorus_end_time=30,
+                                            analysis_provenance=first_provenance)
             index.upsert_singer_video_index(**base, singers=['Singer'], ai_stats=None,
-                                            chorus_start_time=None, chorus_end_time=None)
+                                            chorus_start_time=None, chorus_end_time=None,
+                                            analysis_provenance=second_provenance)
             manifest = json.loads((root / 'public' / 'data' / 'manifest.json').read_text())
             snapshot = json.loads((root / 'public' / 'data' / 'snapshots'
                                    / f"{manifest['snapshotId']}.json").read_text())
             self.assertEqual(snapshot['videos'][0]['ai_stats'], stats)
             self.assertEqual(snapshot['videos'][0]['chorus_start_time'], 12)
+            provenance = snapshot['videos'][0]['analysis_provenance']
+            self.assertEqual(provenance['attempted_at'], '2026-09-24T00:00:00Z')
+            self.assertEqual(provenance['characteristics'], {
+                'status': 'error', 'last_success_at': '2026-09-23T00:00:00Z'})
 
     def test_video_without_comments_still_analyzes_audio_and_rejects_out_of_range_chorus(self):
         repo, index, gemini, youtube = Mock(), Mock(), Mock(), Mock()
@@ -78,6 +93,16 @@ class OptionalAnalysisTest(unittest.TestCase):
         gemini.analyze_video_characteristics.assert_called_once_with('abcdefghijk', [])
         self.assertIsNone(index.upsert_singer_video_index.call_args.kwargs['ai_stats'])
         self.assertIsNone(index.upsert_singer_video_index.call_args.kwargs['chorus_start_time'])
+        provenance = index.upsert_singer_video_index.call_args.kwargs['analysis_provenance']
+        self.assertEqual(provenance['input_kind'], 'youtube-video-audio')
+        self.assertEqual(provenance['characteristics']['status'], 'error')
+        self.assertEqual(provenance['chorus']['status'], 'error')
+        youtube.fetch_video_comments.side_effect = RuntimeError('comments unavailable')
+        gemini.analyze_video_characteristics.reset_mock()
+        gemini.extract_chorus_time.reset_mock()
+        self.assertEqual(result.enrich_video('channel', 'abcdefghijk'), 'SONG')
+        gemini.analyze_video_characteristics.assert_called_once_with('abcdefghijk', [])
+        gemini.extract_chorus_time.assert_called_once_with('abcdefghijk')
 
 
 if __name__ == '__main__':

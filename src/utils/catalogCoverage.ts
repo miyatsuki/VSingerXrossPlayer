@@ -1,6 +1,7 @@
 import type { ApiVideo } from '../api/client';
 import { OriginalSongResolver } from './singerSimilarity';
 import type { OriginalSong } from './singerSimilarity';
+import type { VideoAnnotation } from '../domain/listeningTags';
 
 export interface CoverageReport {
   videos: number;
@@ -12,10 +13,14 @@ export interface CoverageReport {
   singersUnderThreeVideos: number;
   collaborationOnlyPairs: number;
   metadata: Record<string, number>;
+  analysis: { notAnalyzed: number; characteristicsSuccess: number; characteristicsError: number;
+    chorusSuccess: number; chorusError: number; retainedCharacteristics: number };
+  annotations: { verifiedVideos: number; draftVideos: number; tagCounts: { id: string; count: number }[] };
   singerVideos: { name: string; videoCount: number }[];
 }
 
-export function summarizeCatalog(videos: ApiVideo[], originals: OriginalSong[]): CoverageReport {
+export function summarizeCatalog(videos: ApiVideo[], originals: OriginalSong[],
+  annotations: readonly VideoAnnotation[] = []): CoverageReport {
   const resolver = new OriginalSongResolver(originals);
   const byOriginal = new Map<string, Set<string>>();
   const bySinger = new Map<string, Set<string>>();
@@ -25,6 +30,8 @@ export function summarizeCatalog(videos: ApiVideo[], originals: OriginalSong[]):
   const metadata: Record<string, number> = {
     publishedAt: 0, thumbnail: 0, duration: 0, tags: 0, aiStats: 0, commentCloud: 0, chorus: 0,
   };
+  const analysis = { notAnalyzed: 0, characteristicsSuccess: 0, characteristicsError: 0,
+    chorusSuccess: 0, chorusError: 0, retainedCharacteristics: 0 };
   for (const video of videos) {
     const resolved = resolver.resolve(video);
     const key = resolved?.key || `video:${video.video_id}`;
@@ -51,6 +58,15 @@ export function summarizeCatalog(videos: ApiVideo[], originals: OriginalSong[]):
     if (video.ai_stats) metadata.aiStats += 1;
     if (video.comment_cloud?.length) metadata.commentCloud += 1;
     if (typeof video.chorus_start_time === 'number') metadata.chorus += 1;
+    const provenance = video.analysis_provenance;
+    if (!provenance) analysis.notAnalyzed += 1;
+    else {
+      if (provenance.characteristics.status === 'success') analysis.characteristicsSuccess += 1;
+      else analysis.characteristicsError += 1;
+      if (provenance.chorus.status === 'success') analysis.chorusSuccess += 1;
+      else analysis.chorusError += 1;
+      if (provenance.characteristics.status === 'error' && video.ai_stats) analysis.retainedCharacteristics += 1;
+    }
   }
   let collaborationOnlyPairs = 0;
   const singerNames = Array.from(bySinger.keys());
@@ -71,6 +87,12 @@ export function summarizeCatalog(videos: ApiVideo[], originals: OriginalSong[]):
   }
   const singerVideos = Array.from(bySinger, ([name, ids]) => ({ name, videoCount: ids.size }))
     .sort((a, b) => a.videoCount - b.videoCount || a.name.localeCompare(b.name, 'ja'));
+  const publicIds = new Set(videos.map(video => video.video_id));
+  const tagCounts = new Map<string, number>();
+  for (const annotation of annotations) {
+    if (annotation.status !== 'verified' || !publicIds.has(annotation.videoId)) continue;
+    for (const id of annotation.tagIds) tagCounts.set(id, (tagCounts.get(id) || 0) + 1);
+  }
   return {
     videos: videos.length,
     originalGroups: byOriginal.size,
@@ -81,6 +103,13 @@ export function summarizeCatalog(videos: ApiVideo[], originals: OriginalSong[]):
     singersUnderThreeVideos: singerVideos.filter(singer => singer.videoCount < 3).length,
     collaborationOnlyPairs,
     metadata,
+    analysis,
+    annotations: {
+      verifiedVideos: annotations.filter(item => item.status === 'verified' && publicIds.has(item.videoId)).length,
+      draftVideos: annotations.filter(item => item.status === 'draft' && publicIds.has(item.videoId)).length,
+      tagCounts: Array.from(tagCounts, ([id, count]) => ({ id, count }))
+        .sort((a, b) => b.count - a.count || a.id.localeCompare(b.id)),
+    },
     singerVideos,
   };
 }

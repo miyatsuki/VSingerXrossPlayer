@@ -1,6 +1,6 @@
 import { parseOriginalSongs } from '../utils/singerSimilarity';
 import type { OriginalSong } from '../utils/singerSimilarity';
-import type { AIStats, CommentWord } from '../types';
+import type { AIStats, CommentWord, VideoAnalysisProvenance } from '../types';
 import { parseSingerProfiles, SingerProfile } from '../domain/catalog';
 import { parseListeningTags, parseVideoAnnotations } from '../domain/listeningTags';
 import type { ListeningTag, VideoAnnotation } from '../domain/listeningTags';
@@ -30,6 +30,7 @@ export interface ApiVideo {
   participants?: VideoParticipant[];
   tags?: string[];
   ai_stats?: AIStats;
+  analysis_provenance?: VideoAnalysisProvenance;
   comment_cloud?: CommentWord[];
   chorus_start_time?: number;  // サビ開始時間（秒）
   chorus_end_time?: number;    // サビ終了時間（秒）

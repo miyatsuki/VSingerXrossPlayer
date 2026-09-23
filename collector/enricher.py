@@ -9,6 +9,7 @@ Enriches video metadata with:
 """
 
 from typing import Optional
+from datetime import datetime, timezone
 
 from .channel_registry import register_channel
 from .local_db import LocalSingerVideoIndexRepository
@@ -169,26 +170,45 @@ class VideoEnricher:
         ai_stats = None
         comment_cloud = None
         chorus_info = None
+        analysis_provenance = None
 
         if self.youtube and self.analyze_features:
+            model = getattr(self.gemini, 'model', None)
+            analysis_provenance = {
+                'schema_version': 1,
+                'input_kind': 'youtube-video-audio',
+                'model': model if isinstance(model, str) and model.strip() else 'unspecified',
+                'processor_version': 1,
+                'attempted_at': datetime.now(timezone.utc).isoformat(),
+                'characteristics': {'status': 'error'},
+                'chorus': {'status': 'error'},
+            }
+            comments = []
             try:
-                # Fetch comments
                 print(f"  → Fetching comments...")
                 comments = self.youtube.fetch_video_comments(video_id, max_results=100)
                 print(f"  → Found {len(comments)} comments")
+            except Exception as error:
+                print(f"  → Comments unavailable ({type(error).__name__}); analyzing video without them")
 
-                # The video/audio is the input for these impressions. Comments are
-                # optional context, not a prerequisite for listening analysis.
+            # The video/audio is the input for these impressions. Comments are
+            # optional context, not a prerequisite for listening analysis.
+            try:
                 print(f"  → Analyzing AI characteristics...")
                 ai_stats = self.gemini.analyze_video_characteristics(video_id, comments)
                 if ai_stats is not None:
+                    analysis_provenance['characteristics']['status'] = 'success'
+                    analysis_provenance['characteristics']['last_success_at'] = analysis_provenance['attempted_at']
                     print(
                         f"  → AI Stats: Cool={ai_stats['cool']}, Cute={ai_stats['cute']}, "
                         f"Energetic={ai_stats['energetic']}, Surprising={ai_stats['surprising']}, "
                         f"Emotional={ai_stats['emotional']}"
                     )
-                if comments:
-                    # Extract comment keywords
+            except Exception as error:
+                print(f"  → Video characteristics unavailable ({type(error).__name__})")
+
+            if comments:
+                try:
                     print(f"  → Extracting comment keywords...")
                     keywords = self.text.extract_comment_keywords(comments)
                     comment_cloud = [
@@ -199,8 +219,10 @@ class VideoEnricher:
                         f"  → Extracted {len(comment_cloud)} keywords: "
                         f"{', '.join([kw['word'] for kw in comment_cloud[:5]])}"
                     )
+                except Exception as error:
+                    print(f"  → Comment keywords unavailable ({type(error).__name__})")
 
-                # Extract chorus timestamps
+            try:
                 print(f"  → Extracting chorus timestamps...")
                 chorus_result = self.gemini.extract_chorus_time(video_id)
 
@@ -215,6 +237,8 @@ class VideoEnricher:
                         "start": chorus_result["chorus_start_time"],
                         "end": chorus_result["chorus_end_time"],
                     }
+                    analysis_provenance['chorus']['status'] = 'success'
+                    analysis_provenance['chorus']['last_success_at'] = analysis_provenance['attempted_at']
                     print(
                         f"  → Chorus: {chorus_info['start']}s - {chorus_info['end']}s "
                         f"(confidence: {chorus_result['confidence']:.2f})"
@@ -224,9 +248,8 @@ class VideoEnricher:
                         f"  → Chorus unavailable (confidence or time range invalid)"
                     )
 
-            except Exception as e:
-                print(f"  ⚠ AI analysis failed: {e}")
-                # Continue without AI stats
+            except Exception as error:
+                print(f"  → Chorus unavailable ({type(error).__name__})")
 
         # 5. Update local storage with enriched information
         self.repo.update_song_info(
@@ -242,6 +265,7 @@ class VideoEnricher:
             comment_cloud=comment_cloud,
             chorus_start_time=chorus_info["start"] if chorus_info else None,
             chorus_end_time=chorus_info["end"] if chorus_info else None,
+            analysis_provenance=analysis_provenance,
         )
 
         # 6. Sync to singer-videos index
@@ -274,6 +298,7 @@ class VideoEnricher:
                     comment_cloud=comment_cloud,
                     chorus_start_time=chorus_info["start"] if chorus_info else None,
                     chorus_end_time=chorus_info["end"] if chorus_info else None,
+                    analysis_provenance=analysis_provenance,
                     view_count=getattr(video, "view_count", 0),
                     like_count=getattr(video, "like_count", 0),
                     comment_count=getattr(video, "comment_count", 0),
