@@ -41,3 +41,24 @@ test('selects a category and video by stable ID', () => {
   navigation.destroy();
   delete globalThis.window;
 });
+
+test('arrow keys inside a native dialog do not move the background selection', () => {
+  let onKeyDown;
+  globalThis.window = {
+    addEventListener: (_name, listener) => { onKeyDown = listener; },
+    removeEventListener: () => {},
+  };
+  const navigation = new NavigationController([
+    { id: 'one', items: [{ id: 'a' }, { id: 'b' }] },
+    { id: 'two', items: [{ id: 'c' }] },
+  ]);
+  const target = {
+    matches: () => false,
+    closest: selector => selector.split(',').map(value => value.trim()).includes('dialog') ? {} : null,
+  };
+  onKeyDown({ key: 'ArrowRight', target, preventDefault() {} });
+  onKeyDown({ key: 'ArrowDown', target, preventDefault() {} });
+  assert.deepEqual(navigation.getState(), { cursorX: 0, cursorY: 0 });
+  navigation.destroy();
+  delete globalThis.window;
+});

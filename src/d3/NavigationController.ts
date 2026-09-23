@@ -101,7 +101,7 @@ export class NavigationController {
     if (!this.isEnabled) return;
     const target = e.target as HTMLElement | null;
     if (target?.matches('input, select, textarea, [contenteditable="true"]')
-      || target?.closest('[role="dialog"], [aria-label="再生プレーヤー"]')) return;
+      || target?.closest('dialog, [role="dialog"], [aria-label="再生プレーヤー"]')) return;
 
     switch (e.key) {
       case 'ArrowLeft':

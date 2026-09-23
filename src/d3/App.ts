@@ -74,7 +74,7 @@ export class App {
   private handleSearchShortcut = (event: KeyboardEvent) => {
     if (event.key !== '/' || event.altKey || event.ctrlKey || event.metaKey || !this.searchInput) return;
     const target = event.target as HTMLElement | null;
-    if (target?.closest('input, select, textarea, [contenteditable="true"], [role="dialog"], [aria-label="再生プレーヤー"]')) return;
+    if (target?.closest('input, select, textarea, [contenteditable="true"], dialog, [role="dialog"], [aria-label="再生プレーヤー"]')) return;
     event.preventDefault();
     this.searchInput.focus();
   };
