@@ -1,10 +1,6 @@
-import { fetchVideoPages } from '../utils/videoPages';
 import { parseOriginalSongs } from '../utils/singerSimilarity';
 import type { OriginalSong } from '../utils/singerSimilarity';
 import type { AIStats, CommentWord } from '../types';
-
-const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
 
 export interface ApiVideo {
   video_id: string;
@@ -51,17 +47,13 @@ export async function fetchSingerMetadata(): Promise<SingerMetadata> {
 }
 
 export async function fetchVideos(): Promise<ApiVideo[]> {
-  if (import.meta.env.VITE_DATA_SOURCE === 'api') return fetchVideoPages(API_BASE_URL);
   const response = await fetch(`${import.meta.env.BASE_URL}data/videos.json`);
   if (!response.ok) throw new Error(`Failed to fetch local videos: ${response.status}`);
   return response.json() as Promise<ApiVideo[]>;
 }
 
 export async function fetchSingers(): Promise<ApiSingerSummary[]> {
-  const url = import.meta.env.VITE_DATA_SOURCE === 'api'
-    ? `${API_BASE_URL}/singers`
-    : `${import.meta.env.BASE_URL}data/singers.json`;
-  const res = await fetch(url);
+  const res = await fetch(`${import.meta.env.BASE_URL}data/singers.json`);
   if (!res.ok) {
     throw new Error(`Failed to fetch singers: ${res.status}`);
   }

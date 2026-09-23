@@ -4,7 +4,7 @@ Follow [AGENTS.md](AGENTS.md) for repository layout, commands, and conventions. 
 
 ## Data flow
 
-The collector in `collector/` stores video metadata in local JSON by default and publishes `public/data/videos.json` and `singers.json`. The browser reads those files by default. Set `VITE_DATA_SOURCE=api` and `VITE_API_BASE_URL` to use the FastAPI `/video-pages` and `/singers` endpoints backed by DynamoDB.
+The collector in `collector/` stores video metadata in local JSON and publishes `public/data/videos.json` and `singers.json`. The browser reads those files directly.
 
 `src/utils/singerSimilarity.ts` resolves original songs using an explicit API ID first, then the curated `public/original-songs.json` video mapping and title/artist aliases, then a normalized title/artist pair. It keeps an artist-unknown title provisional. `src/utils/browseGroups.ts` uses the same resolver for song columns. Preserve this priority and avoid grouping homonymous originals by title alone.
 
@@ -14,4 +14,4 @@ The collector in `collector/` stores video metadata in local JSON by default and
 
 ## Checks
 
-Run `npm test`, `npx tsc --noEmit`, and `npm run build` for browser changes. Run the offline backend and collector unittest commands in `AGENTS.md` when changing Python or shared data contracts. The collector's real YouTube/Gemini quality requires a separate, small integration run with configured keys.
+Run `npm test`, `npx tsc --noEmit`, and `npm run build` for browser changes. Run the offline collector unittest command in `AGENTS.md` when changing Python or shared data contracts. The collector's real YouTube/Gemini quality requires a separate, small integration run with configured keys.

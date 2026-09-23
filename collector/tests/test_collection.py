@@ -5,7 +5,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from collector.db import VideoRecord, VideoRepository
+from collector.models import VideoRecord
 from collector.channel_registry import load_channel_registry, register_channel
 from collector.enrich_batch import enrich_channel
 from collector.enricher import VideoEnricher
@@ -106,37 +106,25 @@ class CollectionTest(unittest.TestCase):
             public = json.loads((root / 'public' / 'videos.json').read_text())
             self.assertEqual(public[0]['singers'], ['Second'])
 
-    def test_storage_check_uses_describe_table(self):
-        db = Mock()
-        VideoRepository(db, 'videos').verify_table_access()
-        db.describe_table.assert_called_once_with(TableName='videos')
-
-    def test_dynamodb_read_paths_keep_video_statistics(self):
-        item = {
-            'video_id': {'S': 'video'}, 'video_title': {'S': 'Cover'},
-            'thumbnail_url': {'S': 'thumb'}, 'view_count': {'N': '12'},
-            'like_count': {'N': '3'}, 'comment_count': {'N': '2'},
-            'channel_title': {'S': 'Singer'},
-        }
-        db = Mock()
-        db.get_item.return_value = {'Item': item}
-        db.query.return_value = {'Items': [item]}
-        repo = VideoRepository(db, 'videos')
-        for video in [repo.get_video('channel', 'video'), *repo.list_videos_by_channel('channel')]:
-            self.assertEqual((video.thumbnail_url, video.view_count, video.like_count,
-                              video.comment_count, video.channel_title), ('thumb', 12, 3, 2, 'Singer'))
-
     def test_youtube_refresh_preserves_enrichment_attributes(self):
-        db = Mock()
-        video = SimpleNamespace(channel_id='channel', video_id='video', title='title', description='',
-            duration=200, published_at='2026-01-01', view_count=1, like_count=2, comment_count=3,
-            channel_title='Singer', thumbnail_url='https://example.org/image')
-        VideoRepository(db, 'videos').upsert_video(video)
-        db.put_item.assert_not_called()
-        names = db.update_item.call_args.kwargs['ExpressionAttributeNames'].values()
-        self.assertNotIn('original_song_id', names)
-        self.assertNotIn('grounding_json', names)
-        self.assertIn('video_title', names)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            repo = LocalVideoRepository(LocalJsonStore(root / 'private.json', root / 'public'))
+            video = SimpleNamespace(channel_id='channel', video_id='video', title='title', description='',
+                duration=200, published_at='2026-01-01', view_count=1, like_count=2, comment_count=3,
+                channel_title='Singer', thumbnail_url='https://example.org/image')
+            repo.upsert_video(video)
+            repo.update_grounding('channel', 'video', {'status': 'identified'})
+            repo.update_song_info('channel', 'video', 'Song', ['Singer'], True,
+                                  original_song_id='song-id')
+            video.title = 'updated title'
+            video.view_count = 12
+            repo.upsert_video(video)
+            stored = repo.get_video('channel', 'video')
+            self.assertEqual((stored.video_title, stored.view_count, stored.thumbnail_url),
+                             ('updated title', 12, 'https://example.org/image'))
+            self.assertEqual(stored.original_song_id, 'song-id')
+            self.assertEqual(stored.grounding_status, 'identified')
 
     def test_retry_selects_pending_and_legacy_but_skips_completed_and_games(self):
         repo = Mock()

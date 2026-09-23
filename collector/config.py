@@ -14,7 +14,6 @@ class CollectorSettings(BaseSettings):
         str(Path(__file__).resolve().parents[1] / "public" / "channels.json"),
         alias="CHANNELS_PATH",
     )
-    storage_backend: str = Field("json", alias="STORAGE_BACKEND")
     local_store_path: str = Field(
         str(Path(__file__).resolve().parents[1] / "data" / "collector-store.json"),
         alias="LOCAL_STORE_PATH",
@@ -22,11 +21,6 @@ class CollectorSettings(BaseSettings):
     public_data_dir: str = Field(
         str(Path(__file__).resolve().parents[1] / "public" / "data"),
         alias="PUBLIC_DATA_DIR",
-    )
-    aws_region: str = Field("ap-northeast-1", alias="AWS_REGION")
-    dynamodb_table_videos: str = Field("vsxp-videos", alias="VIDEOS_TABLE_NAME")
-    dynamodb_table_singer_videos: str = Field(
-        "vsxp-singer-videos", alias="SINGER_VIDEOS_TABLE_NAME"
     )
 
     model_config = SettingsConfigDict(

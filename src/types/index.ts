@@ -33,7 +33,7 @@ export interface Song {
   ai_stats?: AIStats;
   average_stats?: AIStats; // Average stats for this song across all covers
   comment_cloud?: CommentWord[]; // Top 10-20 characteristic words from comments
-  killer_phrase?: string; // Most characteristic phrase for display (future: from backend)
+  killer_phrase?: string; // Most characteristic phrase for display
   published_at?: string;
   chorus_start_time?: number;  // サビ開始時間（秒）
   chorus_end_time?: number;    // サビ終了時間（秒）

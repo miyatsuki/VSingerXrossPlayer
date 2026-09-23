@@ -1,6 +1,6 @@
 # VSingerXrossPlayer Collector
 
-YouTubeの動画情報を収集し、GeminiのGoogle Search groundingで原曲を特定します。既定ではローカルJSONへ保存し、必要に応じてDynamoDBへ切り替えられます。
+YouTubeの動画情報を収集し、GeminiのGoogle Search groundingで原曲を特定します。収集結果はローカルJSONへ保存します。
 
 ## セットアップ
 
@@ -12,30 +12,14 @@ uv sync
 cp .env.example .env
 ```
 
-`.env` にYouTube／GeminiのAPIキーを設定してください。既定の保存先はローカルJSONで、
-AWS認証は不要です。キーはコミットしないでください。
-
-ローカルでAWS CLIのプロファイルを使う例です。
-
-```bash
-aws configure
-aws sts get-caller-identity
-```
-
-SSOを使う場合は `aws sso login --profile PROFILE_NAME` の後に
-`AWS_PROFILE=PROFILE_NAME` を `collector/.env` に設定します。収集開始時に両テーブルへの
-参照権限を確認し、認証やテーブルがなければYouTube/Gemini APIを呼ぶ前に終了します。
+`.env` にYouTube／GeminiのAPIキーを設定してください。キーはコミットしないでください。
 
 ```dotenv
 YOUTUBE_API_KEY=your_youtube_api_key
 GEMINI_API_KEY=your_gemini_api_key
 GEMINI_MODEL=gemini-3.8-flash
-STORAGE_BACKEND=json
 LOCAL_STORE_PATH=../data/collector-store.json
 PUBLIC_DATA_DIR=../public/data
-AWS_REGION=ap-northeast-1
-VIDEOS_TABLE_NAME=vsxp-videos
-SINGER_VIDEOS_TABLE_NAME=vsxp-singer-videos
 ORIGINAL_SONGS_PATH=../public/original-songs.json
 CHANNELS_PATH=../public/channels.json
 ```
@@ -50,15 +34,6 @@ CHANNELS_PATH=../public/channels.json
 `CHANNELS_PATH` は収集対象のチャンネルIDとYouTube上のチャンネル名だけを保存します。
 歌手名は登録せず、動画タイトル・説明・チャンネル名とGeminiのgrounding結果から動画ごとに
 判定します。
-
-AWSへ定期収集する場合だけ `STORAGE_BACKEND=dynamodb` に変更します。この場合は通常の
-AWSプロファイル・環境変数・IAMロールを使用してください。
-
-初回のみ、保存先の2テーブルを作成します（DynamoDBを使う場合のみ、AWSへの書き込み）。
-
-```bash
-uv run python scripts/create_tables.py
-```
 
 ## チャンネル登録と収集
 
@@ -131,7 +106,7 @@ YouTube情報取得、動画分類、原曲特定、コメント・動画特徴�
 
 検索の実行自体はモデルが判断します。検索クエリ・引用付きWebソースがAPIから返らない場合は、推測で確定せず未確定として保存します。同名異曲・メドレー・複数候補が未解決の場合も同様です。groundingがあっても内容の正しさを保証するものではなく、少量収集後に根拠を確認してください。
 
-根拠は動画の `grounding_json` に保存します。検索クエリ、ソースURLとタイトル、APIのgrounding metadata、検索調査文、選択した根拠、判定理由、モデル名、特定成功時の日時を含みます。API例外時は例外の種類を保存します。
+根拠は非公開の `LOCAL_STORE_PATH` に保存します。検索クエリ、ソースURLとタイトル、APIのgrounding metadata、検索調査文、選択した根拠、判定理由、モデル名、特定成功時の日時を含みます。API例外時は例外の種類を保存します。
 
 [Google Search groundingの公式仕様](https://ai.google.dev/gemini-api/docs/generate-content/google-search)に沿って実装しています。検索とJSON整形を分けることで、モデルによる検索ツールとJSONモードの同時利用の差異を避けます。モデルは `GEMINI_MODEL` で変更できます。
 
@@ -154,29 +129,16 @@ uv run vsxp-enrich --channel-id UC_channel_a --max-videos 30 --metadata-only
 
 対応表を更新した後は、該当チャンネルの再解析で新しい原曲IDを保存します。既存データの一括更新は自動では実行しません。
 
-## APIと画面
+## 画面用データ
 
-FastAPIの `/video-pages?limit=200&cursor=...` が歌手別索引をページングし、フロントは `next_cursor` がなくなるまで取得します。`limit` は索引レコード数であり、コラボは複数レコードになります。同一動画の参加歌手はページをまたいで統合します。従来の `/videos` は互換用に残しています。
-
-通常はバックエンドを起動せず、`public/data` のJSONを読みます。DynamoDB＋FastAPIへ切り替える場合は
-フロントの環境変数に `VITE_DATA_SOURCE=api` と `VITE_API_BASE_URL` を設定してください。
-
-バックエンドとフロントを同時に更新してください。DynamoDB Scanは更新中のデータの一貫したスナップショットではないため、収集完了後に画面を再読み込みしてください。
-
-## Lambda
-
-パッケージのハンドラーは `collector.handler.lambda_handler` です。依存と対応表を同梱します。
-
-```json
-{"channelUrl":"https://www.youtube.com/@handle","maxVideos":100,"songSearchResults":50,"maxSongVideos":30,"overwrite":false}
-```
+収集完了後に `public/data/videos.json` と `public/data/singers.json` を更新します。フロントエンドはこの公開JSONを直接読み込みます。
 
 ## テスト
 
-`collector/` から、外部API・DBに接続しないテストを実行します。
+`collector/` から、外部APIに接続しないテストを実行します。
 
 ```bash
 uv run python -m unittest discover -s tests -v
 ```
 
-実APIでの検索品質や権限の確認には、APIキー・AWS認証・収集対象チャンネルを用意した少量の実行が別途必要です。
+実APIでの検索品質の確認には、APIキーと収集対象チャンネルを用意した少量の実行が別途必要です。

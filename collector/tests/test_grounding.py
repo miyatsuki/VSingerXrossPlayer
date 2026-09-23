@@ -9,7 +9,6 @@ from google.genai import types
 from collector.gemini_client import GeminiClient
 from collector.original_songs import OriginalSongs
 from collector.enricher import VideoEnricher
-from collector.db import VideoRepository
 
 
 def metadata():
@@ -188,12 +187,6 @@ class GroundingTest(unittest.TestCase):
         self.assertEqual(repo.update_song_info.call_args.kwargs['original_song_id'], 'id-1')
         self.assertEqual(index.upsert_singer_video_index.call_args.kwargs['original_song_id'], 'id-1')
         self.assertEqual(repo.update_grounding.call_args.args[2]['status'], 'identified')
-
-    def test_channel_info_is_not_treated_as_video(self):
-        db = Mock()
-        db.query.return_value = {'Items': [{'video_id': {'S': 'CHANNEL_INFO'}}]}
-        self.assertEqual(VideoRepository(db, 'videos').list_videos_by_channel('channel'), [])
-
 
 if __name__ == '__main__':
     unittest.main()

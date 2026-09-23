@@ -12,7 +12,7 @@ from typing import List
 
 from .channel_registry import load_channel_registry
 from .config import get_collector_settings
-from .db import SingerVideoIndexRepository, VideoRepository
+from .local_db import LocalSingerVideoIndexRepository, LocalVideoRepository, get_store
 from .enricher import VideoEnricher
 from .gemini_client import GeminiClient
 from .youtube_client import YouTubeClient
@@ -21,8 +21,8 @@ from .youtube_client import YouTubeClient
 def enrich_channel(
     channel_id: str,
     gemini_client: GeminiClient,
-    video_repo: VideoRepository,
-    index_repo: SingerVideoIndexRepository,
+    video_repo: LocalVideoRepository,
+    index_repo: LocalSingerVideoIndexRepository,
     youtube_client,
     max_videos: int = 0,
     sleep_seconds: float = 1.0,
@@ -36,8 +36,8 @@ def enrich_channel(
     Args:
       channel_id: YouTube channel ID
       gemini_client: Gemini API client
-      video_repo: DynamoDB repository
-      index_repo: SingerVideoIndexRepository
+      video_repo: Local video repository
+      index_repo: Local singer-video index repository
       youtube_client: YouTube API client
       max_videos: Maximum number of videos to process (0 = no limit)
       sleep_seconds: Sleep time between API calls (rate limit)
@@ -130,8 +130,9 @@ def main(
         catalog_path=settings.original_songs_path,
     )
     youtube_client = YouTubeClient(settings.youtube_api_key)
-    video_repo = VideoRepository.from_settings(settings)
-    index_repo = SingerVideoIndexRepository.from_settings(settings)
+    store = get_store(settings)
+    video_repo = LocalVideoRepository(store)
+    index_repo = LocalSingerVideoIndexRepository(store)
 
     failures = 0
     for channel_id in channel_ids:

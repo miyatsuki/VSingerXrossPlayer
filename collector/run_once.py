@@ -21,7 +21,7 @@ from typing import List
 
 from .channel_registry import load_channel_registry
 from .config import get_collector_settings
-from .db import SingerVideoIndexRepository, VideoRepository
+from .local_db import LocalSingerVideoIndexRepository, LocalVideoRepository, get_store
 from .enricher import VideoEnricher
 from .gemini_client import GeminiClient
 from more_itertools import chunked
@@ -32,7 +32,7 @@ from .youtube_client import YouTubeClient
 def collect_videos(
     video_urls: List[str],
     youtube_client: YouTubeClient,
-    video_repo: VideoRepository,
+    video_repo: LocalVideoRepository,
     enricher: VideoEnricher,
     overwrite: bool = False,
 ) -> None:
@@ -98,7 +98,7 @@ def collect_videos(
 def collect_channel(
     channel_id: str,
     youtube_client: YouTubeClient,
-    video_repo: VideoRepository,
+    video_repo: LocalVideoRepository,
     enricher: VideoEnricher,
     max_videos: int = 0,
     max_song_videos: int = 0,
@@ -111,7 +111,7 @@ def collect_channel(
     Args:
       channel_id: YouTube channel ID
       youtube_client: YouTube API client
-      video_repo: DynamoDB repository
+      video_repo: Local JSON repository
       enricher: Video enricher
       max_videos: Maximum number of new videos to fetch (0 = no limit)
       max_song_videos: Maximum number of SONG videos to process (0 = no limit)
@@ -288,15 +288,15 @@ def main(
     settings = get_collector_settings()
 
     youtube_client = YouTubeClient(settings.youtube_api_key)
-    video_repo = VideoRepository.from_settings(settings)
-    index_repo = SingerVideoIndexRepository.from_settings(settings)
+    store = get_store(settings)
+    video_repo = LocalVideoRepository(store)
+    index_repo = LocalSingerVideoIndexRepository(store)
     try:
-        video_repo.verify_table_access()
-        index_repo.verify_table_access()
+        video_repo.verify_access()
+        index_repo.verify_access()
     except Exception as error:
         print(
-            f"DynamoDB is not ready: {type(error).__name__}. "
-            "Configure AWS credentials and create both tables before collecting.",
+            f"Local data store is not ready: {type(error).__name__}: {error}",
             file=sys.stderr,
         )
         return 1

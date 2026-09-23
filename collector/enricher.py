@@ -11,7 +11,7 @@ Enriches video metadata with:
 from typing import Optional
 
 from .channel_registry import register_channel
-from .db import SingerVideoIndexRepository
+from .local_db import LocalSingerVideoIndexRepository
 from .gemini_client import GeminiClient
 from .youtube_client import YouTubeClient
 
@@ -28,7 +28,7 @@ class VideoEnricher:
         self,
         gemini_client: GeminiClient,
         video_repo,
-        index_repo: Optional[SingerVideoIndexRepository] = None,
+        index_repo: Optional[LocalSingerVideoIndexRepository] = None,
         youtube_client: Optional[YouTubeClient] = None,
         analyze_features: bool = True,
         channel_registry_path: Optional[str] = None,
@@ -55,7 +55,7 @@ class VideoEnricher:
         Returns:
           Video type string: "SONG", "GAME", or "UNKNOWN". Empty string on error.
         """
-        # 1. Get video from DynamoDB
+        # 1. Get video from local storage
         video = self.repo.get_video(channel_id, video_id)
         if not video:
             print(f"Video not found: {video_id}")
@@ -219,7 +219,7 @@ class VideoEnricher:
                 print(f"  ⚠ AI analysis failed: {e}")
                 # Continue without AI stats
 
-        # 5. Update DynamoDB with enriched information
+        # 5. Update local storage with enriched information
         self.repo.update_song_info(
             channel_id=channel_id,
             video_id=video_id,
@@ -235,7 +235,7 @@ class VideoEnricher:
             chorus_end_time=chorus_info["end"] if chorus_info else None,
         )
 
-        # 6. Sync to singer-videos index table
+        # 6. Sync to singer-videos index
         if self.index_repo:
             try:
                 # Delete existing index entries for this video
@@ -271,7 +271,7 @@ class VideoEnricher:
                     channel_title=getattr(video, "channel_title", ""),
                     subscriber_count=0,  # TODO: Fetch from channel info
                 )
-                print(f"  → Synced to index table")
+                print(f"  → Synced to singer-video index")
             except Exception as e:
                 print(f"  ✗ Index sync failed: {e}")
                 self.repo.update_grounding(channel_id, video_id, {**grounding, 'status': 'error', 'reason': 'Index sync failed'})

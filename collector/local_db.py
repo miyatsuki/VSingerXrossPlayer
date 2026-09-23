@@ -4,8 +4,8 @@ import json
 from pathlib import Path
 from threading import RLock
 
-from .db import VideoRecord
 from .json_file import write_json_atomic
+from .models import VideoRecord
 
 
 class LocalJsonStore:
@@ -107,7 +107,7 @@ class LocalVideoRepository:
     def __init__(self, store: LocalJsonStore):
         self.store = store
 
-    def verify_table_access(self):
+    def verify_access(self):
         self.store.verify()
 
     def list_existing_video_ids(self, channel_id):
@@ -199,7 +199,7 @@ class LocalSingerVideoIndexRepository:
     def __init__(self, store: LocalJsonStore):
         self.store = store
 
-    def verify_table_access(self):
+    def verify_access(self):
         self.store.verify()
 
     def delete_singer_video_index(self, video_id):

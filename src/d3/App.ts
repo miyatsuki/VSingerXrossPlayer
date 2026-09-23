@@ -81,7 +81,7 @@ export class App {
       console.log('[App] Initialization complete');
     } catch (error) {
       console.error('[App] Failed to initialize:', error);
-      this.showError('Failed to load data from backend');
+      this.showError('Failed to load data');
     }
   }
 
