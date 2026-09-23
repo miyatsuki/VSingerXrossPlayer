@@ -163,6 +163,18 @@ export class EditorialPanel {
       this.content.appendChild(empty);
       return;
     }
+    let viewedIds = new Set<string>();
+    try {
+      viewedIds = new Set(this.library.read().history
+        .filter(item => item.viewed).map(item => item.videoId));
+    } catch {
+      // A damaged or unavailable local save must not hide the public collection.
+    }
+    if (available.every(({ item }) => viewedIds.has(item.videoId))) {
+      const notice = document.createElement('p');
+      notice.textContent = 'この特集はすべて視聴済みです。もう一度、表示順で再生できます。';
+      this.content.appendChild(notice);
+    }
     const songs = available.map(({ song }) => song);
     const entries = available.map(({ item }) => ({
       entryId: crypto.randomUUID(), videoId: item.videoId,
@@ -203,6 +215,7 @@ export class EditorialPanel {
       name.textContent = song.title;
       const detail = document.createElement('span');
       detail.textContent = song.singers?.join(' / ') || song.singer_name || '歌い手不明';
+      if (viewedIds.has(entry.videoId)) detail.textContent += ' · 視聴済み';
       const introduction = document.createElement('p');
       introduction.textContent = entry.introduction;
       row.append(name, detail, introduction,
