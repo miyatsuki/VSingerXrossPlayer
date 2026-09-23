@@ -1,0 +1,13 @@
+.song-comparison { position: fixed; inset: 6vh 6vw; z-index: 150; overflow: auto; padding: 24px; border: 1px solid #666; border-radius: 18px; background: #202020; box-shadow: 0 12px 48px #000b; color: white; }
+.song-comparison[hidden] { display: none; }
+.song-comparison-header, .song-comparison-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.song-comparison-header h2 { margin: 0; }
+.song-comparison button, .song-comparison select { padding: 8px 12px; border: 1px solid #777; border-radius: 8px; background: #303030; color: white; cursor: pointer; }
+.song-comparison-list { display: grid; gap: 12px; margin-top: 18px; }
+.song-comparison-row { display: grid; grid-template-columns: 140px minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 12px; border: 1px solid #444; border-radius: 12px; }
+.song-comparison-row img { width: 140px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; }
+.song-comparison-row h3 { margin: 0 0 6px; font-size: 16px; }
+.song-comparison-row p { margin: 0 0 8px; color: #bbb; font-size: 13px; }
+.song-comparison-row a { color: #a9e7e1; }
+.song-comparison-row-actions { display: flex; flex-direction: column; align-items: stretch; gap: 7px; }
+@media (max-width: 720px) { .song-comparison { inset: 0; padding: 16px; border-radius: 0; } .song-comparison-row { grid-template-columns: 100px minmax(0, 1fr); } .song-comparison-row img { width: 100px; } .song-comparison-row-actions { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; } }

@@ -11,6 +11,7 @@ import { WordCloud } from './WordCloud';
 import { SingerSimilarity, groupOriginalArtist } from '../utils/singerSimilarity';
 import { SingerDiscovery } from './SingerDiscovery';
 import { ColumnPlaylist, columnVideoIds } from './ColumnPlaylist';
+import { SongComparison } from './SongComparison';
 import { loadGoogleIdentity } from '../utils/youtubePlaylist';
 import './browseControls.css';
 
@@ -35,6 +36,8 @@ export class App {
   private routeNotice: HTMLSpanElement | null = null;
   private playlistButton: HTMLButtonElement | null = null;
   private columnPlaylist: ColumnPlaylist | null = null;
+  private songComparison: SongComparison | null = null;
+  private comparisonButton: HTMLButtonElement | null = null;
   private searchText = '';
   private selectedTag = '';
   private selectedArtist = '';
@@ -77,6 +80,10 @@ export class App {
         if (clientId) void loadGoogleIdentity().catch(() => undefined);
         this.videoDetailCard = new VideoDetailCard(appContainer, song => this.playSong(song),
           song => this.columnPlaylist?.enqueue(song, 'play-next'));
+        this.songComparison = new SongComparison(appContainer,
+          (category, videoIds) => this.columnPlaylist?.show(category, videoIds),
+          song => this.playSong(song), song => this.columnPlaylist?.enqueue(song, 'play-next'),
+          singer => this.openSinger(singer));
         this.singerDiscovery = new SingerDiscovery(appContainer, this.similarity,
           () => this.navigation?.disable(), () => this.navigation?.enable());
       }
@@ -325,7 +332,17 @@ export class App {
       if (!category || !videoIds.length) return;
       this.columnPlaylist?.show(category, videoIds);
     };
-    this.controls.append(this.searchInput, this.groupingSelect, this.tagSelect, this.artistSelect, this.resultCount, this.playlistButton, this.routeNotice);
+    this.comparisonButton = document.createElement('button');
+    this.comparisonButton.type = 'button';
+    this.comparisonButton.className = 'column-playlist-trigger';
+    this.comparisonButton.textContent = 'この曲の歌唱を聴き比べ';
+    this.comparisonButton.onclick = () => {
+      const selected = this.navigation?.getCurrentCategory();
+      const full = this.categorySets.songs.find(category => category.id === selected?.id);
+      if (selected && full) this.songComparison?.show(selected, full);
+    };
+    this.controls.append(this.searchInput, this.groupingSelect, this.tagSelect, this.artistSelect,
+      this.resultCount, this.playlistButton, this.comparisonButton, this.routeNotice);
     parent.appendChild(this.controls);
     this.updateBrowseControls();
     this.applyFilters();
@@ -443,6 +460,26 @@ export class App {
     this.playlistButton.disabled = count === 0;
     this.playlistButton.textContent = count ? `この列を連続再生（${count}本）` : 'この列を連続再生';
     this.playlistButton.title = count ? `${category?.title} の動画を順番に再生` : '再生できる動画がありません';
+    if (this.comparisonButton) {
+      this.comparisonButton.hidden = category?.type !== 'songs';
+      this.comparisonButton.disabled = category?.type !== 'songs';
+    }
+  }
+
+  private openSinger(name: string) {
+    const singer = this.singerByName.get(name);
+    if (!singer) return;
+    this.songComparison?.hide();
+    this.browseMode = 'singers';
+    this.searchText = '';
+    this.selectedTag = '';
+    this.selectedArtist = '';
+    if (this.searchInput) this.searchInput.value = '';
+    if (this.tagSelect) this.tagSelect.value = '';
+    if (this.artistSelect) this.artistSelect.value = '';
+    this.updateBrowseControls();
+    this.applyUserFilters(true);
+    this.navigation?.select(`cat_singer_${singer.id}`);
   }
 
   private playSong(song: Song) {
@@ -543,6 +580,7 @@ export class App {
     this.videoDetailCard?.destroy();
     this.singerDiscovery?.destroy();
     this.columnPlaylist?.destroy();
+    this.songComparison?.destroy();
     this.transposeButton?.remove();
     this.controls?.remove();
     this.destroyVisualizations();
