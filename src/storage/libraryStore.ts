@@ -359,7 +359,16 @@ export class LibraryStore {
 
   private write(data: LibraryData) {
     data.updatedAt = new Date().toISOString();
-    this.storage.setItem(libraryKey, JSON.stringify(data));
+    const raw = JSON.stringify(data);
+    parseLibrary(raw);
+    try {
+      this.storage.setItem(libraryKey, raw);
+    } catch (error) {
+      if (error instanceof DOMException && (error.name === 'QuotaExceededError' || error.name === 'NS_ERROR_DOM_QUOTA_REACHED')) {
+        throw new Error('端末の保存容量が足りません。マイライブラリからJSONを書き出し、不要な履歴や選曲集を整理してください', { cause: error });
+      }
+      throw error;
+    }
     this.notify();
   }
 

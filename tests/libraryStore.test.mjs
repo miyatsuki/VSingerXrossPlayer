@@ -236,6 +236,42 @@ test('collection detail edits retain newer queue changes and storage failures ke
   first.destroy(); second.destroy();
 });
 
+test('quota errors explain recovery and a failed write preserves the previous library', () => {
+  const values = new Map();
+  let full = false;
+  const store = new LibraryStore({
+    getItem: key => values.get(key) ?? null,
+    setItem: (key, value) => {
+      if (full) throw new DOMException('Storage full', 'QuotaExceededError');
+      values.set(key, value);
+    },
+  });
+  store.toggleFavorite({ kind: 'video', id: 'aaaaaaaaaaa' });
+  const before = values.get(libraryKey);
+  full = true;
+  assert.throws(() => store.toggleWatchLater('bbbbbbbbbbb'), /JSONを書き出し.*整理/);
+  assert.equal(values.get(libraryKey), before);
+  store.destroy();
+});
+
+test('a local mutation cannot write more items than the import limits', () => {
+  const now = new Date().toISOString();
+  const data = {
+    schemaVersion: 1, updatedAt: now, favorites: Array.from({ length: 5000 }, (_, index) => ({
+      ref: { kind: 'singer', id: `singer-${index}` }, savedAt: now,
+    })), watchLater: [], history: [], recordHistory: true, moments: [], collections: [],
+  };
+  const values = new Map([[libraryKey, JSON.stringify(data)]]);
+  const store = new LibraryStore({
+    getItem: key => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+  });
+  const before = values.get(libraryKey);
+  assert.throws(() => store.toggleFavorite({ kind: 'singer', id: 'singer-extra' }), /件数が多すぎ/);
+  assert.equal(values.get(libraryKey), before);
+  store.destroy();
+});
+
 test('JSON export and import replace the library only after validation', () => {
   const values = new Map();
   const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
