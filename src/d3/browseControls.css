@@ -44,6 +44,28 @@
   font: inherit;
 }
 
+.browse-filters {
+  position: relative;
+  min-width: 120px;
+}
+.browse-filters summary {
+  padding: 9px 11px;
+  border: 1px solid #666;
+  border-radius: 8px;
+  background: #292929;
+  color: white;
+  cursor: pointer;
+}
+.browse-filters[open] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex-basis: 100%;
+  justify-content: flex-end;
+}
+.browse-filters[open] summary { flex-basis: 100%; }
+.browse-filters[open] select { flex: 1 1 180px; }
+
 .browse-controls input { flex: 1 1 230px; }
 .browse-controls select { flex: 0 1 170px; }
 .browse-controls select[hidden] { display: none; }
@@ -142,6 +164,8 @@
   .browse-controls { top: 116px; justify-content: flex-start; }
   .browse-controls input { flex-basis: 100%; }
   .browse-controls select { flex: 1 1 145px; }
+  .browse-filters { flex: 1 1 100px; }
+  .browse-filters[open] { flex-basis: 100%; }
   .xmb-container .horizontal-axis { top: 315px; }
   .xmb-container .vertical-axis { top: 375px; }
 }

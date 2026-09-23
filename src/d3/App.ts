@@ -33,6 +33,7 @@ export class App {
   private searchInput: HTMLInputElement | null = null;
   private tagSelect: HTMLSelectElement | null = null;
   private artistSelect: HTMLSelectElement | null = null;
+  private filterDetails: HTMLDetailsElement | null = null;
   private groupingSelect: HTMLSelectElement | null = null;
   private resultCount: HTMLSpanElement | null = null;
   private routeNotice: HTMLSpanElement | null = null;
@@ -326,6 +327,11 @@ export class App {
       this.selectedArtist = value;
       this.applyUserFilters(true);
     });
+    this.filterDetails = document.createElement('details');
+    this.filterDetails.className = 'browse-filters';
+    const filterSummary = document.createElement('summary');
+    filterSummary.textContent = '絞り込み';
+    this.filterDetails.append(filterSummary, this.tagSelect, this.artistSelect);
     this.resultCount = document.createElement('span');
     this.resultCount.className = 'browse-result-count';
     this.resultCount.setAttribute('aria-live', 'polite');
@@ -355,7 +361,7 @@ export class App {
     this.libraryButton.className = 'column-playlist-trigger';
     this.libraryButton.textContent = 'マイライブラリ';
     this.libraryButton.onclick = () => this.libraryPanel?.show();
-    this.controls.append(this.searchInput, this.groupingSelect, this.tagSelect, this.artistSelect,
+    this.controls.append(this.searchInput, this.groupingSelect, this.filterDetails,
       this.resultCount, this.playlistButton, this.comparisonButton, this.libraryButton, this.routeNotice);
     parent.appendChild(this.controls);
     this.updateBrowseControls();
