@@ -73,3 +73,12 @@ export function parseVideoAnnotations(value: unknown, tags: ListeningTag[], vide
   }
   return annotations;
 }
+
+export function matchesListeningTags(annotation: VideoAnnotation | undefined,
+  selected: ReadonlyMap<ListeningTagKind, ReadonlySet<string>>, tags: ReadonlyMap<string, ListeningTag>): boolean {
+  const active = Array.from(selected).filter(([, ids]) => ids.size > 0);
+  if (!active.length) return true;
+  if (!annotation || annotation.status !== 'verified') return false;
+  const present = new Set(annotation.tagIds);
+  return active.every(([kind, ids]) => Array.from(ids).some(id => tags.get(id)?.kind === kind && present.has(id)));
+}

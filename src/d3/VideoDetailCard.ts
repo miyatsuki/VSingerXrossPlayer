@@ -192,6 +192,11 @@ export class VideoDetailCard {
     if (singer?.tags?.length) {
       addMetadataLine('所属・ユニット', singer.tags.join(' · '));
     }
+    if (song.annotation?.status === 'verified') {
+      if (song.listeningTags?.length) addMetadataLine('確認済みの歌唱タグ', song.listeningTags.map(tag => tag.label).join(' · '));
+      if (song.annotation.summary) addMetadataLine(
+        song.annotation.authorType === 'editor' ? '編集者の紹介' : '確認済みAI注釈', song.annotation.summary);
+    }
     if (song.published_at) {
       addMetadataLine('投稿日', formatPublishedDate(song.published_at));
     }

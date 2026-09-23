@@ -145,6 +145,11 @@ export class SongComparison {
       const date = document.createElement('p');
       date.textContent = song.published_at ? formatPublishedDate(song.published_at) : '投稿日不明';
       details.append(title, date);
+      if (song.annotation?.status === 'verified') {
+        const annotation = document.createElement('p');
+        annotation.textContent = `${song.annotation.authorType === 'editor' ? '編集者確認' : '確認済みAI注釈'}: ${song.listeningTags?.map(tag => tag.label).join(' · ') || 'タグなし'}${song.annotation.summary ? ` — ${song.annotation.summary}` : ''}`;
+        details.appendChild(annotation);
+      }
       const singerNames = song.singers?.length ? song.singers : [song.singer_name || '歌い手不明'];
       const names = document.createElement('div');
       for (const singer of singerNames) names.append(this.button(singer, () => this.onSinger(singer)));

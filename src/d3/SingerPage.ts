@@ -176,7 +176,13 @@ export class SingerPage {
       title.textContent = song.title;
       const meta = document.createElement('span');
       meta.textContent = song.published_at ? formatPublishedDate(song.published_at) : '投稿日不明';
-      row.append(title, meta, this.button('再生', () => this.onPlay(song)),
+      row.append(title, meta);
+      if (song.annotation?.status === 'verified') {
+        const annotation = document.createElement('span');
+        annotation.textContent = `${song.listeningTags?.map(tag => tag.label).join(' · ') || 'タグなし'}${song.annotation.summary ? ` — ${song.annotation.summary}` : ''}`;
+        row.appendChild(annotation);
+      }
+      row.append(this.button('再生', () => this.onPlay(song)),
         this.button('次に再生', () => this.onQueue(song)));
       this.content.appendChild(row);
     }

@@ -45,6 +45,8 @@ export interface Song {
   like_count?: number; // いいね数
   comment_count?: number; // コメント数
   channel_title?: string; // チャンネル名
+  annotation?: import('../domain/listeningTags').VideoAnnotation;
+  listeningTags?: import('../domain/listeningTags').ListeningTag[];
 }
 
 export interface Category {

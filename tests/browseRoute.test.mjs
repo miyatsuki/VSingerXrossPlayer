@@ -27,3 +27,10 @@ test('direct links parse without executing unknown or malformed routes', () => {
   assert.equal(formatVideoMomentHash('abcdefghijk', 83), '#/video/abcdefghijk?t=83');
   assert.equal(formatVideoMomentHash('abcdefghijk', -1), null);
 });
+
+test('verified listening tag filters round-trip without accepting malformed IDs', () => {
+  const route = { kind: 'browse', group: 'songs', query: '', tag: '', artist: '',
+    listeningTags: ['voice-clear', 'mood-night'] };
+  assert.deepEqual(parseBrowseRoute(formatBrowseRoute(route)), route);
+  assert.equal(parseBrowseRoute('#/browse?lt=../../bad'), null);
+});

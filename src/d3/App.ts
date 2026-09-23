@@ -1,5 +1,7 @@
 import { Category, Singer, Song } from '../types';
-import { fetchVideos, fetchSingers, fetchOriginalSongs, fetchSingerMetadata, fetchSingerProfiles, SingerMetadata } from '../api/client';
+import { fetchVideos, fetchSingers, fetchOriginalSongs, fetchSingerMetadata, fetchSingerProfiles, fetchVerifiedAnnotations, SingerMetadata } from '../api/client';
+import { matchesListeningTags } from '../domain/listeningTags';
+import type { ListeningTag, ListeningTagKind } from '../domain/listeningTags';
 import { Catalog, createCatalog, SingerRegistry } from '../domain/catalog';
 import { BrowseGroup, formatBrowseRoute, parseBrowseRoute } from '../state/browseRoute';
 import type { Moment, SavedCollection } from '../storage/libraryStore';
@@ -63,6 +65,9 @@ export class App {
   private selectedTag = '';
   private selectedArtist = '';
   private unseenOnly = false;
+  private listeningTags = new Map<string, ListeningTag>();
+  private selectedListeningTagIds = new Set<string>();
+  private listeningTagCheckboxes = new Map<string, HTMLInputElement>();
   private singers: Singer[] = [];
   private singerMap = new Map<string, Singer>();
   private singerByName = new Map<string, Singer>();
@@ -176,6 +181,16 @@ export class App {
       names => this.expandSingers(names, metadata));
     this.catalog = catalog;
     const apiVideos = Array.from(catalog.videos.values());
+    let annotations: Awaited<ReturnType<typeof fetchVerifiedAnnotations>> = { tags: [], annotations: [] };
+    try {
+      annotations = await fetchVerifiedAnnotations(new Set(apiVideos.map(video => video.video_id)));
+    } catch (error) {
+      console.warn('[App] Verified listening annotations are unavailable:', error);
+    }
+    const usedTagIds = new Set(annotations.annotations.flatMap(item => item.tagIds));
+    this.listeningTags = new Map(annotations.tags.filter(tag => usedTagIds.has(tag.id))
+      .map(tag => [tag.id, tag]));
+    const annotationByVideo = new Map(annotations.annotations.map(item => [item.videoId, item]));
 
     this.similarity = new SingerSimilarity(apiVideos, originalSongs);
 
@@ -243,6 +258,11 @@ export class App {
         like_count: v.like_count,
         comment_count: v.comment_count,
         channel_title: v.channel_title,
+        annotation: annotationByVideo.get(v.video_id),
+        listeningTags: annotationByVideo.get(v.video_id)?.tagIds.flatMap(id => {
+          const tag = this.listeningTags.get(id);
+          return tag ? [tag] : [];
+        }),
         original_song_title: v.original_song_title,
         original_artist_name: originalArtist,
         artist_tags: metadata.artistTags[originalArtist || ''] || metadata.tags[originalArtist || ''] || [],
@@ -394,6 +414,49 @@ export class App {
     };
     unseenLabel.append(this.unseenCheckbox, 'この端末で未聴の歌唱だけ');
     this.filterDetails.append(filterSummary, this.tagSelect, this.artistSelect, unseenLabel);
+    if (this.listeningTags.size) {
+      const tagFilters = document.createElement('div');
+      tagFilters.className = 'browse-listening-tags';
+      const explanation = document.createElement('p');
+      explanation.textContent = '確認済みの動画注釈で絞り込む。同じ種別は「いずれか」、異なる種別は「両方」で探します。';
+      tagFilters.appendChild(explanation);
+      const labels: Record<ListeningTagKind, string> = {
+        voice: '声の印象', expression: '歌唱表現', arrangement: 'アレンジ', mood: '気分・場面',
+      };
+      for (const kind of Object.keys(labels) as ListeningTagKind[]) {
+        const options = Array.from(this.listeningTags.values()).filter(tag => tag.kind === kind);
+        if (!options.length) continue;
+        const group = document.createElement('fieldset');
+        const legend = document.createElement('legend');
+        legend.textContent = labels[kind];
+        group.appendChild(legend);
+        for (const tag of options) {
+          const label = document.createElement('label');
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.value = tag.id;
+          checkbox.onchange = () => {
+            if (checkbox.checked) this.selectedListeningTagIds.add(tag.id);
+            else this.selectedListeningTagIds.delete(tag.id);
+            this.applyUserFilters(true);
+          };
+          this.listeningTagCheckboxes.set(tag.id, checkbox);
+          label.append(checkbox, tag.label);
+          group.appendChild(label);
+        }
+        tagFilters.appendChild(group);
+      }
+      const clear = document.createElement('button');
+      clear.type = 'button';
+      clear.textContent = '歌唱タグの選択を解除';
+      clear.onclick = () => {
+        this.selectedListeningTagIds.clear();
+        for (const checkbox of this.listeningTagCheckboxes.values()) checkbox.checked = false;
+        this.applyUserFilters(true);
+      };
+      tagFilters.appendChild(clear);
+      this.filterDetails.appendChild(tagFilters);
+    }
     this.resultCount = document.createElement('span');
     this.resultCount.className = 'browse-result-count';
     this.resultCount.setAttribute('aria-live', 'polite');
@@ -473,6 +536,7 @@ export class App {
     const hash = formatBrowseRoute({
       kind: 'browse', group, query: this.searchText, tag: this.selectedTag,
       artist: this.selectedArtist, unseen: this.unseenOnly,
+      listeningTags: Array.from(this.selectedListeningTagIds).sort(),
       categoryId: this.navigation?.getCurrentCategory()?.id,
       videoId: this.navigation?.getCurrentItem()?.id,
     });
@@ -501,10 +565,15 @@ export class App {
       this.selectedTag = Array.from(this.tagSelect?.options || []).some(option => option.value === route.tag) ? route.tag : '';
       this.selectedArtist = Array.from(this.artistSelect?.options || []).some(option => option.value === route.artist) ? route.artist : '';
       this.unseenOnly = route.unseen === true;
+      this.selectedListeningTagIds = new Set((route.listeningTags || [])
+        .filter(id => this.listeningTags.has(id)));
       if (this.searchInput) this.searchInput.value = route.query;
       if (this.tagSelect) this.tagSelect.value = this.selectedTag;
       if (this.artistSelect) this.artistSelect.value = this.selectedArtist;
       if (this.unseenCheckbox) this.unseenCheckbox.checked = this.unseenOnly;
+      for (const [id, checkbox] of this.listeningTagCheckboxes) {
+        checkbox.checked = this.selectedListeningTagIds.has(id);
+      }
       this.updateBrowseControls();
       this.updateTransposeButton();
       this.applyFilters();
@@ -554,9 +623,18 @@ export class App {
         if (this.routeNotice) this.routeNotice.textContent = '保存データを読み取れないため、未聴の絞り込みを適用できません。';
       }
     }
+    const selectedTagGroups = new Map<ListeningTagKind, Set<string>>();
+    for (const id of this.selectedListeningTagIds) {
+      const kind = this.listeningTags.get(id)?.kind;
+      if (!kind) continue;
+      const group = selectedTagGroups.get(kind) || new Set<string>();
+      group.add(id);
+      selectedTagGroups.set(kind, group);
+    }
     this.categories = source.flatMap(category => {
       if (mode === 'singers' && this.selectedTag && !category.tags?.includes(this.selectedTag)) return [];
       const items = category.items.filter(song => {
+        if (!matchesListeningTags(song.annotation, selectedTagGroups, this.listeningTags)) return false;
         if (this.unseenOnly && viewedIds.has(song.video_url)) return false;
         if (this.selectedArtist && song.original_artist_name !== this.selectedArtist) return false;
         if (this.selectedTag && !song.artist_tags?.includes(this.selectedTag)
@@ -569,7 +647,12 @@ export class App {
       });
       return items.length ? [{ ...category, items }] : [];
     });
-    if (this.resultCount) this.resultCount.textContent = `${this.categories.length}件${this.categories.length ? '' : ' — 該当なし'}`;
+    if (this.resultCount) {
+      const videoCount = new Set(this.categories.flatMap(category => category.items.map(song => song.video_url))).size;
+      this.resultCount.textContent = selectedTagGroups.size
+        ? `${this.categories.length}件・${videoCount}動画${videoCount ? '' : ' — 該当なし'}`
+        : `${this.categories.length}件${this.categories.length ? '' : ' — 該当なし'}`;
+    }
     this.navigation?.updateCategories(this.categories);
     this.xmbInterface?.setCategories(this.categories);
     this.updatePlaylistButton();

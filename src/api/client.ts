@@ -2,6 +2,8 @@ import { parseOriginalSongs } from '../utils/singerSimilarity';
 import type { OriginalSong } from '../utils/singerSimilarity';
 import type { AIStats, CommentWord } from '../types';
 import { parseSingerProfiles, SingerProfile } from '../domain/catalog';
+import { parseListeningTags, parseVideoAnnotations } from '../domain/listeningTags';
+import type { ListeningTag, VideoAnnotation } from '../domain/listeningTags';
 
 export interface ApiVideo {
   video_id: string;
@@ -67,6 +69,20 @@ export async function fetchSingerProfiles(): Promise<SingerProfile[]> {
   const response = await fetch(`${import.meta.env.BASE_URL}singer-profiles.json`);
   if (!response.ok) throw new Error(`Failed to fetch singer profiles: ${response.status}`);
   return parseSingerProfiles(await response.json());
+}
+
+export async function fetchVerifiedAnnotations(videoIds: Set<string>): Promise<{
+  tags: ListeningTag[]; annotations: VideoAnnotation[];
+}> {
+  const [tagsResponse, annotationsResponse] = await Promise.all([
+    fetch(`${import.meta.env.BASE_URL}listening-tags.json`),
+    fetch(`${import.meta.env.BASE_URL}video-annotations.json`),
+  ]);
+  if (!tagsResponse.ok || !annotationsResponse.ok) throw new Error('歌唱タグを読み込めませんでした');
+  const tags = parseListeningTags(await tagsResponse.json());
+  const annotations = parseVideoAnnotations(await annotationsResponse.json(), tags, videoIds)
+    .filter(item => item.status === 'verified');
+  return { tags, annotations };
 }
 
 export async function fetchOriginalSongs(): Promise<OriginalSong[]> {
