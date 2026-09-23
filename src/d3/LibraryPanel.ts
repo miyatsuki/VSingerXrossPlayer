@@ -7,6 +7,7 @@ export class LibraryPanel {
   private content: HTMLDivElement;
   private status: HTMLParagraphElement;
   private unsubscribe: () => void;
+  private returnFocus: HTMLElement | null = null;
 
   constructor(parent: HTMLElement, private store: LibraryStore, private songs: Map<string, Song>,
     private onPlay: (song: Song) => void) {
@@ -31,8 +32,13 @@ export class LibraryPanel {
     document.addEventListener('keydown', this.handleKeyDown);
   }
 
-  show() { this.panel.hidden = false; this.render(); this.panel.querySelector('button')?.focus(); }
-  hide() { this.panel.hidden = true; }
+  show() {
+    this.returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    this.panel.hidden = false;
+    this.render();
+    this.panel.querySelector('button')?.focus();
+  }
+  hide() { this.panel.hidden = true; this.returnFocus?.focus(); }
 
   private render() {
     try {

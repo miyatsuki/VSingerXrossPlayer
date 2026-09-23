@@ -145,3 +145,26 @@
   .xmb-container .horizontal-axis { top: 315px; }
   .xmb-container .vertical-axis { top: 375px; }
 }
+
+@media (max-width: 720px) {
+  .video-detail-card {
+    bottom: 0 !important;
+    right: 0 !important;
+    width: 100vw !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: 43vh;
+    box-sizing: border-box;
+    overflow: auto;
+    padding: 12px !important;
+    border-radius: 16px 16px 0 0 !important;
+    background: #222 !important;
+  }
+  .video-detail-wordcloud, .video-detail-phrase, .video-detail-avatar, .video-detail-radar { display: none !important; }
+  .video-detail-metadata, .video-detail-actions {
+    position: static !important;
+    width: auto !important;
+  }
+  .video-detail-metadata { min-height: 0 !important; }
+  .video-detail-actions { margin-top: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}

@@ -100,7 +100,8 @@ export class NavigationController {
   private handleKeyDown = (e: KeyboardEvent) => {
     if (!this.isEnabled) return;
     const target = e.target as HTMLElement | null;
-    if (target?.matches('input, select, textarea, [contenteditable="true"]')) return;
+    if (target?.matches('input, select, textarea, [contenteditable="true"]')
+      || target?.closest('[role="dialog"], [aria-label="再生プレーヤー"]')) return;
 
     switch (e.key) {
       case 'ArrowLeft':

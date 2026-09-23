@@ -86,6 +86,7 @@ export class VideoDetailCard {
       width: '280px',
       height: '180px',
     });
+    this.wordCloudContainer.className = 'video-detail-wordcloud';
     this.container.appendChild(this.wordCloudContainer);
 
     // Killer phrase
@@ -106,6 +107,7 @@ export class VideoDetailCard {
         pointerEvents: 'none',
       });
       phraseDiv.textContent = killerPhrase;
+      phraseDiv.className = 'video-detail-phrase';
       this.container.appendChild(phraseDiv);
     }
 
@@ -121,6 +123,7 @@ export class VideoDetailCard {
       border: '2px solid rgba(255, 255, 255, 0.2)',
       background: 'rgba(255, 255, 255, 0.05)',
     });
+    avatarContainer.className = 'video-detail-avatar';
     const avatarImg = document.createElement('img');
     avatarImg.src = singer?.avatar_url || song.thumbnail_url || '/default-avatar.png';
     avatarImg.alt = singer?.name || 'Channel';
@@ -140,6 +143,7 @@ export class VideoDetailCard {
       width: '140px',
       height: '140px',
     });
+    this.radarChartContainer.className = 'video-detail-radar';
     this.container.appendChild(this.radarChartContainer);
 
     // Metadata box
@@ -159,6 +163,7 @@ export class VideoDetailCard {
       fontSize: '11px',
       color: 'rgba(255, 255, 255, 0.9)',
     });
+    metadataBox.className = 'video-detail-metadata';
 
     const addMetadataLine = (label: string, value: string) => {
       const line = document.createElement('div');
@@ -205,6 +210,7 @@ export class VideoDetailCard {
       width: '215px',
       gap: '6px',
     });
+    actions.className = 'video-detail-actions';
     const playButton = document.createElement('button');
     playButton.type = 'button';
     playButton.textContent = 'この動画を再生';

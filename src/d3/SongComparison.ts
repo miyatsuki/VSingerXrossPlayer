@@ -13,6 +13,7 @@ export class SongComparison {
   private selected: Category | null = null;
   private full: Category | null = null;
   private showAll = false;
+  private returnFocus: HTMLElement | null = null;
 
   constructor(parent: HTMLElement, private onPlayAll: (category: Category, videoIds: string[]) => void,
     private onPlay: (song: Song) => void, private onQueue: (song: Song) => void,
@@ -50,6 +51,7 @@ export class SongComparison {
   }
 
   show(selected: Category, full: Category) {
+    this.returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     this.selected = selected;
     this.full = full;
     this.showAll = false;
@@ -59,7 +61,7 @@ export class SongComparison {
     this.panel.querySelector('button')?.focus();
   }
 
-  hide() { this.panel.hidden = true; }
+  hide() { this.panel.hidden = true; this.returnFocus?.focus(); }
 
   private songs(): Song[] {
     const source = this.showAll ? this.full : this.selected;
