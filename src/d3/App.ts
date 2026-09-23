@@ -1,6 +1,5 @@
 import { Category, Singer, Song } from '../types';
 import { fetchCatalogSnapshot, fetchOriginalSongs, fetchOriginalSongDetails, fetchSingerMetadata, fetchSingerProfiles, fetchVideoParticipants, fetchVerifiedAnnotations, fetchEditorialCollections, SingerMetadata } from '../api/client';
-import { matchesListeningTags } from '../domain/listeningTags';
 import { VerifiedTagIndex } from '../domain/tagEvidence';
 import { normalizeAIStats } from '../domain/analysisStats';
 import type { EditorialCollection } from '../domain/editorialCollections';
@@ -8,6 +7,7 @@ import type { OriginalSongDetail } from '../domain/originalSongDetails';
 import type { ListeningTag, ListeningTagKind } from '../domain/listeningTags';
 import { Catalog, createCatalog, resolveOriginalRef, SingerRegistry, videoWithCurrentSingerNames } from '../domain/catalog';
 import { BrowseGroup, formatBrowseRoute, parseBrowseRoute } from '../state/browseRoute';
+import { filterBrowseCategories } from '../state/browseState';
 import type { Moment, SavedCollection } from '../storage/libraryStore';
 import { groupVideosByOriginal } from '../utils/browseGroups';
 import { NavigationController, NavigationState } from './NavigationController';
@@ -724,7 +724,6 @@ export class App {
   private applyFilters() {
     const mode = this.browseMode === 'singers' ? 'singers' : this.songGrouping;
     const source = this.categorySets[mode];
-    const matches = (value: string) => value.normalize('NFKC').toLocaleLowerCase().includes(this.searchText);
     let viewedIds = new Set<string>();
     if (this.unseenOnly) {
       try {
@@ -733,33 +732,15 @@ export class App {
         if (this.routeNotice) this.routeNotice.textContent = '保存データを読み取れないため、未聴の絞り込みを適用できません。';
       }
     }
-    const selectedTagGroups = new Map<ListeningTagKind, Set<string>>();
-    for (const id of this.selectedListeningTagIds) {
-      const kind = this.listeningTags.get(id)?.kind;
-      if (!kind) continue;
-      const group = selectedTagGroups.get(kind) || new Set<string>();
-      group.add(id);
-      selectedTagGroups.set(kind, group);
-    }
-    this.categories = source.flatMap(category => {
-      if (mode === 'singers' && this.selectedTag && !category.tags?.includes(this.selectedTag)) return [];
-      const items = category.items.filter(song => {
-        if (!matchesListeningTags(song.annotation, selectedTagGroups, this.listeningTags)) return false;
-        if (this.unseenOnly && viewedIds.has(song.video_url)) return false;
-        if (this.selectedArtist && song.original_artist_name !== this.selectedArtist) return false;
-        if (this.selectedTag && !song.artist_tags?.includes(this.selectedTag)
-          && !song.singers?.some(name => this.singerByName.get(name)?.tags?.includes(this.selectedTag))) return false;
-        if (!this.searchText) return true;
-        const singer = this.singerMap.get(song.singer_id);
-        return [category.title, song.title, song.original_artist_name || '', singer?.name || '',
-          ...(song.singers || []),
-          ...(category.tags || [])].some(matches);
-      });
-      return items.length ? [{ ...category, items }] : [];
-    });
+    const filtered = filterBrowseCategories(source, {
+      mode, searchText: this.searchText, selectedTag: this.selectedTag,
+      selectedArtist: this.selectedArtist, unseenOnly: this.unseenOnly,
+      selectedListeningTagIds: this.selectedListeningTagIds,
+    }, this.singerMap, this.singerByName, this.listeningTags, viewedIds);
+    this.categories = filtered.categories;
     if (this.resultCount) {
       const videoCount = new Set(this.categories.flatMap(category => category.items.map(song => song.video_url))).size;
-      this.resultCount.textContent = selectedTagGroups.size
+      this.resultCount.textContent = filtered.activeListeningTagGroups
         ? `${this.categories.length}件・${videoCount}動画${videoCount ? '' : ' — 該当なし'}`
         : `${this.categories.length}件${this.categories.length ? '' : ' — 該当なし'}`;
     }
