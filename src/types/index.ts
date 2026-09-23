@@ -28,6 +28,7 @@ export interface Song {
   singer_name?: string;
   singer_avatar?: string;
   singers?: string[];
+  source_singer_names?: string[];
   thumbnail_url?: string;
   ai_tags?: string[];
   ai_stats?: AIStats;

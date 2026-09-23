@@ -1,4 +1,4 @@
-import type { Song } from '../types';
+import type { Singer, Song } from '../types';
 import { LibraryStore } from '../storage/libraryStore';
 import './libraryPanel.css';
 
@@ -10,7 +10,8 @@ export class LibraryPanel {
   private returnFocus: HTMLElement | null = null;
 
   constructor(parent: HTMLElement, private store: LibraryStore, private songs: Map<string, Song>,
-    private onPlay: (song: Song) => void) {
+    private singers: Map<string, Singer>, private onPlay: (song: Song) => void,
+    private onSinger: (name: string) => void) {
     this.panel = document.createElement('div');
     this.panel.className = 'library-panel';
     this.panel.hidden = true;
@@ -48,6 +49,21 @@ export class LibraryPanel {
       const favorites = data.favorites.filter(item => item.ref.kind === 'video').map(item => item.ref.id);
       this.section('お気に入りの歌唱', favorites, videoId => this.store.toggleFavorite({ kind: 'video', id: videoId }));
       this.section('あとで聴く', data.watchLater.map(item => item.videoId), videoId => this.store.toggleWatchLater(videoId));
+      const singerFavorites = data.favorites.filter(item => item.ref.kind === 'singer');
+      const singerHeading = document.createElement('h3');
+      singerHeading.textContent = `お気に入りの歌い手（${singerFavorites.length}人）`;
+      this.content.appendChild(singerHeading);
+      for (const item of singerFavorites) {
+        const singer = this.singers.get(item.ref.id);
+        const row = document.createElement('div');
+        row.className = 'library-row';
+        const label = document.createElement('span');
+        label.textContent = singer?.name || `${item.ref.id}（現在のカタログにない歌い手）`;
+        row.appendChild(label);
+        if (singer) row.appendChild(this.button('作品を見る', () => { this.hide(); this.onSinger(singer.name); }));
+        row.appendChild(this.button('解除', () => this.store.toggleFavorite(item.ref)));
+        this.content.appendChild(row);
+      }
       const historyHeading = document.createElement('h3');
       historyHeading.textContent = `再生履歴（${data.history.length}本）`;
       const historyToggle = this.button(data.recordHistory ? '履歴の記録を停止' : '履歴の記録を再開',

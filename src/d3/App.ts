@@ -14,6 +14,7 @@ import { ColumnPlaylist, columnVideoIds } from './ColumnPlaylist';
 import { SongComparison } from './SongComparison';
 import { LibraryPanel } from './LibraryPanel';
 import { LibraryStore } from '../storage/libraryStore';
+import { SingerPage } from './SingerPage';
 import { loadGoogleIdentity } from '../utils/youtubePlaylist';
 import './browseControls.css';
 
@@ -43,6 +44,8 @@ export class App {
   private comparisonButton: HTMLButtonElement | null = null;
   private libraryButton: HTMLButtonElement | null = null;
   private libraryPanel: LibraryPanel | null = null;
+  private singerPage: SingerPage | null = null;
+  private singerPageButton: HTMLButtonElement | null = null;
   private libraryStore = new LibraryStore();
   private songsByVideo = new Map<string, Song>();
   private searchText = '';
@@ -88,9 +91,12 @@ export class App {
         this.videoDetailCard = new VideoDetailCard(appContainer, song => this.playSong(song),
           song => this.columnPlaylist?.enqueue(song, 'play-next'), this.libraryStore);
         this.libraryPanel = new LibraryPanel(appContainer, this.libraryStore, this.songsByVideo,
-          song => this.playSong(song));
+          this.singerMap, song => this.playSong(song), singer => this.openSinger(singer));
         this.songComparison = new SongComparison(appContainer,
           (category, videoIds) => this.columnPlaylist?.show(category, videoIds),
+          song => this.playSong(song), song => this.columnPlaylist?.enqueue(song, 'play-next'),
+          singer => this.openSinger(singer));
+        this.singerPage = new SingerPage(appContainer, this.libraryStore,
           song => this.playSong(song), song => this.columnPlaylist?.enqueue(song, 'play-next'),
           singer => this.openSinger(singer));
         this.singerDiscovery = new SingerDiscovery(appContainer, this.similarity,
@@ -180,6 +186,7 @@ export class App {
         video_url: youtubeId,
         singer_id: singer.id,
         singers: v.singers,
+        source_singer_names: v.sourceSingerNames,
         published_at: v.published_at,
         ai_stats: v.ai_stats,
         comment_cloud: v.comment_cloud,
@@ -361,8 +368,14 @@ export class App {
     this.libraryButton.className = 'column-playlist-trigger';
     this.libraryButton.textContent = 'マイライブラリ';
     this.libraryButton.onclick = () => this.libraryPanel?.show();
+    this.singerPageButton = document.createElement('button');
+    this.singerPageButton.type = 'button';
+    this.singerPageButton.className = 'column-playlist-trigger';
+    this.singerPageButton.textContent = '歌い手ページ';
+    this.singerPageButton.onclick = () => this.openCurrentSingerPage();
     this.controls.append(this.searchInput, this.groupingSelect, this.filterDetails,
-      this.resultCount, this.playlistButton, this.comparisonButton, this.libraryButton, this.routeNotice);
+      this.resultCount, this.playlistButton, this.comparisonButton, this.singerPageButton,
+      this.libraryButton, this.routeNotice);
     parent.appendChild(this.controls);
     this.updateBrowseControls();
     this.applyFilters();
@@ -484,6 +497,19 @@ export class App {
       this.comparisonButton.hidden = category?.type !== 'songs';
       this.comparisonButton.disabled = category?.type !== 'songs';
     }
+    if (this.singerPageButton) {
+      this.singerPageButton.hidden = category?.type !== 'singers';
+      this.singerPageButton.disabled = category?.type !== 'singers';
+    }
+  }
+
+  private openCurrentSingerPage() {
+    const selected = this.navigation?.getCurrentCategory();
+    const full = this.categorySets.singers.find(category => category.id === selected?.id);
+    if (!full) return;
+    const singerId = full.id.slice('cat_singer_'.length);
+    const singer = this.singerMap.get(singerId);
+    if (singer) this.singerPage?.show(singer, full, this.catalog?.singers.profile(singerId));
   }
 
   private openSinger(name: string) {
@@ -500,6 +526,7 @@ export class App {
     this.updateBrowseControls();
     this.applyUserFilters(true);
     this.navigation?.select(`cat_singer_${singer.id}`);
+    this.openCurrentSingerPage();
   }
 
   private playSong(song: Song) {
@@ -601,6 +628,7 @@ export class App {
     this.singerDiscovery?.destroy();
     this.columnPlaylist?.destroy();
     this.songComparison?.destroy();
+    this.singerPage?.destroy();
     this.libraryPanel?.destroy();
     this.libraryStore.destroy();
     this.transposeButton?.remove();

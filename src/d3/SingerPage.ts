@@ -1,0 +1,163 @@
+import type { Category, Singer, Song } from '../types';
+import type { SingerProfile } from '../domain/catalog';
+import { LibraryStore } from '../storage/libraryStore';
+import { selectSingerSongs, SingerCreditFilter, SingerSongOrder } from '../utils/singerPage';
+import { formatPublishedDate } from '../utils/format';
+import './singerPage.css';
+
+export class SingerPage {
+  private panel: HTMLDivElement;
+  private content: HTMLDivElement;
+  private singer: Singer | null = null;
+  private category: Category | null = null;
+  private profile: SingerProfile | undefined;
+  private order: HTMLSelectElement;
+  private credit: HTMLSelectElement;
+  private unseen: HTMLInputElement;
+  private returnFocus: HTMLElement | null = null;
+  private unsubscribe: () => void;
+
+  constructor(parent: HTMLElement, private library: LibraryStore, private onPlay: (song: Song) => void,
+    private onQueue: (song: Song) => void, private onSinger: (name: string) => void) {
+    this.panel = document.createElement('div');
+    this.panel.className = 'singer-page';
+    this.panel.hidden = true;
+    this.panel.setAttribute('role', 'dialog');
+    this.panel.setAttribute('aria-label', '歌い手ページ');
+    const header = document.createElement('div');
+    header.className = 'singer-page-header';
+    const heading = document.createElement('h2');
+    heading.textContent = '歌い手ページ';
+    header.append(heading, this.button('閉じる', () => this.hide()));
+    const controls = document.createElement('div');
+    controls.className = 'singer-page-controls';
+    this.order = document.createElement('select');
+    this.order.setAttribute('aria-label', '作品の並び順');
+    this.order.add(new Option('新しい順', 'newest'));
+    this.order.add(new Option('古い順', 'oldest'));
+    this.credit = document.createElement('select');
+    this.credit.setAttribute('aria-label', '歌唱形態');
+    this.credit.add(new Option('すべて', 'all'));
+    this.credit.add(new Option('ソロ', 'solo'));
+    this.credit.add(new Option('コラボ', 'collab'));
+    const unseenLabel = document.createElement('label');
+    this.unseen = document.createElement('input');
+    this.unseen.type = 'checkbox';
+    unseenLabel.append(this.unseen, 'この端末で未聴');
+    controls.append(this.order, this.credit, unseenLabel);
+    this.order.onchange = () => this.render();
+    this.credit.onchange = () => this.render();
+    this.unseen.onchange = () => this.render();
+    this.content = document.createElement('div');
+    this.panel.append(header, controls, this.content);
+    parent.appendChild(this.panel);
+    this.unsubscribe = library.subscribe(() => { if (!this.panel.hidden) this.render(); });
+    document.addEventListener('keydown', this.handleKeyDown);
+  }
+
+  show(singer: Singer, category: Category, profile?: SingerProfile) {
+    if (this.panel.hidden) this.returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    this.singer = singer;
+    this.category = category;
+    this.profile = profile;
+    this.order.value = 'newest';
+    this.credit.value = 'all';
+    this.unseen.checked = false;
+    this.panel.hidden = false;
+    this.render();
+    this.panel.querySelector('button')?.focus();
+  }
+
+  hide() { this.panel.hidden = true; this.returnFocus?.focus(); }
+
+  private render() {
+    if (!this.singer || !this.category) return;
+    this.content.replaceChildren();
+    const heading = document.createElement('h2');
+    heading.textContent = this.singer.name;
+    const description = document.createElement('p');
+    description.textContent = this.singer.description || '紹介文はまだありません。';
+    const count = document.createElement('p');
+    count.textContent = `このアプリに収録した歌唱: ${new Set(this.category.items.map(song => song.video_url)).size}本`;
+    this.content.append(heading, description, count);
+    if (this.singer.tags?.length) {
+      const tags = document.createElement('p');
+      tags.textContent = this.singer.tags.join(' · ');
+      this.content.appendChild(tags);
+    }
+    for (const channelId of this.profile?.officialChannelIds || []) {
+      const link = document.createElement('a');
+      link.href = `https://www.youtube.com/channel/${encodeURIComponent(channelId)}`;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = '確認済み公式チャンネル';
+      this.content.appendChild(link);
+    }
+    let history: ReturnType<LibraryStore['read']>['history'] = [];
+    try {
+      const data = this.library.read();
+      history = data.history;
+      const saved = data.favorites.some(item => item.ref.kind === 'singer' && item.ref.id === this.singer!.id);
+      const favorite = this.button(saved ? 'お気に入り歌い手を解除' : '歌い手をお気に入り', () => {
+        try { this.library.toggleFavorite({ kind: 'singer', id: this.singer!.id }); }
+        catch { this.render(); }
+      });
+      this.content.appendChild(favorite);
+    } catch {
+      const warning = document.createElement('p');
+      warning.textContent = 'ライブラリを読み込めません。作品の閲覧と再生は利用できます。';
+      this.content.appendChild(warning);
+    }
+    const unseenIds = this.unseen.checked
+      ? new Set(this.category.items.filter(song => !history.some(item => item.videoId === song.video_url && item.viewed))
+        .map(song => song.video_url)) : undefined;
+    const songs = selectSingerSongs(this.category.items, this.singer.name,
+      this.order.value as SingerSongOrder, this.credit.value as SingerCreditFilter, unseenIds);
+    const listHeading = document.createElement('h3');
+    listHeading.textContent = `収録作品（${songs.length}本）`;
+    this.content.appendChild(listHeading);
+    if (!songs.length) {
+      const empty = document.createElement('p');
+      empty.textContent = 'この条件の作品はありません。';
+      this.content.appendChild(empty);
+    }
+    for (const song of songs) {
+      const row = document.createElement('article');
+      row.className = 'singer-page-row';
+      const title = document.createElement('strong');
+      title.textContent = song.title;
+      const meta = document.createElement('span');
+      meta.textContent = song.published_at ? formatPublishedDate(song.published_at) : '投稿日不明';
+      row.append(title, meta, this.button('再生', () => this.onPlay(song)),
+        this.button('次に再生', () => this.onQueue(song)));
+      this.content.appendChild(row);
+    }
+    const collaborators = new Set(this.category.items.flatMap(song =>
+      song.source_singer_names?.includes(this.singer!.name)
+        ? song.source_singer_names.filter(name => name !== this.singer!.name) : []));
+    if (collaborators.size) {
+      const heading = document.createElement('h3');
+      heading.textContent = '収録動画での共演者';
+      this.content.appendChild(heading);
+      for (const name of collaborators) this.content.appendChild(this.button(name, () => this.onSinger(name)));
+    }
+  }
+
+  private button(label: string, action: () => void): HTMLButtonElement {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label;
+    button.onclick = action;
+    return button;
+  }
+
+  private handleKeyDown = (event: KeyboardEvent) => {
+    if (event.key === 'Escape' && !this.panel.hidden) { event.preventDefault(); this.hide(); }
+  };
+
+  destroy() {
+    this.unsubscribe();
+    document.removeEventListener('keydown', this.handleKeyDown);
+    this.panel.remove();
+  }
+}
