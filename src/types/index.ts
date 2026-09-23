@@ -38,6 +38,7 @@ export interface Song {
   killer_phrase?: string; // Most characteristic phrase for display
   published_at?: string;
   first_seen_at?: string;
+  metadata_updated_at?: string;
   chorus_start_time?: number;  // サビ開始時間（秒）
   chorus_end_time?: number;    // サビ終了時間（秒）
   original_song_title?: string; // 原曲タイトル

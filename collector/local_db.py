@@ -134,6 +134,8 @@ class LocalJsonStore:
                 public_video["participants"] = participants
             if stored_video.get("first_seen_at"):
                 public_video["first_seen_at"] = stored_video["first_seen_at"]
+            if stored_video.get("metadata_updated_at"):
+                public_video["metadata_updated_at"] = stored_video["metadata_updated_at"]
             source_names = stored_video.get("singers")
             if isinstance(source_names, list) and all(isinstance(name, str) for name in source_names):
                 public_video["source_singer_names"] = source_names
@@ -220,7 +222,8 @@ class LocalVideoRepository:
     def upsert_video(self, video):
         channel = self.store.data["videos"].setdefault(video.channel_id, {})
         existing = channel.get(video.video_id, {})
-        first_seen = {"first_seen_at": datetime.now(timezone.utc).isoformat()}
+        observed_at = datetime.now(timezone.utc).isoformat()
+        first_seen = {"first_seen_at": observed_at}
         if video.video_id in channel:
             first_seen = {}
         channel[video.video_id] = existing | {
@@ -241,6 +244,7 @@ class LocalVideoRepository:
             "has_live_streaming_details": getattr(
                 video, "has_live_streaming_details", False
             ),
+            "metadata_updated_at": observed_at,
         } | first_seen
         self.store.save(publish=False)
 

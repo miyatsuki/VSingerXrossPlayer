@@ -347,6 +347,7 @@ export class App {
         participants: v.participants,
         published_at: v.published_at,
         first_seen_at: v.first_seen_at,
+        metadata_updated_at: v.metadata_updated_at,
         ai_stats: normalizeAIStats(v.ai_stats),
         comment_cloud: v.comment_cloud,
         chorus_start_time: v.chorus_start_time,

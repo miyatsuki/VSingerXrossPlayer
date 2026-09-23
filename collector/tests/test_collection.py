@@ -281,6 +281,7 @@ class CollectionTest(unittest.TestCase):
             self.assertEqual(public[0]['participants'][0]['status'], 'confirmed')
             self.assertNotIn('grounding', public[0])
             self.assertIn('first_seen_at', public[0])
+            self.assertIn('metadata_updated_at', public[0])
             self.assertEqual(public[0]['duration'], 200)
             self.assertEqual(public[0]['view_count'], 1)
             self.assertEqual(public[0]['channel_title'], 'Singer')
@@ -317,6 +318,7 @@ class CollectionTest(unittest.TestCase):
                 channel_title='Singer', thumbnail_url='https://example.org/image')
             repo.upsert_video(video)
             first_seen = repo.store.data['videos']['channel']['video']['first_seen_at']
+            first_update = repo.store.data['videos']['channel']['video']['metadata_updated_at']
             repo.update_grounding('channel', 'video', {'status': 'identified'})
             repo.update_song_info('channel', 'video', 'Song', ['Singer'], True,
                                   original_song_id='song-id')
@@ -324,6 +326,7 @@ class CollectionTest(unittest.TestCase):
             video.view_count = 12
             repo.upsert_video(video)
             self.assertEqual(repo.store.data['videos']['channel']['video']['first_seen_at'], first_seen)
+            self.assertGreaterEqual(repo.store.data['videos']['channel']['video']['metadata_updated_at'], first_update)
             stored = repo.get_video('channel', 'video')
             self.assertEqual((stored.video_title, stored.view_count, stored.thumbnail_url),
                              ('updated title', 12, 'https://example.org/image'))

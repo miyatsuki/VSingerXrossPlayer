@@ -217,6 +217,10 @@ export class VideoDetailCard {
     if (song.view_count !== undefined) {
       addMetadataLine('再生数', `${formatViewCount(song.view_count)}回`);
     }
+    if (song.metadata_updated_at) {
+      addMetadataLine('動画情報の取得', new Date(song.metadata_updated_at)
+        .toLocaleString('ja-JP', { dateStyle: 'short', timeStyle: 'short' }));
+    }
 
     this.container.appendChild(metadataBox);
 

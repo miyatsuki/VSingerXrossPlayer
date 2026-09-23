@@ -38,7 +38,10 @@ export function parseCatalogSnapshot(value: unknown, manifest: CatalogManifest):
     || !Array.isArray(snapshot.singers) || snapshot.singers.length !== manifest.singerCount
     || !snapshot.videos.every(video => video && typeof video === 'object'
       && typeof video.video_id === 'string' && /^[a-zA-Z0-9_-]{11}$/.test(video.video_id)
-      && typeof video.video_title === 'string')
+      && typeof video.video_title === 'string'
+      && (video.metadata_updated_at === undefined
+        || typeof video.metadata_updated_at === 'string'
+          && Number.isFinite(Date.parse(video.metadata_updated_at))))
     || new Set(snapshot.videos.map(video => video.video_id)).size !== snapshot.videos.length
     || !snapshot.singers.every(singer => singer && typeof singer === 'object'
       && typeof singer.name === 'string' && !!singer.name.trim()

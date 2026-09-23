@@ -18,6 +18,10 @@ test('a catalog generation is read only when manifest and snapshot agree', () =>
   assert.throws(() => parseCatalogSnapshot({ ...snapshot, videos: [] }, manifest));
   assert.throws(() => parseCatalogSnapshot({ ...snapshot, videos: [snapshot.videos[0], snapshot.videos[0]] },
     { ...manifest, videoCount: 2 }));
+  assert.equal(parseCatalogSnapshot({ ...snapshot, videos: [{ ...snapshot.videos[0],
+    metadata_updated_at: '2026-09-23T00:00:00Z' }] }, manifest).videos.length, 1);
+  assert.throws(() => parseCatalogSnapshot({ ...snapshot, videos: [{ ...snapshot.videos[0],
+    metadata_updated_at: 'unknown' }] }, manifest));
 });
 
 test('checked-in manifest selects an existing, matching public snapshot', () => {
