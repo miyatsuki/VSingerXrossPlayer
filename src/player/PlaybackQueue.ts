@@ -20,6 +20,11 @@ export class PlaybackQueue {
   get current(): QueueEntry | null { return this.entries.find(item => item.entryId === this.activeId) || null; }
   get repeat(): RepeatMode { return this.repeatMode; }
   get shuffle(): boolean { return this.shuffled; }
+  get hasNext(): boolean {
+    const index = this.playOrder.indexOf(this.activeId || '');
+    return index >= 0 && index < this.playOrder.length - 1;
+  }
+  get hasPrevious(): boolean { return this.playOrder.indexOf(this.activeId || '') > 0; }
 
   replace(videoIds: string[], startSeconds?: number, endSeconds?: number): QueueEntry | null {
     this.entries = videoIds.filter(id => videoIdPattern.test(id)).map((videoId, index) => ({

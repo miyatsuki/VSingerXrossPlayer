@@ -39,6 +39,20 @@ test('play-next, move, remove current, and shuffle keep a valid current entry', 
   assert.equal(queue.append('invalid'), null);
 });
 
+test('previous and next availability follows shuffled playback order', () => {
+  const queue = new PlaybackQueue();
+  queue.replace([a, b, c]);
+  queue.setShuffle(true, () => 0);
+  assert.equal(queue.hasPrevious, false);
+  assert.equal(queue.hasNext, true);
+  queue.select(queue.items[2].entryId);
+  assert.equal(queue.hasPrevious, true);
+  assert.equal(queue.hasNext, true);
+  assert.equal(queue.next().videoId, b);
+  assert.equal(queue.hasNext, false);
+  assert.equal(queue.hasPrevious, true);
+});
+
 test('a saved moment attaches its time range only to the first queued video', () => {
   const queue = new PlaybackQueue();
   queue.replace([a, b], 83, 95);
