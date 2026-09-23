@@ -9,9 +9,10 @@
   gap: 8px;
   width: min(780px, calc(100vw - 40px));
 }
+.browse-primary, .browse-actions { display: contents; }
 
-.xmb-container .horizontal-axis { top: 205px; }
-.xmb-container .vertical-axis { top: 265px; }
+.xmb-container .horizontal-axis { top: 235px; }
+.xmb-container .vertical-axis { top: 295px; }
 .xmb-container .category:focus-visible,
 .xmb-container .xmb-item:focus-visible {
   outline: 2px solid #a9e7e1;
@@ -211,7 +212,24 @@
 .column-playlist-save-status a { color: #a9e7e1; }
 
 @media (max-width: 720px) {
-  .browse-controls { top: 116px; justify-content: flex-start; }
+  .browse-controls {
+    top: 116px;
+    justify-content: flex-start;
+    max-height: 190px;
+    overflow-y: auto;
+    background: #1d1d1df0;
+    border-radius: 10px;
+  }
+  .browse-primary { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
+  .browse-actions {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    padding-bottom: 4px;
+  }
+  .browse-actions button { flex: none; white-space: nowrap; }
   .browse-controls input { flex-basis: 100%; }
   .browse-controls select { flex: 1 1 145px; }
   .browse-filters { flex: 1 1 100px; }
@@ -241,4 +259,17 @@
   }
   .video-detail-metadata { min-height: 0 !important; }
   .video-detail-actions { margin-top: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+
+@media (max-width: 720px) and (max-height: 500px) {
+  body { height: auto !important; min-height: 850px; overflow-y: auto !important; }
+  #app { position: relative; min-height: 850px; }
+  .xmb-container { height: 850px !important; }
+  .transpose-trigger, .discovery-trigger, .browse-controls { position: absolute !important; }
+  .video-detail-card {
+    position: absolute !important;
+    top: 525px !important;
+    bottom: auto !important;
+    max-height: none;
+  }
 }

@@ -568,9 +568,14 @@ export class App {
     this.singerPageButton.className = 'column-playlist-trigger';
     this.singerPageButton.textContent = '歌い手ページ';
     this.singerPageButton.onclick = () => this.openCurrentSingerPage();
-    this.controls.append(this.searchInput, this.groupingSelect, this.filterDetails,
-      this.resultCount, this.playlistButton, this.comparisonButton, this.singerPageButton,
-      this.editorialButton, this.omakaseButton, this.libraryButton, this.routeNotice, dataNotice);
+    const primaryControls = document.createElement('div');
+    primaryControls.className = 'browse-primary';
+    primaryControls.append(this.searchInput, this.groupingSelect, this.filterDetails, this.resultCount);
+    const browseActions = document.createElement('div');
+    browseActions.className = 'browse-actions';
+    browseActions.append(this.playlistButton, this.comparisonButton, this.singerPageButton,
+      this.editorialButton, this.omakaseButton, this.libraryButton);
+    this.controls.append(primaryControls, browseActions, this.routeNotice, dataNotice);
     parent.appendChild(this.controls);
     this.updateBrowseControls();
     this.applyFilters();
