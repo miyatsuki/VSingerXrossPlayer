@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import { moduleUrl } from './loadTypeScript.mjs';
 
 const { selectSingerSongs, selectIntroSongs, topOriginalArtists, formatFirstSeenAt,
-  confirmedCollaborations } = await import(moduleUrl(new URL('../src/utils/singerPage.ts', import.meta.url)));
+  confirmedCollaborations, selectDatedContrast, selectTagContrast } = await import(
+  moduleUrl(new URL('../src/utils/singerPage.ts', import.meta.url)));
 const resolverUrl = moduleUrl(new URL('../src/utils/singerSimilarity.ts', import.meta.url));
 const { createCatalog, SingerRegistry } = await import(moduleUrl(new URL('../src/domain/catalog.ts', import.meta.url), {
   '../utils/singerSimilarity': resolverUrl,
@@ -61,6 +62,32 @@ test('intro songs favor existing curated videos then fill gaps from recent uploa
   assert.equal(selectIntroSongs(songs, ['aaaaaaaaaaa']).curatedCount, 1);
   assert.deepEqual(selectIntroSongs(songs).songs.map(song => song.id), ['c', 'b', 'a']);
   assert.deepEqual(selectIntroSongs([], ['missing']).songs, []);
+});
+
+test('dated contrast uses distinct oldest and newest uploads, not app arrival dates', () => {
+  const songs = [
+    { id: 'new', video_url: 'aaaaaaaaaaa', published_at: '2026-01-01', first_seen_at: '2026-01-01' },
+    { id: 'old', video_url: 'bbbbbbbbbbb', published_at: '2020-01-01', first_seen_at: '2026-09-24' },
+    { id: 'middle', video_url: 'ccccccccccc', published_at: '2024-01-01' },
+    { id: 'undated', video_url: 'ddddddddddd' },
+    { id: 'duplicate', video_url: 'bbbbbbbbbbb', published_at: '2020-01-01' },
+  ];
+  assert.deepEqual(selectDatedContrast(songs)?.map(song => song.id), ['old', 'new']);
+  assert.equal(selectDatedContrast([songs[0], songs[3]]), null);
+  assert.equal(selectDatedContrast([{ ...songs[0], video_url: 'eeeeeeeeeee' }, songs[0]]), null);
+});
+
+test('tag contrast requires distinct verified video annotations', () => {
+  const song = (id, tags, status = 'verified') => ({
+    id, video_url: id.repeat(11), published_at: '2026-01-01',
+    annotation: { status }, listeningTags: tags.map(tag => ({ id: tag, label: tag })),
+  });
+  const a = song('a', ['voice-clear']);
+  const b = song('b', ['voice-clear']);
+  const c = song('c', ['arrangement-piano']);
+  const draft = song('d', ['voice-husky'], 'draft');
+  assert.deepEqual(selectTagContrast([a, b, c, draft])?.map(item => item.id), ['a', 'c']);
+  assert.equal(selectTagContrast([a, b, draft]), null);
 });
 
 test('artist tendencies count distinct videos without splitting joint credits', () => {

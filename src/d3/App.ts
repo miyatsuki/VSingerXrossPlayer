@@ -148,7 +148,9 @@ export class App {
           song => this.columnPlaylist?.enqueue(song, 'play-next', this.singerPagePlaybackSource),
           singer => this.openSinger(singer),
           (song, moment) => this.playMoment({ videoId: song.video_url, ...moment }),
-          () => this.handleSingerPageClose());
+          () => this.handleSingerPageClose(),
+          (songs, title) => this.playComparison(songs.map(song => ({ song })), title),
+          this.editorialCollections);
         this.editorialPanel = new EditorialPanel(appContainer, Array.from(this.songsByVideo.values()),
           this.libraryStore, new Map(Array.from(this.singerMap, ([id, singer]) => [id, singer.name])),
           song => this.playSong(song), (category, videoIds) => this.columnPlaylist?.show(category, videoIds),

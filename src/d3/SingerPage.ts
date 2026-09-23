@@ -1,10 +1,13 @@
 import type { Category, Singer, Song } from '../types';
 import type { SingerProfile } from '../domain/catalog';
+import type { EditorialCollection } from '../domain/editorialCollections';
 import { LibraryStore } from '../storage/libraryStore';
-import { selectSingerSongs, selectIntroSongs, topOriginalArtists, formatFirstSeenAt, confirmedCollaborations,
+import { selectSingerSongs, selectIntroSongs, selectDatedContrast, selectTagContrast,
+  topOriginalArtists, formatFirstSeenAt, confirmedCollaborations,
   SingerCreditFilter, SingerSongOrder } from '../utils/singerPage';
 import { formatPublishedDate } from '../utils/format';
 import { publicShareHref } from '../utils/publicShare';
+import { formatEditorialHash } from '../state/browseRoute';
 import type { VideoAnnotation } from '../domain/listeningTags';
 import { ModalPanel } from './ModalPanel';
 import './singerPage.css';
@@ -25,7 +28,9 @@ export class SingerPage {
   constructor(parent: HTMLElement, private library: LibraryStore, private onPlay: (song: Song) => void,
     private onQueue: (song: Song) => void, private onSinger: (name: string) => void,
     private onPlayMoment: (song: Song, moment: NonNullable<VideoAnnotation['moments']>[number]) => void,
-    private onClose?: () => void) {
+    private onClose?: () => void,
+    private onCompare?: (songs: Song[], title: string) => void,
+    private collections: EditorialCollection[] = []) {
     this.panel = document.createElement('div');
     this.panel.className = 'singer-page';
     this.panel.hidden = true;
@@ -147,6 +152,46 @@ export class SingerPage {
       }
       this.content.append(introHeading, introNote, introList);
     }
+    const dated = selectDatedContrast(this.category.items);
+    if (dated) {
+      const heading = document.createElement('h3');
+      heading.textContent = '昔と今を聴き比べる';
+      const note = document.createElement('p');
+      note.textContent = '収録作品の投稿日が最も古い1本と新しい1本です。歌唱の優劣や成長を判定したものではありません。';
+      this.content.append(heading, note,
+        this.pairList(dated, song => `投稿日: ${this.absoluteDate(song.published_at)}`,
+          `${this.singer.name}の昔と今`));
+    }
+    const tagged = selectTagContrast(this.category.items);
+    if (tagged) {
+      const heading = document.createElement('h3');
+      heading.textContent = 'こんな一面も';
+      const note = document.createElement('p');
+      note.textContent = '動画ごとに確認された注釈が異なる2曲です。声質などを歌い手の固定属性とは見なしません。';
+      this.content.append(heading, note,
+        this.pairList(tagged, song => (song.listeningTags || []).map(tag => tag.label).join('・'),
+          `${this.singer.name}の異なる注釈`));
+    }
+    const related = this.collections.filter(collection => collection.singerId === this.singer!.id);
+    if (related.length) {
+      const heading = document.createElement('h3');
+      heading.textContent = 'この歌い手の編集特集';
+      const list = document.createElement('div');
+      list.className = 'singer-page-related';
+      for (const collection of related) {
+        const hash = formatEditorialHash(collection.id);
+        if (!hash) continue;
+        const link = document.createElement('a');
+        link.href = hash;
+        link.textContent = collection.title;
+        const description = document.createElement('span');
+        description.textContent = collection.description;
+        const row = document.createElement('div');
+        row.append(link, description);
+        list.appendChild(row);
+      }
+      this.content.append(heading, list);
+    }
     const artists = topOriginalArtists(this.category.items);
     if (artists.length) {
       const artistHeading = document.createElement('h3');
@@ -251,6 +296,33 @@ export class SingerPage {
     button.textContent = label;
     button.onclick = action;
     return button;
+  }
+
+  private absoluteDate(value?: string): string {
+    return new Intl.DateTimeFormat('ja-JP', { timeZone: 'Asia/Tokyo',
+      year: 'numeric', month: 'numeric', day: 'numeric' }).format(new Date(value!));
+  }
+
+  private pairList(pair: [Song, Song], description: (song: Song) => string,
+    title: string): HTMLDivElement {
+    const list = document.createElement('div');
+    list.className = 'singer-page-intro';
+    for (const song of pair) {
+      const row = document.createElement('div');
+      const name = document.createElement('strong');
+      name.textContent = song.title;
+      const detail = document.createElement('span');
+      detail.textContent = description(song);
+      row.append(name, detail,
+        this.button('再生', () => { this.hide(); this.onPlay(song); }),
+        this.button('次に再生', () => { this.hide(); this.onQueue(song); }));
+      list.appendChild(row);
+    }
+    if (this.onCompare) list.appendChild(this.button('2本を順に聴く', () => {
+      this.hide();
+      this.onCompare?.(pair, title);
+    }));
+    return list;
   }
 
   destroy() {

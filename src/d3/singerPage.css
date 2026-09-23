@@ -11,6 +11,10 @@
 .singer-page-intro { display: grid; gap: 8px; }
 .singer-page-intro > div { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px; border: 1px solid #444; border-radius: 8px; }
 .singer-page-intro strong { flex: 1 1 180px; }
+.singer-page-intro span { color: #bbb; font-size: 13px; }
+.singer-page-related { display: grid; gap: 8px; }
+.singer-page-related > div { display: grid; gap: 4px; padding: 8px; border: 1px solid #444; border-radius: 8px; }
+.singer-page-related span { color: #bbb; font-size: 13px; }
 .singer-page-artists { display: flex; gap: 8px; flex-wrap: wrap; }
 .singer-page-artists button[aria-pressed='true'] { border-color: #a9e7e1; background: #285e59; }
 .singer-page-collaboration { display: grid; gap: 6px; padding: 10px 0; border-bottom: 1px solid #444; }

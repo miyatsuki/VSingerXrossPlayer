@@ -57,6 +57,31 @@ export function selectIntroSongs(songs: readonly Song[], featuredVideoIds: reado
   return { songs: selected, curatedCount };
 }
 
+export function selectDatedContrast(songs: readonly Song[]): [Song, Song] | null {
+  const seen = new Set<string>();
+  const dated = songs.filter(song => {
+    if (seen.has(song.video_url) || dateTimestamp(song.published_at) === null) return false;
+    seen.add(song.video_url);
+    return true;
+  })
+    .sort((a, b) => dateTimestamp(a.published_at)! - dateTimestamp(b.published_at)!
+      || a.video_url.localeCompare(b.video_url));
+  if (dated.length < 2 || dateTimestamp(dated[0].published_at) === dateTimestamp(dated.at(-1)?.published_at)) {
+    return null;
+  }
+  return [dated[0], dated[dated.length - 1]];
+}
+
+export function selectTagContrast(songs: readonly Song[]): [Song, Song] | null {
+  const tagged = selectSingerSongs(songs, [], 'newest', 'all')
+    .filter(song => song.annotation?.status === 'verified' && song.listeningTags?.length);
+  const first = tagged[0];
+  if (!first) return null;
+  const signature = (song: Song) => (song.listeningTags || []).map(tag => tag.id).sort().join('|');
+  const other = tagged.find(song => song.video_url !== first.video_url && signature(song) !== signature(first));
+  return other ? [first, other] : null;
+}
+
 export function topOriginalArtists(songs: readonly Song[], limit = 3): { name: string; count: number }[] {
   const groups = new Map<string, Set<string>>();
   for (const song of songs) {
