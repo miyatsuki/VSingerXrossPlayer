@@ -5,6 +5,8 @@
 
 公開サイト: [https://v-singer-xross-player.vercel.app](https://v-singer-xross-player.vercel.app)
 
+機能拡張の実装計画: [全体の進め方と機能別計画書](docs/implementation-plans/README.md)。計画段階の項目を含み、現在利用できる機能の一覧とは異なります。
+
 ## 特徴
 
 - **XMB風ナビゲーション**: 矢印キーによる直感的な操作（上下左右）。

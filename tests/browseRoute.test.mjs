@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { moduleUrl } from './loadTypeScript.mjs';
+
+const url = moduleUrl(new URL('../src/state/browseRoute.ts', import.meta.url));
+const { parseBrowseRoute, formatBrowseRoute } = await import(url);
+
+test('browse route round-trips Japanese filters and selected video', () => {
+  const route = {
+    kind: 'browse', group: 'artists', query: '初音ミク', tag: 'にじさんじ',
+    artist: 'カンザキイオリ', categoryId: 'cat_song_id:original-a', videoId: 'abcdefghijk',
+  };
+  assert.deepEqual(parseBrowseRoute(formatBrowseRoute(route)), route);
+});
+
+test('direct links parse without executing unknown or malformed routes', () => {
+  assert.deepEqual(parseBrowseRoute('#/video/abcdefghijk')?.videoId, 'abcdefghijk');
+  assert.deepEqual(parseBrowseRoute('#/song/id%3Aoriginal-a')?.originalKey, 'id:original-a');
+  assert.deepEqual(parseBrowseRoute('#/singer/singer-123456789abc')?.singerId, 'singer-123456789abc');
+  assert.equal(parseBrowseRoute('#/video/not-an-id'), null);
+  assert.equal(parseBrowseRoute('#/missing/anything'), null);
+});

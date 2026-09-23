@@ -7,7 +7,7 @@ export class VideoDetailCard {
   private radarChartContainer: HTMLDivElement | null = null;
   private wordCloudContainer: HTMLDivElement | null = null;
 
-  constructor(parentElement: HTMLElement) {
+  constructor(parentElement: HTMLElement, private onPlay: (song: Song) => void) {
     this.container = document.createElement('div');
     this.container.className = 'video-detail-card';
     this.hide(); // Start hidden
@@ -188,6 +188,27 @@ export class VideoDetailCard {
     }
 
     this.container.appendChild(metadataBox);
+
+    const actions = this.createDiv({
+      position: 'absolute',
+      right: '15px',
+      bottom: '15px',
+      display: 'flex',
+      flexDirection: 'column',
+      gap: '8px',
+    });
+    const playButton = document.createElement('button');
+    playButton.type = 'button';
+    playButton.textContent = 'この動画を再生';
+    playButton.setAttribute('aria-label', `${song.title}を再生`);
+    playButton.onclick = () => this.onPlay(song);
+    const youtubeLink = document.createElement('a');
+    youtubeLink.href = `https://www.youtube.com/watch?v=${encodeURIComponent(song.video_url)}`;
+    youtubeLink.target = '_blank';
+    youtubeLink.rel = 'noopener noreferrer';
+    youtubeLink.textContent = 'YouTubeで開く';
+    actions.append(playButton, youtubeLink);
+    this.container.appendChild(actions);
   }
 
   private createDiv(styles: Partial<CSSStyleDeclaration>): HTMLDivElement {

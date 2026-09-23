@@ -1,5 +1,5 @@
 import * as d3 from 'd3';
-import { Category } from '../types';
+import { Category, Song } from '../types';
 import { NavigationController, NavigationState } from './NavigationController';
 
 export class XMBInterface {
@@ -14,7 +14,7 @@ export class XMBInterface {
   private readonly ITEM_HEIGHT = 55;
   private readonly TRANSITION_DURATION = 300;
 
-  constructor(containerId: string, navigation: NavigationController) {
+  constructor(containerId: string, navigation: NavigationController, private onActivate: (song: Song) => void) {
     this.navigation = navigation;
 
     // Create main container
@@ -105,10 +105,20 @@ export class XMBInterface {
     const categoryEnter = categories.enter()
       .append('div')
       .attr('class', 'category')
+      .attr('role', 'button')
+      .attr('tabindex', '0')
       .style('min-width', `${this.CATEGORY_WIDTH}px`)
       .style('display', 'flex')
       .style('flex-direction', 'column')
-      .style('align-items', 'flex-start');
+      .style('align-items', 'flex-start')
+      .style('cursor', 'pointer')
+      .on('click', (_event, category) => this.navigation.select(category.id))
+      .on('keydown', (event, category) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          this.navigation.select(category.id);
+        }
+      });
 
     // Icon
     categoryEnter.append('div')
@@ -190,13 +200,28 @@ export class XMBInterface {
     const itemEnter = itemElements.enter()
       .append('div')
       .attr('class', 'xmb-item')
+      .attr('role', (d) => d._isPlaceholder ? null : 'button')
+      .attr('tabindex', (d) => d._isPlaceholder ? null : '0')
       .style('height', `${this.ITEM_HEIGHT}px`)
       .style('display', 'flex')
       .style('align-items', 'center')
       .style('padding', '0 10px')
       .style('border-radius', '8px')
       .style('transition', 'all 0.2s')
-      .style('cursor', 'pointer');
+      .style('cursor', 'pointer')
+      .on('click', (_event, item) => {
+        if (!item._isPlaceholder && currentCategory) this.navigation.select(currentCategory.id, item.id);
+      })
+      .on('dblclick', (_event, item) => {
+        if (!item._isPlaceholder) this.onActivate(item as Song);
+      })
+      .on('keydown', (event, item) => {
+        if (!item._isPlaceholder && currentCategory && (event.key === 'Enter' || event.key === ' ')) {
+          event.preventDefault();
+          this.navigation.select(currentCategory.id, item.id);
+          if (event.key === 'Enter') this.onActivate(item as Song);
+        }
+      });
 
     // Avatar/thumbnail (hide for placeholder, show image if available)
     itemEnter.append('div')
@@ -233,6 +258,7 @@ export class XMBInterface {
       const item = d3.select(this);
 
       item.style('background', isActive ? 'rgba(255,255,255,0.1)' : 'transparent');
+      item.attr('aria-current', isActive ? 'true' : null);
 
       item.select('.item-name')
         .style('color', isActive ? '#ffffff' : 'rgba(255,255,255,0.9)')
@@ -252,6 +278,7 @@ export class XMBInterface {
   }
 
   private updateActiveStates(state: NavigationState) {
+    const restoreItemFocus = document.activeElement?.classList.contains('xmb-item');
     // Update category active states
     this.horizontalContainer
       .selectAll<HTMLDivElement, Category>('.category')
@@ -266,10 +293,15 @@ export class XMBInterface {
 
         category.select('.category-indicator')
           .style('opacity', isActive ? '1' : '0');
+        category.attr('aria-current', isActive ? 'true' : null);
       });
 
     // Re-render items (styling is applied in renderItems)
     this.renderItems(state);
+    if (restoreItemFocus) {
+      const activeItem = this.verticalContainer.selectAll<HTMLDivElement, unknown>('.xmb-item').nodes()[1];
+      activeItem?.focus();
+    }
   }
 
   destroy() {

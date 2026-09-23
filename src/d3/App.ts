@@ -1,5 +1,7 @@
 import { Category, Singer, Song } from '../types';
-import { fetchVideos, fetchSingers, fetchOriginalSongs, fetchSingerMetadata, SingerMetadata } from '../api/client';
+import { fetchVideos, fetchSingers, fetchOriginalSongs, fetchSingerMetadata, fetchSingerProfiles, SingerMetadata } from '../api/client';
+import { Catalog, createCatalog, SingerRegistry } from '../domain/catalog';
+import { BrowseGroup, formatBrowseRoute, parseBrowseRoute } from '../state/browseRoute';
 import { groupVideosByOriginal } from '../utils/browseGroups';
 import { NavigationController, NavigationState } from './NavigationController';
 import { XMBInterface } from './XMBInterface';
@@ -30,6 +32,7 @@ export class App {
   private artistSelect: HTMLSelectElement | null = null;
   private groupingSelect: HTMLSelectElement | null = null;
   private resultCount: HTMLSpanElement | null = null;
+  private routeNotice: HTMLSpanElement | null = null;
   private playlistButton: HTMLButtonElement | null = null;
   private columnPlaylist: ColumnPlaylist | null = null;
   private searchText = '';
@@ -37,6 +40,9 @@ export class App {
   private selectedArtist = '';
   private singers: Singer[] = [];
   private singerMap = new Map<string, Singer>();
+  private singerByName = new Map<string, Singer>();
+  private catalog: Catalog | null = null;
+  private suppressUrlWrites = false;
   private similarity = new SingerSimilarity([]);
   private singerDiscovery: SingerDiscovery | null = null;
 
@@ -55,7 +61,7 @@ export class App {
       this.navigation = new NavigationController(this.categories);
 
       // Initialize XMB interface
-      this.xmbInterface = new XMBInterface('app', this.navigation);
+      this.xmbInterface = new XMBInterface('app', this.navigation, song => this.playSong(song));
       this.xmbInterface.setCategories(this.categories);
 
       // Initialize video detail card
@@ -69,14 +75,16 @@ export class App {
           this.playlistButton?.focus();
         }, clientId);
         if (clientId) void loadGoogleIdentity().catch(() => undefined);
-        this.videoDetailCard = new VideoDetailCard(appContainer);
+        this.videoDetailCard = new VideoDetailCard(appContainer, song => this.playSong(song));
         this.singerDiscovery = new SingerDiscovery(appContainer, this.similarity,
           () => this.navigation?.disable(), () => this.navigation?.enable());
       }
 
       // Listen to navigation changes
       this.navigation.addListener(this.handleItemSelection);
-      this.handleItemSelection(this.navigation.getState(), this.navigation.getCurrentItem());
+      window.addEventListener('popstate', this.restoreFromUrl);
+      window.addEventListener('hashchange', this.restoreFromUrl);
+      this.restoreFromUrl();
 
       console.log('[App] Initialization complete');
     } catch (error) {
@@ -86,45 +94,56 @@ export class App {
   }
 
   private async loadData() {
-    const [rawVideos, apiSingers, originalSongs, metadata] = await Promise.all([
+    const [rawVideos, apiSingers, originalSongs, metadata, profiles] = await Promise.all([
       fetchVideos(),
       fetchSingers(),
       fetchOriginalSongs(),
       fetchSingerMetadata(),
+      fetchSingerProfiles(),
     ]);
 
-    const apiVideos = rawVideos.map(video => ({
-      ...video,
-      singers: this.expandSingers(video.singers || [], metadata),
-    }));
+    const registry = new SingerRegistry(profiles);
+    const catalog = createCatalog(rawVideos, originalSongs, registry,
+      names => this.expandSingers(names, metadata));
+    this.catalog = catalog;
+    const apiVideos = Array.from(catalog.videos.values());
 
     this.similarity = new SingerSimilarity(apiVideos, originalSongs);
 
     // Build singer map
     const singerMap = new Map<string, Singer>();
+    const singerByName = new Map<string, Singer>();
     apiSingers.filter(s => !metadata.units[s.name]).forEach(s => {
       const name = metadata.aliases[s.name] || s.name;
-      const previous = singerMap.get(name);
-      singerMap.set(name, {
-        id: name,
+      const id = registry.idForName(name);
+      const previous = singerMap.get(id);
+      const singer: Singer = {
+        id,
         name,
         avatar_url: previous?.avatar_url || s.avatar_url || '',
         tags: metadata.tags[name] || [],
-      });
+        description: registry.profile(id)?.description,
+      };
+      singerMap.set(id, singer);
+      singerByName.set(name, singer);
     });
 
     // Ensure all singers from videos exist
     const ensureSinger = (name: string): Singer => {
-      if (singerMap.has(name)) {
-        return singerMap.get(name)!;
+      const known = singerByName.get(name);
+      if (known) {
+        return known;
       }
+      const id = registry.idForName(name);
       const newSinger: Singer = {
-        id: name,
+        id,
         name,
         avatar_url: '',
         tags: metadata.tags[name] || [],
+        description: registry.profile(id)?.description,
       };
-      singerMap.set(name, newSinger);
+      singerMap.set(id, newSinger);
+      singerByName.set(name, newSinger);
       return newSinger;
     };
 
@@ -163,6 +182,7 @@ export class App {
 
     this.singers = Array.from(singerMap.values());
     this.singerMap = singerMap;
+    this.singerByName = singerByName;
 
     // Build song categories
     const songCategories: Category[] = Array.from(groupVideosByOriginal(apiVideos, originalSongs), ([key, group]) => {
@@ -243,7 +263,7 @@ export class App {
     this.transposeButton.onclick = () => {
       this.browseMode = this.browseMode === 'songs' ? 'singers' : 'songs';
       this.updateBrowseControls();
-      this.applyFilters();
+      this.applyUserFilters(true);
       this.updateTransposeButton();
     };
     this.updateTransposeButton();
@@ -260,7 +280,7 @@ export class App {
     this.searchInput.setAttribute('aria-label', '曲名、歌い手、原曲アーティストを検索');
     this.searchInput.oninput = () => {
       this.searchText = this.searchInput?.value.trim().normalize('NFKC').toLocaleLowerCase() || '';
-      this.applyFilters();
+      this.applyUserFilters();
     };
 
     this.groupingSelect = this.makeSelect('XMBの表示単位', [
@@ -269,7 +289,7 @@ export class App {
       this.browseMode = value === 'singers' ? 'singers' : 'songs';
       if (value !== 'singers') this.songGrouping = value === 'artists' ? 'artists' : 'songs';
       this.updateTransposeButton();
-      this.applyFilters();
+      this.applyUserFilters(true);
     });
     this.tagSelect = this.makeSelect('所属・ユニット・レーベル', [
       ['', 'すべてのタグ'],
@@ -280,18 +300,21 @@ export class App {
         .sort((a, b) => a.localeCompare(b, 'ja')).map(tag => [tag, tag] as [string, string]),
     ], value => {
       this.selectedTag = value;
-      this.applyFilters();
+      this.applyUserFilters(true);
     });
     this.artistSelect = this.makeSelect('原曲アーティスト', [
       ['', 'すべての原曲アーティスト'],
       ...this.categorySets.artists.map(category => [category.title, category.title] as [string, string]),
     ], value => {
       this.selectedArtist = value;
-      this.applyFilters();
+      this.applyUserFilters(true);
     });
     this.resultCount = document.createElement('span');
     this.resultCount.className = 'browse-result-count';
     this.resultCount.setAttribute('aria-live', 'polite');
+    this.routeNotice = document.createElement('span');
+    this.routeNotice.className = 'browse-route-notice';
+    this.routeNotice.setAttribute('role', 'status');
     this.playlistButton = document.createElement('button');
     this.playlistButton.type = 'button';
     this.playlistButton.className = 'column-playlist-trigger';
@@ -302,7 +325,7 @@ export class App {
       this.navigation?.disable();
       this.columnPlaylist?.show(category, videoIds);
     };
-    this.controls.append(this.searchInput, this.groupingSelect, this.tagSelect, this.artistSelect, this.resultCount, this.playlistButton);
+    this.controls.append(this.searchInput, this.groupingSelect, this.tagSelect, this.artistSelect, this.resultCount, this.playlistButton, this.routeNotice);
     parent.appendChild(this.controls);
     this.updateBrowseControls();
     this.applyFilters();
@@ -320,6 +343,75 @@ export class App {
     if (this.groupingSelect) this.groupingSelect.value = this.browseMode === 'singers' ? 'singers' : this.songGrouping;
   }
 
+  private applyUserFilters(push = false) {
+    if (this.routeNotice) this.routeNotice.textContent = '';
+    this.suppressUrlWrites = true;
+    this.applyFilters();
+    this.suppressUrlWrites = false;
+    this.writeBrowseUrl(push);
+  }
+
+  private writeBrowseUrl(push = false) {
+    if (this.suppressUrlWrites) return;
+    const group: BrowseGroup = this.browseMode === 'singers' ? 'singers' : this.songGrouping;
+    const hash = formatBrowseRoute({
+      kind: 'browse', group, query: this.searchText, tag: this.selectedTag,
+      artist: this.selectedArtist, categoryId: this.navigation?.getCurrentCategory()?.id,
+      videoId: this.navigation?.getCurrentItem()?.id,
+    });
+    if (`#${window.location.hash.replace(/^#/, '')}` === hash) return;
+    window.history[push ? 'pushState' : 'replaceState'](null, '', hash);
+  }
+
+  private restoreFromUrl = () => {
+    const route = parseBrowseRoute(window.location.hash);
+    if (this.routeNotice) this.routeNotice.textContent = '';
+    this.suppressUrlWrites = true;
+    if (route) {
+      let group = route.group;
+      if (route.kind === 'singer') group = 'singers';
+      if (route.kind === 'song' || route.kind === 'video') group = 'songs';
+      this.browseMode = group === 'singers' ? 'singers' : 'songs';
+      if (group !== 'singers') this.songGrouping = group;
+      this.searchText = route.query.trim().normalize('NFKC').toLocaleLowerCase();
+      this.selectedTag = Array.from(this.tagSelect?.options || []).some(option => option.value === route.tag) ? route.tag : '';
+      this.selectedArtist = Array.from(this.artistSelect?.options || []).some(option => option.value === route.artist) ? route.artist : '';
+      if (this.searchInput) this.searchInput.value = route.query;
+      if (this.tagSelect) this.tagSelect.value = this.selectedTag;
+      if (this.artistSelect) this.artistSelect.value = this.selectedArtist;
+      this.updateBrowseControls();
+      this.updateTransposeButton();
+      this.applyFilters();
+      if (route.kind === 'singer' && route.singerId) {
+        const singerId = this.catalog?.singers.resolve(route.singerId);
+        if (!singerId || !this.navigation?.select(`cat_singer_${singerId}`)) {
+          if (this.routeNotice) this.routeNotice.textContent = 'リンク先の歌い手が見つかりません。検索から探してください。';
+        }
+      } else if (route.kind === 'song' && route.originalKey) {
+        if (!this.navigation?.select(`cat_song_${route.originalKey}`, route.videoId)) {
+          if (this.routeNotice) this.routeNotice.textContent = 'リンク先の曲が見つかりません。検索から探してください。';
+        }
+      } else if (route.kind === 'browse' && route.categoryId) {
+        if (!this.navigation?.select(route.categoryId, route.videoId) && route.videoId) {
+          const category = this.categories.find(item => item.items.some(song => song.id === route.videoId));
+          if (category) this.navigation?.select(category.id, route.videoId);
+          else if (this.routeNotice) this.routeNotice.textContent = 'リンク先の動画が見つかりません。絞り込みを変更してください。';
+        }
+      } else if (route.videoId) {
+        const originalKey = this.catalog?.videos.get(route.videoId)?.originalKey;
+        const category = route.kind === 'video' && originalKey
+          ? this.categories.find(item => item.id === `cat_song_${originalKey}`)
+          : this.categories.find(item => item.items.some(song => song.id === route.videoId));
+        if (category) this.navigation?.select(category.id, route.videoId);
+        else if (this.routeNotice) this.routeNotice.textContent = 'リンク先の動画が見つかりません。検索から探してください。';
+      }
+    } else if (window.location.hash && this.routeNotice) {
+      this.routeNotice.textContent = 'リンクの形式を読み取れませんでした。検索から探してください。';
+    }
+    if (this.navigation) this.handleItemSelection(this.navigation.getState(), this.navigation.getCurrentItem());
+    this.suppressUrlWrites = false;
+  };
+
   private applyFilters() {
     const mode = this.browseMode === 'singers' ? 'singers' : this.songGrouping;
     const source = this.categorySets[mode];
@@ -329,7 +421,7 @@ export class App {
       const items = category.items.filter(song => {
         if (this.selectedArtist && song.original_artist_name !== this.selectedArtist) return false;
         if (this.selectedTag && !song.artist_tags?.includes(this.selectedTag)
-          && !song.singers?.some(name => this.singerMap.get(name)?.tags?.includes(this.selectedTag))) return false;
+          && !song.singers?.some(name => this.singerByName.get(name)?.tags?.includes(this.selectedTag))) return false;
         if (!this.searchText) return true;
         const singer = this.singerMap.get(song.singer_id);
         return [category.title, song.title, song.original_artist_name || '', singer?.name || '',
@@ -353,6 +445,13 @@ export class App {
     this.playlistButton.title = count ? `${category?.title} の動画を順番に再生` : '再生できる動画がありません';
   }
 
+  private playSong(song: Song) {
+    this.navigation?.disable();
+    this.columnPlaylist?.show({
+      id: `single_${song.id}`, title: song.title, items: [song], type: 'songs',
+    }, [song.video_url]);
+  }
+
   private updateTransposeButton() {
     if (!this.transposeButton) return;
     const target = this.browseMode === 'songs' ? '歌手' : '楽曲';
@@ -362,6 +461,7 @@ export class App {
 
   private handleItemSelection = (_state: NavigationState, currentItem: Song | null) => {
     console.log('[App] Item selected:', currentItem?.id);
+    this.writeBrowseUrl();
     this.updatePlaylistButton();
 
     if (!currentItem) {
@@ -437,6 +537,8 @@ export class App {
   }
 
   destroy() {
+    window.removeEventListener('popstate', this.restoreFromUrl);
+    window.removeEventListener('hashchange', this.restoreFromUrl);
     this.navigation?.destroy();
     this.xmbInterface?.destroy();
     this.videoDetailCard?.destroy();

@@ -12,6 +12,24 @@
 
 .xmb-container .horizontal-axis { top: 205px; }
 .xmb-container .vertical-axis { top: 265px; }
+.xmb-container .category:focus-visible,
+.xmb-container .xmb-item:focus-visible {
+  outline: 2px solid #a9e7e1;
+  outline-offset: 3px;
+}
+.video-detail-card button,
+.video-detail-card a {
+  padding: 8px 10px;
+  border: 1px solid #8accc4;
+  border-radius: 8px;
+  background: #285e59;
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
 
 .browse-controls input,
 .browse-controls select,
@@ -38,6 +56,13 @@
   white-space: nowrap;
   font-size: 13px;
 }
+.browse-route-notice {
+  flex-basis: 100%;
+  color: #ffd599;
+  text-align: right;
+  font-size: 13px;
+}
+.browse-route-notice:empty { display: none; }
 
 .column-playlist-overlay {
   position: fixed;

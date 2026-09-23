@@ -1,0 +1,730 @@
+[
+  {
+    "id": "singer-219b6b98fd05",
+    "name": "06noy",
+    "legacyRefs": [
+      "06noy"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-8ba270ab99f0",
+    "name": "Alri",
+    "legacyRefs": [
+      "Alri"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-307c0037e231",
+    "name": "Banzoin Hakka",
+    "legacyRefs": [
+      "Banzoin Hakka"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-45cce9a1f4ec",
+    "name": "CULUA",
+    "legacyRefs": [
+      "CULUA"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-f6ded2c2ff09",
+    "name": "Jurard T Rexford",
+    "legacyRefs": [
+      "Jurard T Rexford"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-d24f634ab64c",
+    "name": "KMNZ NERO",
+    "legacyRefs": [
+      "KMNZ NERO"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-63d3b8019a21",
+    "name": "KMNZ TINA",
+    "legacyRefs": [
+      "KMNZ TINA"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-c3a566d893c3",
+    "name": "MEDA",
+    "legacyRefs": [
+      "MEDA"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-016526330aaf",
+    "name": "neko",
+    "legacyRefs": [
+      "neko"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-8105577a704c",
+    "name": "RISANO",
+    "legacyRefs": [
+      "RISANO"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-9ca0b821e387",
+    "name": "syun",
+    "legacyRefs": [
+      "syun"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-bf8c0cc965ac",
+    "name": "YuNi",
+    "legacyRefs": [
+      "YuNi"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-0d22d8c5ed55",
+    "name": "あくび・でもんすぺーど",
+    "legacyRefs": [
+      "あくび・でもんすぺーど"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-22c0891e6824",
+    "name": "えるの",
+    "legacyRefs": [
+      "えるの"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-22799a3702f5",
+    "name": "える（にじさんじ）",
+    "legacyRefs": [
+      "える（にじさんじ）"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-d477f086fe2d",
+    "name": "くろくも",
+    "legacyRefs": [
+      "くろくも"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-05661ee38d0e",
+    "name": "ばあちゃる",
+    "legacyRefs": [
+      "ばあちゃる"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-46f0921dc19e",
+    "name": "ましろ",
+    "legacyRefs": [
+      "ましろ"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-0e5dfff677d2",
+    "name": "めいちゃん",
+    "legacyRefs": [
+      "めいちゃん"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-3cd93037d6b5",
+    "name": "もっさ",
+    "legacyRefs": [
+      "もっさ"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-375666a628aa",
+    "name": "ゆある",
+    "legacyRefs": [
+      "ゆある"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-8244af806bd2",
+    "name": "ゆきむら。",
+    "legacyRefs": [
+      "ゆきむら。"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-454f30a6518f",
+    "name": "ゆき夜",
+    "legacyRefs": [
+      "ゆき夜"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-f25175e16c9e",
+    "name": "ゆらぎゆら",
+    "legacyRefs": [
+      "ゆらぎゆら"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-fd3c1117023d",
+    "name": "りする",
+    "legacyRefs": [
+      "りする"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-0286d97edb71",
+    "name": "アンジュ・カトリーナ",
+    "legacyRefs": [
+      "アンジュ・カトリーナ"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-28d943cf81a3",
+    "name": "シノダ",
+    "legacyRefs": [
+      "シノダ"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-25c54fedc3be",
+    "name": "ジョー・力一",
+    "legacyRefs": [
+      "ジョー・力一"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-96204412521c",
+    "name": "セラフ・ダズルガーデン",
+    "legacyRefs": [
+      "セラフ・ダズルガーデン"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-21459fd7ed44",
+    "name": "フミ",
+    "legacyRefs": [
+      "フミ"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-8cc163076fb1",
+    "name": "フレン・E・ルスタリオ",
+    "legacyRefs": [
+      "フレン・E・ルスタリオ"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-6090ac8a089a",
+    "name": "ミナミイズミ",
+    "legacyRefs": [
+      "ミナミイズミ"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-b80dc7c84e46",
+    "name": "ミラン・ケストレル",
+    "legacyRefs": [
+      "ミラン・ケストレル"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-67c175f635fe",
+    "name": "メーメントヴァニタス",
+    "legacyRefs": [
+      "メーメントヴァニタス"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-598b94c83079",
+    "name": "不破湊",
+    "legacyRefs": [
+      "不破湊"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-95302d0508b3",
+    "name": "伊波ライ",
+    "legacyRefs": [
+      "伊波ライ"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-f55ced77516f",
+    "name": "伏見ガク",
+    "legacyRefs": [
+      "伏見ガク"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-d182b447219d",
+    "name": "佐倉綾音",
+    "legacyRefs": [
+      "佐倉綾音"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-0c5dbeb544f7",
+    "name": "健屋花那",
+    "legacyRefs": [
+      "健屋花那"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-4f92c0a46024",
+    "name": "前島麻由",
+    "legacyRefs": [
+      "前島麻由"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-dfd412ab816f",
+    "name": "加賀美ハヤト",
+    "legacyRefs": [
+      "加賀美ハヤト"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-7b3baac3b04b",
+    "name": "北見遊征",
+    "legacyRefs": [
+      "北見遊征"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-9e1b56a8bc9e",
+    "name": "可不(KAFU)",
+    "legacyRefs": [
+      "可不(KAFU)"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-2bdcf003d4c7",
+    "name": "叶",
+    "legacyRefs": [
+      "叶"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-91cc5dda36bb",
+    "name": "周央サンゴ",
+    "legacyRefs": [
+      "周央サンゴ"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-779d8f160598",
+    "name": "四宮伊織",
+    "legacyRefs": [
+      "四宮伊織"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-fc3c0f08f666",
+    "name": "壱百満天原サロメ",
+    "legacyRefs": [
+      "壱百満天原サロメ"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-1fbac44720cc",
+    "name": "夢追翔",
+    "legacyRefs": [
+      "夢追翔"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-b9d72d50cb28",
+    "name": "宇佐美リト",
+    "legacyRefs": [
+      "宇佐美リト"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-64c2534eeac7",
+    "name": "宙月ティラ",
+    "legacyRefs": [
+      "宙月ティラ"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-5f34cd839919",
+    "name": "山田",
+    "legacyRefs": [
+      "山田"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-5509889be2b8",
+    "name": "崎山蒼志",
+    "legacyRefs": [
+      "崎山蒼志"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-f2c61f156870",
+    "name": "巫てんり",
+    "legacyRefs": [
+      "巫てんり"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-1aa94c1b92be",
+    "name": "弦月藤士郎",
+    "legacyRefs": [
+      "弦月藤士郎"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-f15ef380db40",
+    "name": "戌亥とこ",
+    "legacyRefs": [
+      "戌亥とこ"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-c406572d10b0",
+    "name": "折咲もしゅ",
+    "legacyRefs": [
+      "折咲もしゅ"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-79b04a65f50a",
+    "name": "星導ショウ",
+    "legacyRefs": [
+      "星導ショウ"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-e578ced2749b",
+    "name": "朝ノ瑠璃",
+    "legacyRefs": [
+      "朝ノ瑠璃"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-4f475660081c",
+    "name": "朱名",
+    "legacyRefs": [
+      "朱名"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-93237bb9f0c7",
+    "name": "栞葉るり",
+    "legacyRefs": [
+      "栞葉るり"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-9451614bab35",
+    "name": "榊ネス",
+    "legacyRefs": [
+      "榊ネス"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-eaabe2c3b40e",
+    "name": "樋口楓",
+    "legacyRefs": [
+      "樋口楓"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-e1dc139d6195",
+    "name": "涅埜レヌ",
+    "legacyRefs": [
+      "涅埜レヌ"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-29a46de722bd",
+    "name": "渚トラウト",
+    "legacyRefs": [
+      "渚トラウト"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-a8fad35612b6",
+    "name": "渡会雲雀",
+    "legacyRefs": [
+      "渡会雲雀"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-5ff376ffc505",
+    "name": "焔魔るり",
+    "legacyRefs": [
+      "焔魔るり"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-dba7714a5fd3",
+    "name": "理芽",
+    "legacyRefs": [
+      "理芽"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-4b9c529b8405",
+    "name": "甲斐田晴",
+    "legacyRefs": [
+      "甲斐田晴"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-b98b6a39f778",
+    "name": "町田ちま",
+    "legacyRefs": [
+      "町田ちま"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-99b271b092a7",
+    "name": "相沢",
+    "legacyRefs": [
+      "相沢"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-f675766cf16a",
+    "name": "相羽ういは",
+    "legacyRefs": [
+      "相羽ういは"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-78aad4d34c14",
+    "name": "石神のぞみ",
+    "legacyRefs": [
+      "石神のぞみ"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-44745bbc6cd3",
+    "name": "社築",
+    "legacyRefs": [
+      "社築"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-f20d70619492",
+    "name": "神聖かまってちゃん",
+    "legacyRefs": [
+      "神聖かまってちゃん"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-0f422086c9a5",
+    "name": "空澄セナ",
+    "legacyRefs": [
+      "空澄セナ"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-66b6655a9288",
+    "name": "緋八マナ",
+    "legacyRefs": [
+      "緋八マナ"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-789e70dc532d",
+    "name": "緑仙",
+    "legacyRefs": [
+      "緑仙"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-bb32b51d0db8",
+    "name": "羽奏こはく",
+    "legacyRefs": [
+      "羽奏こはく"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-c6c7e45fe142",
+    "name": "羽緒",
+    "legacyRefs": [
+      "羽緒"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-b3de8c6525cc",
+    "name": "舞元啓介",
+    "legacyRefs": [
+      "舞元啓介"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-62c8cd454a3e",
+    "name": "花畑チャイカ",
+    "legacyRefs": [
+      "花畑チャイカ"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-b7f85a51c4ab",
+    "name": "花譜",
+    "legacyRefs": [
+      "花譜"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-ec954eb1d4d3",
+    "name": "花鋏キョウ",
+    "legacyRefs": [
+      "花鋏キョウ"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-183549cd923a",
+    "name": "茜音カンナ",
+    "legacyRefs": [
+      "茜音カンナ"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-ae74d5a99c13",
+    "name": "茨むあん",
+    "legacyRefs": [
+      "茨むあん"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-96275487d4a0",
+    "name": "虹深°ぬふ",
+    "legacyRefs": [
+      "虹深°ぬふ"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-6b85bba69d28",
+    "name": "酒寄颯馬",
+    "legacyRefs": [
+      "酒寄颯馬"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-cb3c2881dedf",
+    "name": "長尾景",
+    "legacyRefs": [
+      "長尾景"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-b50750ca2268",
+    "name": "雫",
+    "legacyRefs": [
+      "雫"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-16c3243e67c5",
+    "name": "音ノ瀬らこ",
+    "legacyRefs": [
+      "音ノ瀬らこ"
+    ],
+    "officialChannelIds": []
+  },
+  {
+    "id": "singer-7b828ec5658a",
+    "name": "風楽奏斗",
+    "legacyRefs": [
+      "風楽奏斗"
+    ],
+    "officialChannelIds": []
+  }
+]

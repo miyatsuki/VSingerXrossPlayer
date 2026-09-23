@@ -1,0 +1,109 @@
+# 00 共通データ・状態・URL設計
+
+状態: 一部実装。依存: なし。以降の計画で重複実装を防ぐため最初に実装する。
+
+## 現状と目的
+
+`src/d3/App.ts`が読み込み、歌手名の展開、カテゴリ生成、絞り込み、選択、詳細表示を管理している。`Song`は実質YouTube動画で、原曲そのものとは異なる。歌手IDは現在名前を使う。お気に入りやURLが追加される前に、動画・原曲・歌手の参照と選択／再生の状態を分離する。
+
+## 共通契約
+
+- `videoId`: 既存のYouTube動画ID。コラボでも1動画として扱う。
+- `originalKey`: `OriginalSongResolver.resolve()`のkeyを再利用。照合不能は`video:<videoId>`。原曲ID → 確認済み対応表 → 曲名＋原曲アーティスト → 暫定曲名の既存優先順位を維持する。表示名や短縮したアーティスト名から別のIDを作らない。
+- `singerId`: 新設する公開の編集用台帳`public/singer-profiles.json`に固定IDと正規名・別名を持たせる。自動収集で未登録の歌手には正規名から決定的な暫定参照を作り、後の台帳登録で旧参照を固定IDへ解決できるようにする。チャンネルIDを歌手IDと同一視しない。既存の類似計算には名前を渡すアダプターを残す。
+- `originalKey`が確認済みIDへの移行で変化する場合、旧参照の明示的な移行表と代表`videoId`から解決する。名前の似た曲を推測で移行しない。
+- `sourceSingerNames`と`resolvedSingerIds`を区別する。ユニット展開による参加者候補と、個別動画で確認された共演を区別できるようにする。
+- 時刻は秒、有限の非負数。日付はISO 8601。欠損と0を区別する。共有時刻は整数秒に丸める。
+
+新規型の最小案:
+
+```ts
+type EntityRef =
+  | { kind: 'video'; videoId: string }
+  | { kind: 'original'; originalKey: string; anchorVideoId?: string }
+  | { kind: 'singer'; singerId: string };
+
+interface QueueEntry {
+  entryId: string;
+  videoId: string;
+  startSeconds?: number;
+  endSeconds?: number;
+}
+
+interface PlaybackRequest {
+  entries: QueueEntry[];
+  startEntryId: string;
+  intent: 'replace' | 'append' | 'play-next';
+}
+
+interface SingerProfile {
+  id: string;
+  name: string;
+  legacyRefs: string[];
+  officialChannelIds: string[];
+  description?: string;
+  featuredVideoIds?: string[];
+  sourceUrls?: string[];
+}
+```
+
+これらはUIやJSONの全仕様を列挙したものではない。実装時に検証関数、optional項目、schemaVersionを含む実型を確定し、後続計画で再定義しない。
+
+## collectorと画面の追加フィールド契約
+
+公開スナップショットは既存のsnake_caseを維持し、UIへの変換だけをcatalog境界で行う。以下は追加案であり、00で型・04で出力を揃える。既存配列形式を突然別形式に変更せず、manifestは別ファイルで追加する。
+
+| 公開フィールド案 | UI上の名前 | 用途・欠損時 |
+|---|---|---|
+| `duration` | `durationSeconds` | 秒。現在ApiVideoに定義はあるが公開出力にはない。欠損時は不明 |
+| `first_seen_at` | `firstSeenAt` | このcollectorに最初に収録した日時。既存動画の値を投稿日から捏造しない |
+| `metadata_updated_at` | `metadataUpdatedAt` | 統計・メタデータの取得日時。欠損時は更新日不明 |
+| `source_singer_names` | `sourceSingerNames` | ユニット展開前のクレジット。現在の公開singersだけでは復元できないのでcollectorの確かな記録から出す |
+| `participants` | `participants` | `{ name, status, source_url? }[]`。statusは`confirmed`または`unit-expanded`。裏付けがないものはconfirmedにしない |
+
+既存の`singers`は互換用に残す。participantsがない既存動画は共演根拠の確認状態を不明とし、一覧の所属歌手表示を妨げない。source_urlは公開の根拠リンクだけで、privateなgrounding全文は出さない。AI分析の結果・由来は09で別のバージョン付き契約を定義する。
+
+最初の収録日時が不明な既存動画は「今週追加」の対象に自動混入させない。全体manifestのgenerated_atは収録日時の代替ではない。動画公開日は既存published_atをそのまま保持する。
+
+## 状態の所有者
+
+| 状態 | 所有モジュール案 | 保存 |
+|---|---|---|
+| 動画・原曲・歌手索引 | `src/domain/catalog.ts` | 公開JSONから構築 |
+| 画面、選択、検索、絞り込み | `src/state/browseState.ts` | URL＋必要な表示設定 |
+| 再生中動画、キュー、時刻 | `src/player/PlaybackController.ts` | 実行中。キュー保存は05 |
+| お気に入り、履歴、メモ | `src/storage/libraryStore.ts` | 05の端末保存 |
+| 編集プロフィール、タグ、特集 | `public/*`の編集ファイル | collectorで上書きしない |
+
+`App.ts`は接続を担当し、新機能の処理をすべて追加しない。状態変更の通知方法は小さな購読APIで十分。フレームワーク移行や汎用イベント基盤を目的にしない。表示の移動だけで動画を再生／停止しない。
+
+## URLと復元
+
+静的ホスティングでも直リンク可能なhash形式を初期採用する。例: `/#/video/<videoId>?t=83`、`/#/song?key=<encodedKey>&video=<anchorVideoId>`、`/#/singer/<singerId>`、`/#/feature/<featureId>`、`/#/library`、`/#/browse?q=...&group=songs`。パスとクエリの組み立て・解析は1モジュールに集約する。
+
+検索文字入力はreplace、明示的な画面遷移はpush。戻る／進むで画面と選択を復元する。文字入力中のフォーカスを奪わない。URL表示だけでは自動再生せずcue状態にする。未知のID、無効時刻、古い参照は空画面にせず理由と検索への入口を表示する。
+
+## 実装手順
+
+1. 現在のテストと公開データを確認し、現状の原曲キー・歌手展開結果を小さなfixtureで固定する。
+2. `App.ts`のデータ変換をcatalog生成へ段階的に抽出。`ApiVideo`とUI用型の境界で`originalKey`、duration、参加者参照を保持する。
+3. 台帳のバリデーションと参照解決を実装。既存名参照・別名・ユニットとの衝突を検出する。情報不明なら空値にし、公式リンクを推測で埋めない。
+4. URLルーターとbrowse状態を実装。現在のトップ画面を既定として動作させ、後続画面用の型を用意する。
+5. 既存UIをcatalogと状態へ接続し、表示・絞り込み・類似結果が変わらないことを確認する。
+
+## 受け入れ条件・検証
+
+- [ ] 原曲IDがある同名異曲は別、別名対応は同一、原作者不明は暫定として保持される。
+- [ ] 複数参加者がいても動画数が重複しない。歌手名の変更後も旧参照が解決できる。
+- [ ] 選択中動画と再生中動画を別々に保持できる。
+- [ ] URLの直読み・戻る・進む・日本語・不正値・欠損IDのテストがある。
+- [ ] 新しい編集JSONが空でも既存カタログを閲覧できる。データ形式の破損は明示する。
+- [ ] `npm test`、`npx tsc --noEmit`、`npm run build`を通す。
+
+公開JSONの変更を伴う場合はcollector側の出力とfixtureも揃える。既存の非公開ストアや本番データの一括書き換えをこの基盤変更に混ぜない。
+
+## 2026-09-23時点の実装状況
+
+`public/singer-profiles.json`に現収録91名の固定IDを作成。`src/domain/catalog.ts`で歌手参照・原曲キー・動画索引、`src/state/browseRoute.ts`で閲覧URLの解析と生成を開始。既存XMBの検索・表示切り替え・動画選択のURL復元と直リンクを追加。IDとルートのオフラインテスト、ローカルブラウザーでの検索再読み込み・歌手直リンク確認済み。
+
+残り: `App.ts`からカテゴリ生成を段階的に抽出、全画面共通の閲覧状態モデル、原曲ID移行表、collectorの追加フィールド出力、時刻つきリンクの実際の再生接続。現時点では00完了としない。

@@ -27,3 +27,17 @@ test('arrow navigation wraps and keeps the selected row in range', () => {
   navigation.destroy();
   delete globalThis.window;
 });
+
+test('selects a category and video by stable ID', () => {
+  globalThis.window = { addEventListener() {}, removeEventListener() {} };
+  const navigation = new NavigationController([
+    { id: 'one', items: [{ id: 'a' }] },
+    { id: 'two', items: [{ id: 'b' }, { id: 'c' }] },
+  ]);
+  assert.equal(navigation.select('two', 'c'), true);
+  assert.deepEqual(navigation.getState(), { cursorX: 1, cursorY: 1 });
+  assert.equal(navigation.select('two', 'missing'), false);
+  assert.deepEqual(navigation.getState(), { cursorX: 1, cursorY: 1 });
+  navigation.destroy();
+  delete globalThis.window;
+});

@@ -1,6 +1,7 @@
 import { parseOriginalSongs } from '../utils/singerSimilarity';
 import type { OriginalSong } from '../utils/singerSimilarity';
 import type { AIStats, CommentWord } from '../types';
+import { parseSingerProfiles, SingerProfile } from '../domain/catalog';
 
 export interface ApiVideo {
   video_id: string;
@@ -14,6 +15,7 @@ export interface ApiVideo {
   original_song_title?: string;
   original_artist_name?: string;
   singers?: string[];
+  source_singer_names?: string[];
   tags?: string[];
   ai_stats?: AIStats;
   comment_cloud?: CommentWord[];
@@ -59,6 +61,12 @@ export async function fetchSingers(): Promise<ApiSingerSummary[]> {
   }
   const data = (await res.json()) as ApiSingerSummary[];
   return data;
+}
+
+export async function fetchSingerProfiles(): Promise<SingerProfile[]> {
+  const response = await fetch(`${import.meta.env.BASE_URL}singer-profiles.json`);
+  if (!response.ok) throw new Error(`Failed to fetch singer profiles: ${response.status}`);
+  return parseSingerProfiles(await response.json());
 }
 
 export async function fetchOriginalSongs(): Promise<OriginalSong[]> {

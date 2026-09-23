@@ -57,6 +57,16 @@ export class NavigationController {
     return this.categories[cursorX];
   }
 
+  select(categoryId: string, videoId?: string): boolean {
+    const cursorX = this.categories.findIndex(category => category.id === categoryId);
+    if (cursorX < 0) return false;
+    const cursorY = videoId ? this.categories[cursorX].items.findIndex(item => item.id === videoId) : 0;
+    if (videoId && cursorY < 0) return false;
+    this.state = { cursorX, cursorY: Math.max(0, cursorY) };
+    this.notifyListeners();
+    return true;
+  }
+
   addListener(callback: NavigationCallback) {
     this.listeners.add(callback);
   }
