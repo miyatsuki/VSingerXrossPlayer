@@ -9,6 +9,8 @@ import type { EditorialCollection, EditorialReferences } from '../domain/editori
 import { parseVideoParticipants } from '../domain/videoParticipants';
 import type { VideoParticipant } from '../domain/videoParticipants';
 import { parseCatalogManifest, parseCatalogSnapshot } from '../domain/catalogSnapshot';
+import { parseOriginalSongDetails } from '../domain/originalSongDetails';
+import type { OriginalSongDetail } from '../domain/originalSongDetails';
 
 export interface ApiVideo {
   video_id: string;
@@ -105,4 +107,10 @@ export async function fetchOriginalSongs(): Promise<OriginalSong[]> {
   const res = await fetch(`${import.meta.env.BASE_URL}original-songs.json`);
   if (!res.ok) throw new Error(`Failed to fetch original song catalog: ${res.status}`);
   return parseOriginalSongs(await res.json());
+}
+
+export async function fetchOriginalSongDetails(knownOriginalKeys: ReadonlySet<string>): Promise<Map<string, OriginalSongDetail>> {
+  const response = await fetch(`${import.meta.env.BASE_URL}original-song-details.json`);
+  if (!response.ok) throw new Error(`Failed to fetch original song details: ${response.status}`);
+  return parseOriginalSongDetails(await response.json(), knownOriginalKeys);
 }

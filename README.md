@@ -131,6 +131,8 @@ npm run build
 - ID重複や、同じ別名・動画を複数の原曲へ割り当てた対応表は読み込みエラーになります。
 - コレクターはWeb検索で特定した正式名と原曲アーティストからメタデータ由来のIDを生成し、確認済み対応表のIDを優先します。収集済みデータの一括更新は自動実行しません。
 
+聴き比べ画面の原曲公式動画は [public/original-song-details.json](public/original-song-details.json) に別管理します。各`originalKey`に動画の名称・YouTube URL・公式の出典URL・確認日を登録してください。原曲の照合IDと混ぜず、未登録の曲には公式動画を推測して表示しません。空配列は有効です。破損した場合もカバー一覧は閲覧でき、画面に編集データのエラーを表示します。`npm test`で登録キー・URL・日付を検証します。
+
 収集は `vsxp-register-channel` でチャンネルを登録し、引数なしの `vsxp-collect` で登録済みチャンネルの未確認動画を処理する2段階です。準備・Web grounding・原曲ID付与・再試行は [collector/README.md](collector/README.md) を参照してください。収集にはGemini 3.8 FlashとGPT-6 LunaのAPIキーが必要です。設定例は `collector/.env.example` にあります。
 
 画面は `public/data/manifest.json` が指定する世代別の `public/data/snapshots/<snapshotId>.json` を読みます。動画と歌い手の情報は同じファイルに入るため、公開更新の途中で異なる世代を混ぜません。`videos.json` と `singers.json` はオフラインのレポート用にも出力します。

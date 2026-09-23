@@ -1,9 +1,10 @@
 import { Category, Singer, Song } from '../types';
-import { fetchCatalogSnapshot, fetchOriginalSongs, fetchSingerMetadata, fetchSingerProfiles, fetchVideoParticipants, fetchVerifiedAnnotations, fetchEditorialCollections, SingerMetadata } from '../api/client';
+import { fetchCatalogSnapshot, fetchOriginalSongs, fetchOriginalSongDetails, fetchSingerMetadata, fetchSingerProfiles, fetchVideoParticipants, fetchVerifiedAnnotations, fetchEditorialCollections, SingerMetadata } from '../api/client';
 import { matchesListeningTags } from '../domain/listeningTags';
 import { VerifiedTagIndex } from '../domain/tagEvidence';
 import { normalizeAIStats } from '../domain/analysisStats';
 import type { EditorialCollection } from '../domain/editorialCollections';
+import type { OriginalSongDetail } from '../domain/originalSongDetails';
 import type { ListeningTag, ListeningTagKind } from '../domain/listeningTags';
 import { Catalog, createCatalog, SingerRegistry } from '../domain/catalog';
 import { BrowseGroup, formatBrowseRoute, parseBrowseRoute } from '../state/browseRoute';
@@ -70,6 +71,8 @@ export class App {
   private unseenOnly = false;
   private listeningTags = new Map<string, ListeningTag>();
   private editorialCollections: EditorialCollection[] = [];
+  private originalSongDetails = new Map<string, OriginalSongDetail>();
+  private originalSongDetailsError = false;
   private selectedListeningTagIds = new Set<string>();
   private listeningTagCheckboxes = new Map<string, HTMLInputElement>();
   private singers: Singer[] = [];
@@ -124,7 +127,8 @@ export class App {
           (category, videoIds) => this.columnPlaylist?.show(category, videoIds),
           song => this.playSong(song), song => this.columnPlaylist?.enqueue(song, 'play-next'),
           singer => this.openSinger(singer), (entries, title) => this.playComparison(entries, title),
-          this.libraryStore, (song, moment) => this.playMoment({ videoId: song.video_url, ...moment }));
+          this.libraryStore, (song, moment) => this.playMoment({ videoId: song.video_url, ...moment }),
+          this.originalSongDetails, this.originalSongDetailsError);
         this.singerPage = new SingerPage(appContainer, this.libraryStore,
           song => this.playSong(song), song => this.columnPlaylist?.enqueue(song, 'play-next'),
           singer => this.openSinger(singer),
@@ -195,6 +199,12 @@ export class App {
     const catalog = createCatalog(rawVideos, originalSongs, registry,
       names => this.expandSingers(names, metadata));
     this.catalog = catalog;
+    try {
+      this.originalSongDetails = await fetchOriginalSongDetails(new Set(catalog.originals.keys()));
+    } catch (error) {
+      this.originalSongDetailsError = true;
+      console.warn('[App] Original song details are unavailable:', error);
+    }
     const apiVideos = Array.from(catalog.videos.values());
     try {
       const participants = await fetchVideoParticipants(new Set(apiVideos.map(video => video.video_id)));

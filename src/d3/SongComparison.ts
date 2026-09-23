@@ -6,12 +6,14 @@ import { LibraryStore } from '../storage/libraryStore';
 import type { Moment } from '../storage/libraryStore';
 import { publicShareHref } from '../utils/publicShare';
 import type { VideoAnnotation } from '../domain/listeningTags';
+import type { OriginalSongDetail } from '../domain/originalSongDetails';
 import './songComparison.css';
 
 export class SongComparison {
   private panel: HTMLDivElement;
   private heading: HTMLHeadingElement;
   private description: HTMLParagraphElement;
+  private officialLinks: HTMLDivElement;
   private sort: HTMLSelectElement;
   private list: HTMLDivElement;
   private allButton: HTMLButtonElement;
@@ -30,7 +32,9 @@ export class SongComparison {
     private onPlay: (song: Song) => void, private onQueue: (song: Song) => void,
     private onSinger: (singer: string) => void, private onCompare: (entries: ComparisonEntry[], title: string) => void,
     private library: LibraryStore,
-    private onPlayMoment: (song: Song, moment: NonNullable<VideoAnnotation['moments']>[number]) => void) {
+    private onPlayMoment: (song: Song, moment: NonNullable<VideoAnnotation['moments']>[number]) => void,
+    private originalDetails: ReadonlyMap<string, OriginalSongDetail>,
+    private originalDetailsError = false) {
     this.panel = document.createElement('div');
     this.panel.className = 'song-comparison';
     this.panel.hidden = true;
@@ -52,6 +56,8 @@ export class SongComparison {
     this.shareLink.rel = 'noopener noreferrer';
     header.append(this.heading, this.favoriteButton, this.shareLink, close);
     this.description = document.createElement('p');
+    this.officialLinks = document.createElement('div');
+    this.officialLinks.className = 'song-comparison-official';
     const actions = document.createElement('div');
     actions.className = 'song-comparison-actions';
     this.sort = document.createElement('select');
@@ -80,7 +86,7 @@ export class SongComparison {
     actions.append(this.allButton, this.compareButton);
     this.list = document.createElement('div');
     this.list.className = 'song-comparison-list';
-    this.panel.append(header, this.description, actions, this.list);
+    this.panel.append(header, this.description, this.officialLinks, actions, this.list);
     parent.appendChild(this.panel);
     this.unsubscribe = library.subscribe(() => { if (!this.panel.hidden) this.render(); });
     document.addEventListener('keydown', this.handleKeyDown);
@@ -125,6 +131,7 @@ export class SongComparison {
     const artist = this.selected.artist || '原曲アーティスト未登録';
     const singers = new Set(songs.flatMap(song => song.singers?.length ? song.singers : [song.singer_name || '不明']));
     this.description.textContent = `${artist} · ${songs.length}本 / ${singers.size}人の歌い手`;
+    this.renderOfficialLinks(originalKey);
     this.allButton.hidden = this.selected.items.length === this.full.items.length;
     this.allButton.textContent = this.showAll ? '絞り込み結果に戻る' : `全${this.full.items.length}本を見る（絞り込みを外す）`;
     this.list.replaceChildren();
@@ -149,7 +156,13 @@ export class SongComparison {
       details.append(title, date);
       if (song.annotation?.status === 'verified') {
         const annotation = document.createElement('p');
-        annotation.textContent = `${song.annotation.authorType === 'editor' ? '編集者確認' : '確認済みAI注釈'}: ${song.listeningTags?.map(tag => tag.label).join(' · ') || 'タグなし'}${song.annotation.summary ? ` — ${song.annotation.summary}` : ''}`;
+        const kindLabels = { voice: '声', expression: '歌唱', arrangement: 'アレンジ', mood: '気分' };
+        const tagLabels = (['voice', 'expression', 'arrangement', 'mood'] as const)
+          .map(kind => {
+            const labels = song.listeningTags?.filter(tag => tag.kind === kind).map(tag => tag.label) || [];
+            return labels.length ? `${kindLabels[kind]}: ${labels.join('・')}` : '';
+          }).filter(Boolean);
+        annotation.textContent = `${song.annotation.authorType === 'editor' ? '編集者確認' : '確認済みAI注釈'}: ${tagLabels.join(' / ') || 'タグなし'}${song.annotation.summary ? ` — ${song.annotation.summary}` : ''}`;
         details.appendChild(annotation);
       }
       const singerNames = song.singers?.length ? song.singers : [song.singer_name || '歌い手不明'];
@@ -208,6 +221,43 @@ export class SongComparison {
       this.list.appendChild(row);
     }
     this.updateCompareButton();
+  }
+
+  private renderOfficialLinks(originalKey: string) {
+    this.officialLinks.replaceChildren();
+    const heading = document.createElement('h3');
+    heading.textContent = '原曲の公式動画';
+    this.officialLinks.appendChild(heading);
+    if (this.originalDetailsError) {
+      const notice = document.createElement('p');
+      notice.textContent = '公式動画の編集データを読み取れませんでした。カバーの聴き比べは利用できます。';
+      this.officialLinks.appendChild(notice);
+      return;
+    }
+    const detail = this.originalDetails.get(originalKey);
+    if (!detail) {
+      const notice = document.createElement('p');
+      notice.textContent = '公式動画は未登録です。確認できたリンクだけを掲載します。';
+      this.officialLinks.appendChild(notice);
+      return;
+    }
+    const list = document.createElement('ul');
+    for (const video of detail.officialVideos) {
+      const item = document.createElement('li');
+      const link = document.createElement('a');
+      link.href = video.url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = video.label;
+      const source = document.createElement('a');
+      source.href = video.sourceUrl;
+      source.target = '_blank';
+      source.rel = 'noopener noreferrer';
+      source.textContent = '出典';
+      item.append(link, ' · ', source, ` · ${video.reviewedAt}確認`);
+      list.appendChild(item);
+    }
+    this.officialLinks.appendChild(list);
   }
 
   private updateCompareButton() {

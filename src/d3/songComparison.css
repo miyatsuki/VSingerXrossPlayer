@@ -13,4 +13,10 @@
 .song-comparison-row-actions label { display: inline-flex; align-items: center; gap: 6px; }
 .song-comparison button:disabled { opacity: .5; cursor: not-allowed; }
 .song-comparison-header a { color: #a9e7e1; }
+.song-comparison-official { margin: 12px 0; padding: 12px 16px; border: 1px solid #46545a; border-radius: 10px; background: #253035; }
+.song-comparison-official h3 { margin: 0 0 8px; font-size: 15px; }
+.song-comparison-official p, .song-comparison-official ul { margin: 0; }
+.song-comparison-official ul { padding-left: 20px; }
+.song-comparison-official li + li { margin-top: 6px; }
+.song-comparison-official a { color: #a9e7e1; }
 @media (max-width: 720px) { .song-comparison { inset: 0; padding: 16px; border-radius: 0; } .song-comparison-row { grid-template-columns: 100px minmax(0, 1fr); } .song-comparison-row img { width: 100px; } .song-comparison-row-actions { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; } }

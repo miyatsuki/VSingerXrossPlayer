@@ -164,7 +164,8 @@ class CollectionTest(unittest.TestCase):
             curated = {
                 name: '[{"editorNote":"keep exactly"}]'
                 for name in ('video-annotations.json', 'editorial-collections.json',
-                             'original-songs.json', 'singer-profiles.json')
+                             'original-songs.json', 'original-song-details.json',
+                             'singer-profiles.json')
             }
             curated['video-participants.json'] = '[]'
             curated['singer-metadata.json'] = '{"aliases":{},"units":{},"editorNote":"keep exactly"}'
