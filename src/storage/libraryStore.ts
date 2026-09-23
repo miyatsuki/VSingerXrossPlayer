@@ -255,6 +255,17 @@ export class LibraryStore {
     this.write(data);
   }
 
+  updateMoment(id: string, input: Pick<Moment, 'startSeconds' | 'endSeconds' | 'label' | 'note'>): Moment {
+    const data = this.read();
+    const index = data.moments.findIndex(item => item.id === id);
+    if (index < 0) throw new Error('好きな瞬間が見つかりません');
+    const updated: Moment = { ...data.moments[index], ...input, updatedAt: new Date().toISOString() };
+    const checked = parseLibrary(JSON.stringify({ ...emptyLibrary(), moments: [updated] })).moments[0];
+    data.moments[index] = checked;
+    this.write(data);
+    return checked;
+  }
+
   saveCollection(name: string, entries: readonly SavedCollectionEntry[], description = ''): SavedCollection {
     const now = new Date().toISOString();
     const collection: SavedCollection = {

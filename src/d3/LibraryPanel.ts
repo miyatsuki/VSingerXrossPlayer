@@ -112,7 +112,9 @@ export class LibraryPanel {
         const youtube = document.createElement('a');
         youtube.href = `https://www.youtube.com/watch?v=${encodeURIComponent(moment.videoId)}&t=${Math.floor(moment.startSeconds)}s`;
         youtube.target = '_blank'; youtube.rel = 'noopener noreferrer'; youtube.textContent = 'YouTube';
-        row.append(youtube, this.button('削除', () => this.store.removeMoment(moment.id)));
+        row.append(youtube, this.button('編集', () => this.showMomentEditor(row, moment)));
+        if (hash) row.appendChild(this.button('リンクをコピー', () => { void this.copyMomentLink(row, hash); }));
+        row.appendChild(this.button('削除', () => this.store.removeMoment(moment.id)));
         this.content.appendChild(row);
       }
       const collectionHeading = document.createElement('h3');
@@ -135,6 +137,64 @@ export class LibraryPanel {
       this.status.textContent = error instanceof Error ? error.message : 'ライブラリを読み込めませんでした';
       this.content.replaceChildren();
       this.renderDataTransfer(null);
+    }
+  }
+
+  private showMomentEditor(row: HTMLDivElement, moment: Moment) {
+    if (row.querySelector('form')) return;
+    const form = document.createElement('form');
+    form.className = 'library-moment-editor';
+    const label = document.createElement('input');
+    label.setAttribute('aria-label', '好きな瞬間の名前');
+    label.maxLength = 80;
+    label.value = moment.label;
+    const start = document.createElement('input');
+    start.type = 'number'; start.min = '0'; start.step = '1'; start.required = true;
+    start.setAttribute('aria-label', '開始秒');
+    start.value = String(moment.startSeconds);
+    const end = document.createElement('input');
+    end.type = 'number'; end.min = '0'; end.step = '1';
+    end.setAttribute('aria-label', '終了秒（任意）');
+    end.value = moment.endSeconds === undefined ? '' : String(moment.endSeconds);
+    const note = document.createElement('textarea');
+    note.setAttribute('aria-label', '個人メモ');
+    note.maxLength = 500;
+    note.value = moment.note;
+    const message = document.createElement('span');
+    message.setAttribute('role', 'status');
+    form.onsubmit = event => {
+      event.preventDefault();
+      try {
+        this.store.updateMoment(moment.id, {
+          startSeconds: Number(start.value), endSeconds: end.value ? Number(end.value) : undefined,
+          label: label.value.trim(), note: note.value.trim(),
+        });
+        this.status.textContent = '好きな瞬間を更新しました';
+      } catch (error) {
+        message.textContent = error instanceof Error ? error.message : '更新できませんでした';
+      }
+    };
+    const save = document.createElement('button');
+    save.type = 'submit'; save.textContent = '変更を保存';
+    form.append(label, start, end, note, save, this.button('キャンセル', () => form.remove()), message);
+    row.appendChild(form);
+    label.focus();
+  }
+
+  private async copyMomentLink(row: HTMLDivElement, hash: string) {
+    const url = `${window.location.origin}${window.location.pathname}${hash}`;
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('コピーを利用できません');
+      await navigator.clipboard.writeText(url);
+      this.status.textContent = 'メモを含まないリンクをコピーしました';
+    } catch {
+      const fallback = document.createElement('input');
+      fallback.type = 'text'; fallback.readOnly = true;
+      fallback.setAttribute('aria-label', 'コピー用のアプリ内リンク');
+      fallback.value = url;
+      row.appendChild(fallback);
+      fallback.select();
+      this.status.textContent = '自動コピーできませんでした。選択されたリンクをコピーしてください';
     }
   }
 

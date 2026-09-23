@@ -10,4 +10,7 @@
 .library-transfer label { display: block; margin: 12px 0; }
 .library-transfer input { display: block; max-width: 100%; margin-top: 6px; }
 .library-import-preview { padding: 0 12px; border-left: 3px solid #80cfc8; }
+.library-moment-editor { display: flex; flex: 1 1 100%; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px; border: 1px solid #555; border-radius: 8px; }
+.library-moment-editor input[type='number'] { width: 90px; }
+.library-moment-editor textarea { flex: 1 1 220px; min-height: 44px; }
 @media (max-width: 720px) { .library-panel { inset: 0; padding: 16px; border-radius: 0; } }

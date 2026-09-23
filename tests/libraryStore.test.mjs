@@ -77,6 +77,15 @@ test('moments validate time range and keep private notes out of share links', ()
     label: 'ラスサビ', note: '個人メモ' };
   const moment = store.saveMoment(input);
   assert.equal(store.read().moments[0].id, moment.id);
+  const edited = store.updateMoment(moment.id, {
+    startSeconds: 90, endSeconds: 108, label: '伸ばし', note: '後半の声',
+  });
+  assert.equal(edited.id, moment.id);
+  assert.equal(store.read().moments[0].startSeconds, 90);
+  assert.throws(() => store.updateMoment(moment.id, {
+    startSeconds: 110, endSeconds: 108, label: '不正', note: '',
+  }));
+  assert.equal(store.read().moments[0].startSeconds, 90);
   assert.throws(() => store.saveMoment({ ...input, endSeconds: 80 }));
   assert.equal(store.read().moments.length, 1);
   store.removeMoment(moment.id);
