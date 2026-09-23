@@ -142,6 +142,10 @@
 .column-playlist-queue li > button[aria-current='true'] { border-color: #a9e7e1; }
 .column-playlist-queue a { color: #a9e7e1; }
 .column-playlist-queue button:disabled { opacity: 0.45; cursor: default; }
+.column-playlist-moments { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+.column-playlist-moments h3, .column-playlist-moments textarea, .column-playlist-moments p { grid-column: 1 / -1; margin: 0; }
+.column-playlist-moments input, .column-playlist-moments textarea { min-width: 0; padding: 8px; border: 1px solid #777; border-radius: 8px; background: #303030; color: white; }
+.column-playlist-moments button { padding: 8px; border: 1px solid #777; border-radius: 8px; background: #303030; color: white; cursor: pointer; }
 @media (max-width: 720px) {
   .column-playlist-panel { left: 0; bottom: 0; width: 100vw; max-height: 82vh; border-radius: 16px 16px 0 0; }
 }

@@ -10,6 +10,7 @@ export interface BrowseRoute {
   videoId?: string;
   originalKey?: string;
   singerId?: string;
+  startSeconds?: number;
 }
 
 const videoIdPattern = /^[a-zA-Z0-9_-]{11}$/;
@@ -40,7 +41,10 @@ export function parseBrowseRoute(hash: string): BrowseRoute | null {
   let id: string;
   try { id = decodeURIComponent(parts[1]); } catch { return null; }
   if (parts[0] === 'video' && videoIdPattern.test(id)) {
-    return { ...route, kind: 'video', videoId: id };
+    const time = url.searchParams.get('t');
+    if (time !== null && (!/^\d{1,6}$/.test(time) || Number(time) > 86400)) return null;
+    return { ...route, kind: 'video', videoId: id,
+      ...(time !== null ? { startSeconds: Number(time) } : {}) };
   }
   if (parts[0] === 'song' && id && id.length <= 256) {
     return { ...route, kind: 'song', originalKey: id, videoId: url.searchParams.get('video') || undefined };
@@ -49,6 +53,12 @@ export function parseBrowseRoute(hash: string): BrowseRoute | null {
     return { ...route, kind: 'singer', singerId: id };
   }
   return null;
+}
+
+export function formatVideoMomentHash(videoId: string, startSeconds: number): string | null {
+  if (!videoIdPattern.test(videoId) || !Number.isInteger(startSeconds)
+    || startSeconds < 0 || startSeconds > 86400) return null;
+  return `#/video/${videoId}?t=${startSeconds}`;
 }
 
 export function formatBrowseRoute(route: BrowseRoute): string {

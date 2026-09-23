@@ -1,5 +1,7 @@
 import type { Singer, Song } from '../types';
 import { LibraryStore } from '../storage/libraryStore';
+import type { Moment } from '../storage/libraryStore';
+import { formatVideoMomentHash } from '../state/browseRoute';
 import './libraryPanel.css';
 
 export class LibraryPanel {
@@ -11,7 +13,7 @@ export class LibraryPanel {
 
   constructor(parent: HTMLElement, private store: LibraryStore, private songs: Map<string, Song>,
     private singers: Map<string, Singer>, private onPlay: (song: Song) => void,
-    private onSinger: (name: string) => void) {
+    private onSinger: (name: string) => void, private onMoment: (moment: Moment) => void) {
     this.panel = document.createElement('div');
     this.panel.className = 'library-panel';
     this.panel.hidden = true;
@@ -78,6 +80,36 @@ export class LibraryPanel {
         row.appendChild(label);
         if (song) row.appendChild(this.button('再生', () => this.onPlay(song)));
         row.appendChild(this.button('履歴から削除', () => this.store.removeHistory(item.videoId)));
+        this.content.appendChild(row);
+      }
+      const momentHeading = document.createElement('h3');
+      momentHeading.textContent = `好きな瞬間（${data.moments.length}件）`;
+      this.content.appendChild(momentHeading);
+      for (const moment of data.moments) {
+        const row = document.createElement('div');
+        row.className = 'library-row';
+        const label = document.createElement('span');
+        label.textContent = `${moment.label} · ${this.songs.get(moment.videoId)?.title || moment.videoId} · ${Math.floor(moment.startSeconds)}秒`;
+        row.appendChild(label);
+        if (moment.note) {
+          const note = document.createElement('small');
+          note.textContent = moment.note;
+          row.appendChild(note);
+        }
+        if (this.songs.has(moment.videoId)) row.appendChild(this.button('ここから再生', () => this.onMoment(moment)));
+        const hash = formatVideoMomentHash(moment.videoId, Math.floor(moment.startSeconds));
+        if (hash) {
+          const link = document.createElement('a');
+          link.href = hash;
+          link.textContent = 'アプリ内リンク';
+          link.title = '個人メモはリンクに含まれません';
+          link.onclick = () => this.hide();
+          row.appendChild(link);
+        }
+        const youtube = document.createElement('a');
+        youtube.href = `https://www.youtube.com/watch?v=${encodeURIComponent(moment.videoId)}&t=${Math.floor(moment.startSeconds)}s`;
+        youtube.target = '_blank'; youtube.rel = 'noopener noreferrer'; youtube.textContent = 'YouTube';
+        row.append(youtube, this.button('削除', () => this.store.removeMoment(moment.id)));
         this.content.appendChild(row);
       }
     } catch (error) {

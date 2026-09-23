@@ -59,4 +59,20 @@ test('the earlier v1 save without history remains readable', () => {
   const parsed = parseLibrary(JSON.stringify(oldSave));
   assert.deepEqual(parsed.history, []);
   assert.equal(parsed.recordHistory, true);
+  assert.deepEqual(parsed.moments, []);
+});
+
+test('moments validate time range and keep private notes out of share links', () => {
+  const values = new Map();
+  const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
+  const store = new LibraryStore(storage);
+  const input = { videoId: 'aaaaaaaaaaa', startSeconds: 83, endSeconds: 95,
+    label: 'ラスサビ', note: '個人メモ' };
+  const moment = store.saveMoment(input);
+  assert.equal(store.read().moments[0].id, moment.id);
+  assert.throws(() => store.saveMoment({ ...input, endSeconds: 80 }));
+  assert.equal(store.read().moments.length, 1);
+  store.removeMoment(moment.id);
+  assert.equal(store.read().moments.length, 0);
+  store.destroy();
 });

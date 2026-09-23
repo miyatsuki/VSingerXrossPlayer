@@ -21,9 +21,10 @@ export class PlaybackQueue {
   get repeat(): RepeatMode { return this.repeatMode; }
   get shuffle(): boolean { return this.shuffled; }
 
-  replace(videoIds: string[]): QueueEntry | null {
-    this.entries = videoIds.filter(id => videoIdPattern.test(id)).map(videoId => ({
+  replace(videoIds: string[], startSeconds?: number, endSeconds?: number): QueueEntry | null {
+    this.entries = videoIds.filter(id => videoIdPattern.test(id)).map((videoId, index) => ({
       entryId: crypto.randomUUID(), videoId,
+      ...(index === 0 && startSeconds !== undefined ? { startSeconds, endSeconds } : {}),
     }));
     this.activeId = this.entries[0]?.entryId || null;
     this.resetOrder();

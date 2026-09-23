@@ -34,6 +34,7 @@ export class ColumnPlaylist {
   private trackingVideoId: string | null = null;
   private lastPosition = 0;
   private lastSampleAt = 0;
+  private momentStatus: HTMLParagraphElement | null = null;
 
   constructor(parent: HTMLElement, private onClose: () => void, private clientId?: string,
     private library?: LibraryStore) {
@@ -79,6 +80,46 @@ export class ColumnPlaylist {
     this.list = document.createElement('ol');
     this.list.className = 'column-playlist-queue';
     this.panel.append(header, mount, controls, this.status, this.list);
+    if (this.library) {
+      const moments = document.createElement('div');
+      moments.className = 'column-playlist-moments';
+      const heading = document.createElement('h3');
+      heading.textContent = '好きな瞬間を残す';
+      const label = document.createElement('input');
+      label.placeholder = '短い名前（任意）';
+      label.setAttribute('aria-label', '好きな瞬間の名前');
+      label.maxLength = 80;
+      const start = document.createElement('input');
+      start.type = 'number'; start.min = '0'; start.step = '1'; start.value = '0';
+      start.setAttribute('aria-label', '開始秒');
+      const end = document.createElement('input');
+      end.type = 'number'; end.min = '0'; end.step = '1';
+      end.placeholder = '終了秒（任意）';
+      end.setAttribute('aria-label', '終了秒');
+      const note = document.createElement('textarea');
+      note.placeholder = '好きな理由や聴きどころ（任意・共有しません）';
+      note.setAttribute('aria-label', '個人メモ');
+      note.maxLength = 500;
+      const message = document.createElement('p');
+      message.setAttribute('role', 'status');
+      this.momentStatus = message;
+      moments.append(heading, label, start, this.button('現在位置', () => {
+        start.value = String(Math.floor(this.player.getCurrentTime()));
+      }), end, note, this.button('この瞬間を保存', () => {
+        const current = this.queue.current;
+        if (!current) return;
+        try {
+          this.library!.saveMoment({ videoId: current.videoId, startSeconds: Number(start.value),
+            endSeconds: end.value ? Number(end.value) : undefined,
+            label: label.value.trim() || '好きな瞬間', note: note.value.trim() });
+          message.textContent = 'ライブラリに保存しました';
+          label.value = ''; note.value = ''; end.value = '';
+        } catch (error) {
+          message.textContent = error instanceof Error ? error.message : '保存できませんでした';
+        }
+      }), message);
+      this.panel.appendChild(moments);
+    }
     if (clientId) {
       this.saveButton = this.button('YouTube に保存（非公開）', () => { void this.save(); });
       this.saveButton.className = 'column-playlist-save';
@@ -91,12 +132,13 @@ export class ColumnPlaylist {
     document.addEventListener('keydown', this.handleKeyDown);
   }
 
-  show(category: Category, videoIds: string[]) {
+  show(category: Category, videoIds: string[], startSeconds?: number, endSeconds?: number) {
     this.stopTracking();
     this.category = category;
+    if (this.momentStatus) this.momentStatus.textContent = '';
     this.songsByVideoId = new Map(category.items.map(song => [song.video_url, song]));
     this.failedEntries.clear();
-    this.queue.replace(videoIds);
+    this.queue.replace(videoIds, startSeconds, endSeconds);
     this.title.textContent = category.type === 'artists'
       ? `${category.title} の楽曲を歌った動画` : `${category.title} の歌ってみた`;
     this.panel.hidden = false;
@@ -277,6 +319,14 @@ export class ColumnPlaylist {
     }
     this.lastPosition = position;
     this.lastSampleAt = now;
+    const endSeconds = this.queue.current?.endSeconds;
+    if (endSeconds !== undefined && position >= endSeconds) {
+      if (this.historyTimer !== null) window.clearInterval(this.historyTimer);
+      this.historyTimer = null;
+      this.trackingVideoId = null;
+      this.player.pause();
+      this.status.textContent = '保存した区間の終わりです';
+    }
   }
 
   private stopTracking() {

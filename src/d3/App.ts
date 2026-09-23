@@ -2,6 +2,7 @@ import { Category, Singer, Song } from '../types';
 import { fetchVideos, fetchSingers, fetchOriginalSongs, fetchSingerMetadata, fetchSingerProfiles, SingerMetadata } from '../api/client';
 import { Catalog, createCatalog, SingerRegistry } from '../domain/catalog';
 import { BrowseGroup, formatBrowseRoute, parseBrowseRoute } from '../state/browseRoute';
+import type { Moment } from '../storage/libraryStore';
 import { groupVideosByOriginal } from '../utils/browseGroups';
 import { NavigationController, NavigationState } from './NavigationController';
 import { XMBInterface } from './XMBInterface';
@@ -91,7 +92,8 @@ export class App {
         this.videoDetailCard = new VideoDetailCard(appContainer, song => this.playSong(song),
           song => this.columnPlaylist?.enqueue(song, 'play-next'), this.libraryStore);
         this.libraryPanel = new LibraryPanel(appContainer, this.libraryStore, this.songsByVideo,
-          this.singerMap, song => this.playSong(song), singer => this.openSinger(singer));
+          this.singerMap, song => this.playSong(song), singer => this.openSinger(singer),
+          moment => this.playMoment(moment));
         this.songComparison = new SongComparison(appContainer,
           (category, videoIds) => this.columnPlaylist?.show(category, videoIds),
           song => this.playSong(song), song => this.columnPlaylist?.enqueue(song, 'play-next'),
@@ -455,6 +457,10 @@ export class App {
         if (category) this.navigation?.select(category.id, route.videoId);
         else if (this.routeNotice) this.routeNotice.textContent = 'リンク先の動画が見つかりません。検索から探してください。';
       }
+      if (route.kind === 'video' && route.videoId && route.startSeconds !== undefined) {
+        const song = this.songsByVideo.get(route.videoId);
+        if (song) this.playMoment({ videoId: route.videoId, startSeconds: route.startSeconds });
+      }
     } else if (window.location.hash && this.routeNotice) {
       this.routeNotice.textContent = 'リンクの形式を読み取れませんでした。検索から探してください。';
     }
@@ -533,6 +539,14 @@ export class App {
     this.columnPlaylist?.show({
       id: `single_${song.id}`, title: song.title, items: [song], type: 'songs',
     }, [song.video_url]);
+  }
+
+  private playMoment(moment: Pick<Moment, 'videoId' | 'startSeconds' | 'endSeconds'>) {
+    const song = this.songsByVideo.get(moment.videoId);
+    if (!song) return;
+    this.columnPlaylist?.show({
+      id: `single_${song.id}`, title: song.title, items: [song], type: 'songs',
+    }, [song.video_url], moment.startSeconds, moment.endSeconds);
   }
 
   private updateTransposeButton() {

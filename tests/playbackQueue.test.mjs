@@ -38,3 +38,11 @@ test('play-next, move, remove current, and shuffle keep a valid current entry', 
   assert.equal(queue.items.some(item => item.entryId === result.next.entryId), true);
   assert.equal(queue.append('invalid'), null);
 });
+
+test('a saved moment attaches its time range only to the first queued video', () => {
+  const queue = new PlaybackQueue();
+  queue.replace([a, b], 83, 95);
+  assert.deepEqual([queue.current.startSeconds, queue.current.endSeconds], [83, 95]);
+  assert.equal(queue.next().startSeconds, undefined);
+  assert.equal(queue.next(), null);
+});

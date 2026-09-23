@@ -9,6 +9,16 @@ export interface HistoryItem {
   playedSeconds: number;
   viewed: boolean;
 }
+export interface Moment {
+  id: string;
+  videoId: string;
+  startSeconds: number;
+  endSeconds?: number;
+  label: string;
+  note: string;
+  createdAt: string;
+  updatedAt: string;
+}
 export interface LibraryData {
   schemaVersion: 1;
   updatedAt: string;
@@ -16,13 +26,14 @@ export interface LibraryData {
   watchLater: WatchLaterItem[];
   history: HistoryItem[];
   recordHistory: boolean;
+  moments: Moment[];
 }
 
 export const libraryKey = 'vsxp:library:v1';
 const videoIdPattern = /^[a-zA-Z0-9_-]{11}$/;
 
 export function emptyLibrary(): LibraryData {
-  return { schemaVersion: 1, updatedAt: new Date(0).toISOString(), favorites: [], watchLater: [], history: [], recordHistory: true };
+  return { schemaVersion: 1, updatedAt: new Date(0).toISOString(), favorites: [], watchLater: [], history: [], recordHistory: true, moments: [] };
 }
 
 export function parseLibrary(raw: string): LibraryData {
@@ -55,10 +66,22 @@ export function parseLibrary(raw: string): LibraryData {
     && Number.isFinite((item as HistoryItem).playedSeconds) && (item as HistoryItem).playedSeconds >= 0
     && typeof (item as HistoryItem).viewed === 'boolean')) throw new Error('履歴の形式が不正です');
   if (data.recordHistory !== undefined && typeof data.recordHistory !== 'boolean') throw new Error('履歴設定の形式が不正です');
-  if (data.favorites.length > 5000 || data.watchLater.length > 5000 || history.length > 500) {
+  const moments = data.moments === undefined ? [] : data.moments;
+  if (!Array.isArray(moments) || !moments.every(item => item && typeof item === 'object'
+    && typeof (item as Moment).id === 'string' && !!(item as Moment).id && (item as Moment).id.length <= 100
+    && videoIdPattern.test((item as Moment).videoId)
+    && Number.isFinite((item as Moment).startSeconds) && (item as Moment).startSeconds >= 0
+    && ((item as Moment).endSeconds === undefined || Number.isFinite((item as Moment).endSeconds)
+      && (item as Moment).endSeconds! > (item as Moment).startSeconds)
+    && typeof (item as Moment).label === 'string' && (item as Moment).label.length <= 80
+    && typeof (item as Moment).note === 'string' && (item as Moment).note.length <= 500
+    && validDate((item as Moment).createdAt) && validDate((item as Moment).updatedAt))) {
+    throw new Error('好きな瞬間の形式が不正です');
+  }
+  if (data.favorites.length > 5000 || data.watchLater.length > 5000 || history.length > 500 || moments.length > 500) {
     throw new Error('ライブラリの件数が多すぎます');
   }
-  return { ...data, history, recordHistory: data.recordHistory !== false } as LibraryData;
+  return { ...data, history, recordHistory: data.recordHistory !== false, moments } as LibraryData;
 }
 
 export class LibraryStore {
@@ -147,6 +170,23 @@ export class LibraryStore {
   removeHistory(videoId: string) {
     const data = this.read();
     data.history = data.history.filter(item => item.videoId !== videoId);
+    this.write(data);
+  }
+
+  saveMoment(input: Pick<Moment, 'videoId' | 'startSeconds' | 'endSeconds' | 'label' | 'note'>): Moment {
+    const now = new Date().toISOString();
+    const moment: Moment = { ...input, id: crypto.randomUUID(), createdAt: now, updatedAt: now };
+    const parsed = parseLibrary(JSON.stringify({ ...emptyLibrary(), moments: [moment] }));
+    const data = this.read();
+    if (data.moments.length >= 500) throw new Error('好きな瞬間は500件まで保存できます');
+    data.moments.unshift(parsed.moments[0]);
+    this.write(data);
+    return moment;
+  }
+
+  removeMoment(id: string) {
+    const data = this.read();
+    data.moments = data.moments.filter(item => item.id !== id);
     this.write(data);
   }
 
