@@ -27,6 +27,8 @@ export interface SimilarSinger {
   artistScore: number;
   songCount: number;
   commonSongs: RepertoireSong[];
+  independentCovers: RepertoireSong[];
+  sharedVideoSongs: RepertoireSong[];
   commonArtists: string[];
 }
 
@@ -210,6 +212,7 @@ export class SingerSimilarity {
   private artistSingerWeights = new Map<string, number>();
   private artistProfileNorms = new Map<string, number>();
   private videoToSongKey = new Map<string, string>();
+  private singerSongVideos = new Map<string, Map<string, Set<string>>>();
   private singerMapPoints?: SingerMapPoint[];
   private songMapPoints?: SongMapPoint[];
   private artistMapPoints?: ArtistMapPoint[];
@@ -231,6 +234,14 @@ export class SingerSimilarity {
         this.videoToSongKey.set(video.video_id, key);
       }
       for (const singer of singers) {
+        let videosBySong = this.singerSongVideos.get(singer);
+        if (!videosBySong) {
+          videosBySong = new Map();
+          this.singerSongVideos.set(singer, videosBySong);
+        }
+        const videoIds = videosBySong.get(key) || new Set<string>();
+        videoIds.add(video.video_id);
+        videosBySong.set(key, videoIds);
         let repertoire = this.repertoires.get(singer);
         if (!repertoire) {
           repertoire = { singer, songs: new Map() };
@@ -328,6 +339,19 @@ export class SingerSimilarity {
     for (const target of this.repertoires.values()) {
       if (target.singer === singer) continue;
       const commonKeys = Array.from(source.songs.keys()).filter(key => target.songs.has(key));
+      const independentCovers: RepertoireSong[] = [];
+      const sharedVideoSongs: RepertoireSong[] = [];
+      const commonSongs = commonKeys.map(key => {
+        const sourceIds = this.singerSongVideos.get(singer)?.get(key) || new Set<string>();
+        const targetIds = this.singerSongVideos.get(target.singer)?.get(key) || new Set<string>();
+        const sourceOnly = Array.from(sourceIds).filter(id => !targetIds.has(id));
+        const targetOnly = Array.from(targetIds).filter(id => !sourceIds.has(id));
+        const separate = sourceOnly.length > 0 && targetOnly.length > 0;
+        const videoId = separate ? targetOnly[0] : Array.from(targetIds)[0];
+        const song = { ...target.songs.get(key)!, videoId };
+        (separate ? independentCovers : sharedVideoSongs).push(song);
+        return song;
+      });
       const songScore = this.songSimilarity(singer, target.singer);
       const artistScore = this.artistSimilarity(singer, target.singer);
       const score = combineSimilarities(songScore, artistScore);
@@ -344,7 +368,9 @@ export class SingerSimilarity {
         songScore,
         artistScore,
         songCount: target.songs.size,
-        commonSongs: commonKeys.map(key => target.songs.get(key)!),
+        commonSongs,
+        independentCovers,
+        sharedVideoSongs,
         commonArtists,
       });
     }

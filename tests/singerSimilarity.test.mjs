@@ -37,6 +37,23 @@ test('deduplicates covers and normalizes width, whitespace and case; includes co
   assert.equal(match.score, 1);
   assert.equal(match.commonSongs[0].videoId, 'first');
   assert.equal(match.commonSongs.length, 1);
+  assert.equal(match.independentCovers.length, 0);
+  assert.equal(match.sharedVideoSongs.length, 1);
+});
+
+test('separates independent covers from same-video overlap without changing scores', () => {
+  const index = new SingerSimilarity([
+    video('Shared', ['A', 'B'], 'shared-video'),
+    video('Independent', ['A'], 'a-cover'),
+    video('Independent', ['B'], 'b-cover'),
+    video('Only shared', ['A', 'B'], 'another-shared-video'),
+  ]);
+  const [match] = index.findSimilar('A');
+  assert.equal(match.score, 1);
+  assert.deepEqual(match.independentCovers.map(song => song.videoId), ['b-cover']);
+  assert.deepEqual(match.sharedVideoSongs.map(song => song.videoId),
+    ['shared-video', 'another-shared-video']);
+  assert.equal(match.commonSongs.length, 3);
 });
 
 test('does not infer originals from video titles or merge punctuation', () => {

@@ -169,7 +169,9 @@ export class SingerDiscovery {
       const title = document.createElement('strong');
       title.textContent = `${match.singer} · 類似度 ${Math.round(match.score * 100)}/100`;
       const reason = document.createElement('p');
-      reason.textContent = `共通 ${match.commonSongs.length}曲`;
+      reason.textContent = match.commonSongs.length
+        ? `共通 ${match.commonSongs.length}曲（別動画のカバー一致 ${match.independentCovers.length}曲・同じ動画での一致 ${match.sharedVideoSongs.length}曲）`
+        : '共通原曲はなし';
       if (match.commonArtists.length) {
         const artists = match.commonArtists.slice(0, 3).join('、');
         const rest = match.commonArtists.length > 3 ? `ほか${match.commonArtists.length - 3}組` : '';
@@ -179,21 +181,30 @@ export class SingerDiscovery {
       if (Math.min(count, match.songCount) < 3) reason.textContent += ' · 登録曲が少ないため参考値';
       const songs = document.createElement('div');
       songs.className = 'discovery-songs';
-      for (const song of match.commonSongs) {
+      for (const song of match.independentCovers) {
         songs.appendChild(this.youtubeLink(
           song.videoId,
-          `${song.title}${song.artist ? ` / ${song.artist}` : ''}${song.provisional ? '（曲名のみの暫定照合）' : ''}`,
+          `別動画: ${song.title}${song.artist ? ` / ${song.artist}` : ''}${song.provisional ? '（曲名のみの暫定照合）' : ''}`,
+          `${match.singer}の${song.title}`,
+        ));
+      }
+      for (const song of match.sharedVideoSongs) {
+        songs.appendChild(this.youtubeLink(
+          song.videoId,
+          `同じ動画: ${song.title}${song.artist ? ` / ${song.artist}` : ''}${song.provisional ? '（曲名のみの暫定照合）' : ''}`,
           `${match.singer}の${song.title}`,
         ));
       }
       const actions = document.createElement('div');
       if (this.onOpenSinger) actions.appendChild(this.action('歌い手ページ', () => this.onOpenSinger?.(match.singer)));
-      const firstVideo = match.commonSongs[0]?.videoId;
-      if (firstVideo && this.onPlayVideo) actions.appendChild(this.action('共通曲を再生', () => this.onPlayVideo?.(firstVideo)));
+      const firstVideo = match.independentCovers[0]?.videoId || match.sharedVideoSongs[0]?.videoId;
+      if (firstVideo && this.onPlayVideo) actions.appendChild(this.action(
+        match.independentCovers.length ? '別動画のカバーを再生' : '同じ動画を再生',
+        () => this.onPlayVideo?.(firstVideo)));
       item.append(title, reason, songs, actions);
       list.appendChild(item);
     }
-    this.results.append(list, this.note('完全に同じ曲の一致を主な類似度とし、同じ原曲アーティストの別曲を選んでいる傾向で最大25点分を補完します。定番曲・定番アーティストの重みを下げています。'));
+    this.results.append(list, this.note('共通原曲には別動画のカバーと同じ動画での一致が含まれます。類似度の計算ではこの2種類を同じ原曲として扱い、原曲アーティストの別曲を選ぶ傾向で最大25点分を補完します。定番曲・定番アーティストの重みを下げています。'));
   }
 
   private renderSongs() {
