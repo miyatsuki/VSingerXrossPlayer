@@ -265,7 +265,7 @@
   body { height: auto !important; min-height: 850px; overflow-y: auto !important; }
   #app { position: relative; min-height: 850px; }
   .xmb-container { height: 850px !important; }
-  .transpose-trigger, .discovery-trigger, .browse-controls { position: absolute !important; }
+  .welcome-trigger, .discovery-trigger, .browse-controls { position: absolute !important; }
   .video-detail-card {
     position: absolute !important;
     top: 525px !important;

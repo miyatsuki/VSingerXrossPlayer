@@ -27,6 +27,7 @@ import type { SharedCollection } from '../state/sharedCollection';
 import { LibraryStore } from '../storage/libraryStore';
 import { SingerPage } from './SingerPage';
 import { EditorialPanel } from './EditorialPanel';
+import { WelcomePanel } from './WelcomePanel';
 import { loadGoogleIdentity } from '../utils/youtubePlaylist';
 import './browseControls.css';
 
@@ -41,7 +42,7 @@ export class App {
   private categorySets: Record<'songs' | 'artists' | 'singers', Category[]> = { songs: [], artists: [], singers: [] };
   private browseMode: 'songs' | 'singers' = 'songs';
   private songGrouping: 'songs' | 'artists' = 'songs';
-  private transposeButton: HTMLButtonElement | null = null;
+  private welcomePanel: WelcomePanel | null = null;
   private controls: HTMLDivElement | null = null;
   private searchInput: HTMLInputElement | null = null;
   private tagSelect: HTMLSelectElement | null = null;
@@ -86,6 +87,7 @@ export class App {
 
   async init() {
     console.log('[App] Initializing...');
+    const showWelcome = !window.location.hash;
 
     try {
       // Load data
@@ -105,7 +107,6 @@ export class App {
       // Initialize video detail card
       const appContainer = document.getElementById('app');
       if (appContainer) {
-        this.createTransposeButton(appContainer);
         this.createBrowseControls(appContainer);
         const clientId = import.meta.env.VITE_GOOGLE_OAUTH_CLIENT_ID;
         this.columnPlaylist = new ColumnPlaylist(appContainer, () => {
@@ -165,6 +166,10 @@ export class App {
               return { heardSingers: new Set<string>(), favoriteSingers: new Set<string>(), available: false };
             }
           }, new VerifiedTagIndex(Array.from(this.songsByVideo.values())));
+        this.welcomePanel = new WelcomePanel(appContainer,
+          () => this.chooseBrowseGroup('songs'),
+          () => this.chooseBrowseGroup('singers'),
+          () => this.singerDiscovery?.openOmakase());
       }
 
       // Listen to navigation changes
@@ -173,6 +178,7 @@ export class App {
       window.addEventListener('popstate', this.restoreFromUrl);
       window.addEventListener('hashchange', this.restoreFromUrl);
       this.restoreFromUrl();
+      if (showWelcome) this.welcomePanel?.showOnFirstVisit();
 
       console.log('[App] Initialization complete');
     } catch (error) {
@@ -409,20 +415,6 @@ export class App {
     }).filter(Boolean)));
   }
 
-  private createTransposeButton(parent: HTMLElement) {
-    this.transposeButton = document.createElement('button');
-    this.transposeButton.type = 'button';
-    this.transposeButton.className = 'transpose-trigger';
-    this.transposeButton.onclick = () => {
-      this.browseMode = this.browseMode === 'songs' ? 'singers' : 'songs';
-      this.updateBrowseControls();
-      this.applyUserFilters(true);
-      this.updateTransposeButton();
-    };
-    this.updateTransposeButton();
-    parent.appendChild(this.transposeButton);
-  }
-
   private createBrowseControls(parent: HTMLElement) {
     this.controls = document.createElement('div');
     this.controls.className = 'browse-controls';
@@ -436,14 +428,9 @@ export class App {
       this.applyUserFilters();
     };
 
-    this.groupingSelect = this.makeSelect('XMBの表示単位', [
-      ['songs', '楽曲ごと'], ['artists', '原曲アーティストごと'], ['singers', '歌い手ごと'],
-    ], value => {
-      this.browseMode = value === 'singers' ? 'singers' : 'songs';
-      if (value !== 'singers') this.songGrouping = value === 'artists' ? 'artists' : 'songs';
-      this.updateTransposeButton();
-      this.applyUserFilters(true);
-    });
+    this.groupingSelect = this.makeSelect('探し方', [
+      ['songs', '曲から探す'], ['artists', '原曲アーティストから探す'], ['singers', '歌い手から探す'],
+    ], value => this.chooseBrowseGroup(value as BrowseGroup));
     this.tagSelect = this.makeSelect('所属・ユニット・レーベル', [
       ['', 'すべてのタグ'],
       ...Array.from(new Set([
@@ -593,6 +580,14 @@ export class App {
     if (this.groupingSelect) this.groupingSelect.value = this.browseMode === 'singers' ? 'singers' : this.songGrouping;
   }
 
+  private chooseBrowseGroup(group: BrowseGroup) {
+    this.browseMode = group === 'singers' ? 'singers' : 'songs';
+    if (group !== 'singers') this.songGrouping = group;
+    this.updateBrowseControls();
+    this.applyUserFilters(true);
+    this.searchInput?.focus();
+  }
+
   private applyUserFilters(push = false) {
     if (this.routeNotice) this.routeNotice.textContent = '';
     this.suppressUrlWrites = true;
@@ -648,7 +643,6 @@ export class App {
         checkbox.checked = this.selectedListeningTagIds.has(id);
       }
       this.updateBrowseControls();
-      this.updateTransposeButton();
       this.applyFilters();
       if (!window.location.hash && this.categories[0]) {
         this.navigation?.select(this.categories[0].id);
@@ -817,13 +811,6 @@ export class App {
       })), createdAt: now, updatedAt: now });
   }
 
-  private updateTransposeButton() {
-    if (!this.transposeButton) return;
-    const target = this.browseMode === 'songs' ? '歌手' : '楽曲';
-    this.transposeButton.textContent = `縦横を転置：${target}ごと`;
-    this.transposeButton.setAttribute('aria-label', `トップビューを${target}ごとの表示に切り替える`);
-  }
-
   private handleItemSelection = (_state: NavigationState, currentItem: Song | null) => {
     console.log('[App] Item selected:', currentItem?.id);
     this.writeBrowseUrl(true);
@@ -913,7 +900,7 @@ export class App {
     this.libraryPanel?.destroy();
     this.sharedCollectionPanel?.destroy();
     this.libraryStore.destroy();
-    this.transposeButton?.remove();
+    this.welcomePanel?.destroy();
     this.controls?.remove();
     this.destroyVisualizations();
   }

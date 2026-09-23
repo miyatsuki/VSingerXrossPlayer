@@ -4,13 +4,7 @@
   right: 20px;
   z-index: 101;
 }
-.transpose-trigger {
-  position: fixed;
-  top: 20px;
-  right: 238px;
-  z-index: 101;
-}
-.discovery-trigger, .transpose-trigger, .singer-discovery button, .singer-discovery select, .singer-discovery input {
+.discovery-trigger, .singer-discovery button, .singer-discovery select, .singer-discovery input {
   padding: 10px 14px;
   border: 1px solid #666;
   border-radius: 8px;
@@ -102,6 +96,3 @@
 .discovery-omakase h3 { margin: 0; font-size: 18px; }
 .discovery-omakase-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .discovery-omakase-actions button:first-child { border-color: #9be1d9; }
-@media (max-width: 720px) {
-  .transpose-trigger { top: 68px; right: 20px; }
-}
