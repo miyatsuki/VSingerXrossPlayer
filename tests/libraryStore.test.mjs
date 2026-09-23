@@ -2,7 +2,32 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { moduleUrl } from './loadTypeScript.mjs';
 
-const { LibraryStore, emptyLibrary, libraryImportNotice, libraryKey, maxLibraryFileBytes, parseLibrary } = await import(moduleUrl(new URL('../src/storage/libraryStore.ts', import.meta.url)));
+const { LibraryStore, emptyLibrary, libraryImportNotice, libraryKey, maxLibraryFileBytes, parseLibrary, storageUnavailableMessage } = await import(moduleUrl(new URL('../src/storage/libraryStore.ts', import.meta.url)));
+
+test('blocked storage never reports a save that disappears on reload', () => {
+  const denied = {
+    getItem: () => { throw new DOMException('blocked', 'SecurityError'); },
+    setItem: () => { throw new DOMException('blocked', 'SecurityError'); },
+  };
+  const store = new LibraryStore(denied);
+  assert.equal(store.isPersistent(), false);
+  assert.deepEqual(store.read(), emptyLibrary());
+  assert.throws(() => store.toggleFavorite({ kind: 'video', id: 'aaaaaaaaaaa' }),
+    error => error.message === storageUnavailableMessage);
+  assert.equal(store.isFavorite({ kind: 'video', id: 'aaaaaaaaaaa' }), false);
+  store.destroy();
+});
+
+test('write-only storage denial gives a clear save error while preserving readable data', () => {
+  const store = new LibraryStore({
+    getItem: () => null,
+    setItem: () => { throw new DOMException('blocked', 'SecurityError'); },
+  });
+  assert.equal(store.isPersistent(), true);
+  assert.throws(() => store.toggleFavorite({ kind: 'video', id: 'aaaaaaaaaaa' }),
+    error => error.message === storageUnavailableMessage);
+  store.destroy();
+});
 
 test('favorites and watch later persist independently and notify subscribers', () => {
   const values = new Map();
@@ -80,7 +105,7 @@ test('same-title originals keep separate stable favorite IDs across reloads', ()
 });
 
 test('corrupt and unknown schemas are rejected without overwriting storage', () => {
-  assert.throws(() => parseLibrary('{'), SyntaxError);
+  assert.throws(() => parseLibrary('{'), /元データを退避/);
   assert.throws(() => parseLibrary(JSON.stringify({ schemaVersion: 2, favorites: [], watchLater: [] })));
   const values = new Map([[libraryKey, '{broken']]);
   const store = new LibraryStore({ getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) });

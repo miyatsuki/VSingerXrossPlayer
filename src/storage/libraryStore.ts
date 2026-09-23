@@ -49,6 +49,7 @@ export type LibraryAction = { type: 'favorite'; ref: LibraryRef; saved: boolean 
 
 export const libraryKey = 'vsxp:library:v1';
 export const maxLibraryFileBytes = 2 * 1024 * 1024;
+export const storageUnavailableMessage = 'このブラウザーでは端末保存を利用できません。サイトデータの保存設定を確認してください。';
 const videoIdPattern = /^[a-zA-Z0-9_-]{11}$/;
 
 export function emptyLibrary(): LibraryData {
@@ -57,7 +58,12 @@ export function emptyLibrary(): LibraryData {
 
 export function parseLibrary(raw: string): LibraryData {
   if (new TextEncoder().encode(raw).length > maxLibraryFileBytes) throw new Error('ライブラリのファイルは2MBまでです');
-  const value: unknown = JSON.parse(raw);
+  let value: unknown;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    throw new Error('端末の保存データを読み取れません。マイライブラリで元データを退避し、正常なJSONを読み込んでください。');
+  }
   if (!value || typeof value !== 'object') throw new Error('ライブラリの形式が不正です');
   const data = value as Record<string, unknown>;
   if (data.schemaVersion !== 1) throw new Error('対応していないライブラリ形式です');
@@ -143,6 +149,7 @@ export function libraryImportNotice(raw: string): string | null {
 
 export class LibraryStore {
   private storage: Storage;
+  private persistent = true;
   private listeners = new Set<() => void>();
   private actionListeners = new Set<(action: LibraryAction) => void>();
   private storageHandler = (event: StorageEvent) => {
@@ -150,20 +157,25 @@ export class LibraryStore {
   };
 
   constructor(storage?: Storage) {
-    try { this.storage = storage || window.localStorage; }
+    try {
+      this.storage = storage || window.localStorage;
+      this.storage.getItem(libraryKey);
+    }
     catch {
-      const items = new Map<string, string>();
+      this.persistent = false;
       this.storage = {
-        getItem: key => items.get(key) ?? null,
-        setItem: (key, value) => { items.set(key, value); },
-        removeItem: key => { items.delete(key); },
-        clear: () => { items.clear(); },
-        key: index => Array.from(items.keys())[index] ?? null,
-        get length() { return items.size; },
+        getItem: () => null,
+        setItem: () => { throw new Error(storageUnavailableMessage); },
+        removeItem: () => { throw new Error(storageUnavailableMessage); },
+        clear: () => { throw new Error(storageUnavailableMessage); },
+        key: () => null,
+        length: 0,
       };
     }
     if (typeof window !== 'undefined') window.addEventListener('storage', this.storageHandler);
   }
+
+  isPersistent(): boolean { return this.persistent; }
 
   read(): LibraryData {
     const raw = this.storage.getItem(libraryKey);
@@ -393,6 +405,9 @@ export class LibraryStore {
     } catch (error) {
       if (error instanceof DOMException && (error.name === 'QuotaExceededError' || error.name === 'NS_ERROR_DOM_QUOTA_REACHED')) {
         throw new Error('端末の保存容量が足りません。マイライブラリからJSONを書き出し、不要な履歴や選曲集を整理してください', { cause: error });
+      }
+      if (error instanceof DOMException && error.name === 'SecurityError') {
+        throw new Error(storageUnavailableMessage, { cause: error });
       }
       throw error;
     }

@@ -1,5 +1,5 @@
 import type { Category, Singer, Song } from '../types';
-import { LibraryStore, libraryImportNotice, maxLibraryFileBytes, parseLibrary } from '../storage/libraryStore';
+import { LibraryStore, libraryImportNotice, maxLibraryFileBytes, parseLibrary, storageUnavailableMessage } from '../storage/libraryStore';
 import type { LibraryData, Moment, SavedCollection } from '../storage/libraryStore';
 import { formatVideoMomentHash } from '../state/browseRoute';
 import { formatSharedCollectionHash } from '../state/sharedCollection';
@@ -31,7 +31,7 @@ export class LibraryPanel {
     title.textContent = 'マイライブラリ';
     header.append(title, this.button('閉じる', () => this.hide()));
     const note = document.createElement('p');
-    note.textContent = 'この端末に保存されます。';
+    note.textContent = store.isPersistent() ? 'この端末に保存されます。' : storageUnavailableMessage;
     this.status = document.createElement('p');
     this.status.setAttribute('role', 'status');
     this.content = document.createElement('div');
