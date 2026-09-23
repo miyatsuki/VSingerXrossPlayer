@@ -159,7 +159,14 @@ export class LibraryPanel {
           } catch (error) {
             this.status.textContent = error instanceof Error ? error.message : 'リンクを作れませんでした';
           }
-        }), this.button('削除', () => this.store.removeCollection(collection.id)));
+        }), this.button('名前・説明を編集', () => this.showCollectionEditor(row, collection)),
+        this.button('削除', () => this.store.removeCollection(collection.id)));
+        if (collection.description) {
+          const description = document.createElement('p');
+          description.className = 'library-collection-description';
+          description.textContent = collection.description;
+          row.appendChild(description);
+        }
         this.content.appendChild(row);
       }
       this.renderDataTransfer(data);
@@ -209,6 +216,37 @@ export class LibraryPanel {
     form.append(label, start, end, note, save, this.button('キャンセル', () => form.remove()), message);
     row.appendChild(form);
     label.focus();
+  }
+
+  private showCollectionEditor(row: HTMLDivElement, collection: SavedCollection) {
+    if (row.querySelector('form')) return;
+    const form = document.createElement('form');
+    form.className = 'library-moment-editor';
+    const name = document.createElement('input');
+    name.setAttribute('aria-label', '選曲集の名前');
+    name.maxLength = 80;
+    name.required = true;
+    name.value = collection.name;
+    const description = document.createElement('textarea');
+    description.setAttribute('aria-label', '選曲集の説明');
+    description.maxLength = 500;
+    description.value = collection.description;
+    const message = document.createElement('span');
+    message.setAttribute('role', 'status');
+    form.onsubmit = event => {
+      event.preventDefault();
+      try {
+        this.store.updateCollection(collection.id, name.value, collection.entries, description.value);
+        this.status.textContent = '選曲集を更新しました';
+      } catch (error) {
+        message.textContent = error instanceof Error ? error.message : '更新できませんでした';
+      }
+    };
+    const save = document.createElement('button');
+    save.type = 'submit'; save.textContent = '変更を保存';
+    form.append(name, description, save, this.button('キャンセル', () => form.remove()), message);
+    row.appendChild(form);
+    name.focus();
   }
 
   private async copyAppLink(row: HTMLDivElement, hash: string, successText: string) {

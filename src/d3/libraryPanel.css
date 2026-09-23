@@ -13,6 +13,7 @@
 .library-moment-editor { display: flex; flex: 1 1 100%; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px; border: 1px solid #555; border-radius: 8px; }
 .library-moment-editor input[type='number'] { width: 90px; }
 .library-moment-editor textarea { flex: 1 1 220px; min-height: 44px; }
+.library-collection-description { flex: 1 1 100%; margin: 0 0 4px; white-space: pre-wrap; color: #ddd; }
 .shared-collection-panel ol { padding-left: 24px; }
 .shared-collection-panel li { padding: 6px 0; }
 .shared-collection-actions { display: flex; gap: 8px; flex-wrap: wrap; }
