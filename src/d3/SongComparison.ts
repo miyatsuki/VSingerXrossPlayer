@@ -1,6 +1,9 @@
 import type { Category, Song } from '../types';
-import { CoverSort, sortCovers, uniqueCoverVideoIds } from '../utils/coverComparison';
+import { CoverSort, sortCovers, uniqueCoverVideoIds, selectComparisonEntries } from '../utils/coverComparison';
+import type { ComparisonEntry } from '../utils/coverComparison';
 import { formatPublishedDate } from '../utils/format';
+import { LibraryStore } from '../storage/libraryStore';
+import type { Moment } from '../storage/libraryStore';
 import './songComparison.css';
 
 export class SongComparison {
@@ -10,6 +13,9 @@ export class SongComparison {
   private sort: HTMLSelectElement;
   private list: HTMLDivElement;
   private allButton: HTMLButtonElement;
+  private compareButton: HTMLButtonElement;
+  private selectedVideos = new Set<string>();
+  private selectedMoments = new Map<string, string>();
   private selected: Category | null = null;
   private full: Category | null = null;
   private showAll = false;
@@ -17,7 +23,8 @@ export class SongComparison {
 
   constructor(parent: HTMLElement, private onPlayAll: (category: Category, videoIds: string[]) => void,
     private onPlay: (song: Song) => void, private onQueue: (song: Song) => void,
-    private onSinger: (singer: string) => void) {
+    private onSinger: (singer: string) => void, private onCompare: (entries: ComparisonEntry[], title: string) => void,
+    private library: LibraryStore) {
     this.panel = document.createElement('div');
     this.panel.className = 'song-comparison';
     this.panel.hidden = true;
@@ -41,8 +48,20 @@ export class SongComparison {
       const songs = this.songs();
       if (this.selected && songs.length) this.onPlayAll({ ...this.selected, items: songs }, uniqueCoverVideoIds(songs));
     }));
-    this.allButton = this.button('全カバーを見る', () => { this.showAll = !this.showAll; this.render(); });
-    actions.append(this.allButton);
+    this.allButton = this.button('全カバーを見る', () => {
+      this.showAll = !this.showAll;
+      this.selectedVideos.clear();
+      this.selectedMoments.clear();
+      this.render();
+    });
+    this.compareButton = this.button('2〜3本を選んで聴き比べ', () => {
+      try {
+        const entries = selectComparisonEntries(this.songs(), this.selectedVideos, this.selectedMoments, this.moments());
+        this.hide();
+        this.onCompare(entries, this.selected?.title || '聴き比べ');
+      } catch { this.updateCompareButton(); }
+    });
+    actions.append(this.allButton, this.compareButton);
     this.list = document.createElement('div');
     this.list.className = 'song-comparison-list';
     this.panel.append(header, this.description, actions, this.list);
@@ -55,6 +74,8 @@ export class SongComparison {
     this.selected = selected;
     this.full = full;
     this.showAll = false;
+    this.selectedVideos.clear();
+    this.selectedMoments.clear();
     this.sort.value = 'newest';
     this.panel.hidden = false;
     this.render();
@@ -68,6 +89,10 @@ export class SongComparison {
     return sortCovers(source?.items || [], this.sort.value as CoverSort);
   }
 
+  private moments(): Moment[] {
+    try { return this.library.read().moments; } catch { return []; }
+  }
+
   private render() {
     if (!this.selected || !this.full) return;
     const songs = this.songs();
@@ -78,6 +103,12 @@ export class SongComparison {
     this.allButton.hidden = this.selected.items.length === this.full.items.length;
     this.allButton.textContent = this.showAll ? '絞り込み結果に戻る' : `全${this.full.items.length}本を見る（絞り込みを外す）`;
     this.list.replaceChildren();
+    const moments = this.moments();
+    let favoriteIds = new Set<string>();
+    try {
+      favoriteIds = new Set(this.library.read().favorites.filter(item => item.ref.kind === 'video')
+        .map(item => item.ref.id));
+    } catch { /* 保存データが読めなくても比較は続ける */ }
     for (const song of songs) {
       const row = document.createElement('article');
       row.className = 'song-comparison-row';
@@ -97,7 +128,40 @@ export class SongComparison {
       details.appendChild(names);
       const controls = document.createElement('div');
       controls.className = 'song-comparison-row-actions';
+      const selection = document.createElement('label');
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.checked = this.selectedVideos.has(song.video_url);
+      checkbox.setAttribute('aria-label', `${song.title} · ${singerNames.join(' / ')}を比較に選ぶ`);
+      checkbox.onchange = () => {
+        if (checkbox.checked && this.selectedVideos.size >= 3) {
+          checkbox.checked = false;
+          this.compareButton.textContent = '比較できるのは3本までです';
+          return;
+        }
+        if (checkbox.checked) this.selectedVideos.add(song.video_url);
+        else this.selectedVideos.delete(song.video_url);
+        this.updateCompareButton();
+      };
+      selection.append(checkbox, '比較に選ぶ');
+      controls.appendChild(selection);
+      const songMoments = moments.filter(moment => moment.videoId === song.video_url);
+      if (songMoments.length) {
+        const momentSelect = document.createElement('select');
+        momentSelect.setAttribute('aria-label', `${song.title}の比較開始位置`);
+        momentSelect.add(new Option('最初から', ''));
+        for (const moment of songMoments) momentSelect.add(new Option(
+          `${moment.label} · ${Math.floor(moment.startSeconds)}秒`, moment.id));
+        momentSelect.value = this.selectedMoments.get(song.video_url) || '';
+        momentSelect.onchange = () => this.selectedMoments.set(song.video_url, momentSelect.value);
+        controls.appendChild(momentSelect);
+      }
       controls.append(this.button('再生', () => this.onPlay(song)), this.button('次に再生', () => this.onQueue(song)));
+      controls.appendChild(this.button(favoriteIds.has(song.video_url)
+        ? 'お気に入り解除' : 'お気に入り', () => {
+        try { this.library.toggleFavorite({ kind: 'video', id: song.video_url }); this.render(); }
+        catch { /* 保存できなくても比較は続けられる */ }
+      }));
       const youtube = document.createElement('a');
       youtube.href = `https://www.youtube.com/watch?v=${encodeURIComponent(song.video_url)}`;
       youtube.target = '_blank';
@@ -107,6 +171,13 @@ export class SongComparison {
       row.append(thumbnail, details, controls);
       this.list.appendChild(row);
     }
+    this.updateCompareButton();
+  }
+
+  private updateCompareButton() {
+    this.compareButton.disabled = this.selectedVideos.size < 2;
+    this.compareButton.textContent = this.selectedVideos.size
+      ? `選んだ${this.selectedVideos.size}本を聴き比べ` : '2〜3本を選んで聴き比べ';
   }
 
   private button(label: string, action: () => void): HTMLButtonElement {

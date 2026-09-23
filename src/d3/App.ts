@@ -13,6 +13,7 @@ import { SingerSimilarity, groupOriginalArtist } from '../utils/singerSimilarity
 import { SingerDiscovery } from './SingerDiscovery';
 import { ColumnPlaylist, columnVideoIds } from './ColumnPlaylist';
 import { SongComparison } from './SongComparison';
+import type { ComparisonEntry } from '../utils/coverComparison';
 import { LibraryPanel } from './LibraryPanel';
 import { SharedCollectionPanel } from './SharedCollectionPanel';
 import { parseSharedCollectionHash } from '../state/sharedCollection';
@@ -108,7 +109,8 @@ export class App {
         this.songComparison = new SongComparison(appContainer,
           (category, videoIds) => this.columnPlaylist?.show(category, videoIds),
           song => this.playSong(song), song => this.columnPlaylist?.enqueue(song, 'play-next'),
-          singer => this.openSinger(singer));
+          singer => this.openSinger(singer), (entries, title) => this.playComparison(entries, title),
+          this.libraryStore);
         this.singerPage = new SingerPage(appContainer, this.libraryStore,
           song => this.playSong(song), song => this.columnPlaylist?.enqueue(song, 'play-next'),
           singer => this.openSinger(singer));
@@ -614,6 +616,15 @@ export class App {
     this.playCollection({ id: crypto.randomUUID(), name: shared.name, description: '',
       entries: shared.entries.map(entry => ({ ...entry, entryId: crypto.randomUUID() })),
       createdAt: now, updatedAt: now });
+  }
+
+  private playComparison(entries: ComparisonEntry[], title: string) {
+    const now = new Date().toISOString();
+    this.playCollection({ id: crypto.randomUUID(), name: `${title} · 聴き比べ`, description: '',
+      entries: entries.map(({ song, moment }) => ({
+        entryId: crypto.randomUUID(), videoId: song.video_url,
+        ...(moment ? { startSeconds: moment.startSeconds, endSeconds: moment.endSeconds } : {}),
+      })), createdAt: now, updatedAt: now });
   }
 
   private updateTransposeButton() {
