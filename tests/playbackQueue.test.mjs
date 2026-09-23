@@ -43,6 +43,23 @@ test('play-next, move, remove current, and shuffle keep a valid current entry', 
   assert.equal(queue.append('invalid'), null);
 });
 
+test('removing the last current entry selects its predecessor, then leaves an empty queue', () => {
+  const queue = new PlaybackQueue();
+  queue.replace([a, b]);
+  const last = queue.items[1];
+  queue.select(last.entryId);
+  const removedLast = queue.remove(last.entryId);
+  assert.equal(removedLast.changedCurrent, true);
+  assert.equal(removedLast.next.videoId, a);
+  assert.equal(queue.hasNext, false);
+
+  const removedOnly = queue.remove(queue.current.entryId);
+  assert.equal(removedOnly.changedCurrent, true);
+  assert.equal(removedOnly.next, null);
+  assert.deepEqual(queue.items, []);
+  assert.equal(queue.current, null);
+});
+
 test('previous and next availability follows shuffled playback order', () => {
   const queue = new PlaybackQueue();
   queue.replace([a, b, c]);
