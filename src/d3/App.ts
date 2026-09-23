@@ -125,7 +125,10 @@ export class App {
           videoId => {
             const song = this.songsByVideo.get(videoId);
             if (song) this.playSong(song);
-          }, singer => this.openSinger(singer));
+          }, singer => this.openSinger(singer), videoId => {
+            const song = this.songsByVideo.get(videoId);
+            if (song) this.columnPlaylist?.enqueue(song, 'play-next');
+          });
       }
 
       // Listen to navigation changes
