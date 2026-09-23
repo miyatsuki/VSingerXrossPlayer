@@ -185,7 +185,10 @@ export class VideoDetailCard {
 
     addMetadataLine('動画名', song.title);
     if (singer?.name) {
-      addMetadataLine('チャンネル', singer.name);
+      addMetadataLine('歌い手', singer.name);
+    }
+    if (song.channel_title?.trim()) {
+      addMetadataLine('投稿チャンネル', song.channel_title.trim());
     }
     if (song.original_artist_name) {
       addMetadataLine('原曲アーティスト', song.original_artist_name);

@@ -1,7 +1,7 @@
 import type { Category, Singer, Song } from '../types';
 import type { SingerProfile } from '../domain/catalog';
 import { LibraryStore } from '../storage/libraryStore';
-import { selectSingerSongs, selectIntroSongs, topOriginalArtists, formatFirstSeenAt,
+import { selectSingerSongs, selectIntroSongs, topOriginalArtists, formatFirstSeenAt, confirmedCollaborations,
   SingerCreditFilter, SingerSongOrder } from '../utils/singerPage';
 import { formatPublishedDate } from '../utils/format';
 import { publicShareHref } from '../utils/publicShare';
@@ -188,6 +188,12 @@ export class SingerPage {
       meta.textContent = `投稿日: ${song.published_at ? formatPublishedDate(song.published_at) : '不明'}`
         + (firstSeen ? ` · アプリ初収録: ${firstSeen}` : '');
       row.append(title, meta);
+      if (song.channel_title?.trim()) {
+        const channel = document.createElement('span');
+        channel.className = 'singer-page-channel';
+        channel.textContent = `投稿チャンネル: ${song.channel_title.trim()}`;
+        row.appendChild(channel);
+      }
       if (song.annotation?.status === 'verified') {
         const annotation = document.createElement('span');
         annotation.textContent = `${song.listeningTags?.map(tag => tag.label).join(' · ') || 'タグなし'}${song.annotation.summary ? ` — ${song.annotation.summary}` : ''}`;
@@ -203,19 +209,26 @@ export class SingerPage {
       }
       this.content.appendChild(row);
     }
-    const singerAliases = new Set(singerNames.map(name => name.normalize('NFKC').trim()));
-    const collaborators = new Set(this.category.items.flatMap(song => {
-      const registered = new Set(song.singers || []);
-      const confirmed = song.participants?.filter(participant => participant.status === 'confirmed')
-        .map(participant => participant.name).filter(name => registered.has(name)) || [];
-      return confirmed.some(name => singerAliases.has(name.normalize('NFKC').trim()))
-        ? confirmed.filter(name => !singerAliases.has(name.normalize('NFKC').trim())) : [];
-    }));
-    if (collaborators.size) {
+    const collaborations = confirmedCollaborations(this.category.items, singerNames);
+    if (collaborations.length) {
       const heading = document.createElement('h3');
       heading.textContent = '出典確認済みの共演者';
       this.content.appendChild(heading);
-      for (const name of collaborators) this.content.appendChild(this.button(name, () => this.onSinger(name)));
+      for (const collaboration of collaborations) {
+        const group = document.createElement('div');
+        group.className = 'singer-page-collaboration';
+        const name = document.createElement('strong');
+        name.textContent = `${collaboration.name}（${collaboration.songs.length}本）`;
+        group.append(name, this.button('歌い手ページ', () => this.onSinger(collaboration.name)));
+        for (const song of collaboration.songs) {
+          const row = document.createElement('div');
+          const title = document.createElement('span');
+          title.textContent = song.title;
+          row.append(title, this.button('共演曲を再生', () => { this.hide(); this.onPlay(song); }));
+          group.appendChild(row);
+        }
+        this.content.appendChild(group);
+      }
     }
   }
 

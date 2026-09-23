@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { moduleUrl } from './loadTypeScript.mjs';
 
-const { selectSingerSongs, selectIntroSongs, topOriginalArtists, formatFirstSeenAt } = await import(moduleUrl(new URL('../src/utils/singerPage.ts', import.meta.url)));
+const { selectSingerSongs, selectIntroSongs, topOriginalArtists, formatFirstSeenAt,
+  confirmedCollaborations } = await import(moduleUrl(new URL('../src/utils/singerPage.ts', import.meta.url)));
 
 test('singer page uses source credits for solo and collaboration and leaves unknown credits out', () => {
   const songs = [
@@ -68,4 +69,27 @@ test('artist tendencies count distinct videos without splitting joint credits', 
   assert.deepEqual(topOriginalArtists(songs), [
     { name: '作者A', count: 2 }, { name: '作者B / 作者C', count: 1 },
   ]);
+});
+
+test('confirmed collaborations identify each joint video once without treating uploaders or units as singers', () => {
+  const participant = (name, status = 'confirmed') => ({ name, status });
+  const joint = { id: 'joint', title: '共演曲', video_url: 'aaaaaaaaaaa',
+    published_at: '2025-01-01', singers: ['新名', '相手'],
+    source_singer_names: ['旧名', '相手'], channel_title: '投稿専用チャンネル',
+    participants: [participant('旧名'), participant('相手')] };
+  const songs = [joint, { ...joint, id: 'duplicate' },
+    { id: 'other', title: '別の共演曲', video_url: 'bbbbbbbbbbb', published_at: '2026-01-01',
+      singers: ['新名', '相手'], source_singer_names: ['旧名', '相手'],
+      participants: [participant('旧名'), participant('相手')] },
+    { id: 'unverified', video_url: 'ccccccccccc', singers: ['新名', '未確認者'],
+      participants: [participant('旧名'), participant('未確認者', 'unverified')] },
+    { id: 'unit', video_url: 'ddddddddddd', singers: ['新名', 'ユニットの別メンバー'],
+      source_singer_names: ['ユニット'], participants: [participant('旧名', 'unit-expanded'),
+        participant('ユニットの別メンバー', 'unit-expanded')] }];
+  assert.deepEqual(confirmedCollaborations(songs, ['新名', '旧名']).map(group => ({
+    name: group.name, videos: group.songs.map(song => song.video_url),
+  })), [{ name: '相手', videos: ['bbbbbbbbbbb', 'aaaaaaaaaaa'] }]);
+  assert.deepEqual(confirmedCollaborations(songs, ['相手']).map(group => ({
+    name: group.name, videos: group.songs.map(song => song.video_url),
+  })), [{ name: '旧名', videos: ['bbbbbbbbbbb', 'aaaaaaaaaaa'] }]);
 });

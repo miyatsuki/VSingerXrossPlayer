@@ -70,3 +70,29 @@ export function topOriginalArtists(songs: readonly Song[], limit = 3): { name: s
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'ja'))
     .slice(0, limit);
 }
+
+export function confirmedCollaborations(songs: readonly Song[], singerNames: readonly string[]):
+  { name: string; songs: Song[] }[] {
+  const aliases = new Set(singerNames.map(name => name.normalize('NFKC').trim()));
+  const groups = new Map<string, { name: string; songs: Song[]; videoIds: Set<string> }>();
+  for (const song of songs) {
+    const registered = new Set([...(song.singers || []), ...(song.source_singer_names || [])]
+      .map(name => name.normalize('NFKC').trim()));
+    const confirmed = (song.participants || []).filter(participant => participant.status === 'confirmed'
+      && registered.has(participant.name.normalize('NFKC').trim()));
+    if (!confirmed.some(participant => aliases.has(participant.name.normalize('NFKC').trim()))) continue;
+    for (const partner of confirmed) {
+      const key = partner.name.normalize('NFKC').trim();
+      if (aliases.has(key)) continue;
+      const group = groups.get(key) || { name: partner.name, songs: [], videoIds: new Set<string>() };
+      if (!group.videoIds.has(song.video_url)) {
+        group.songs.push(song);
+        group.videoIds.add(song.video_url);
+      }
+      groups.set(key, group);
+    }
+  }
+  return Array.from(groups.values(), group => ({ name: group.name,
+    songs: selectSingerSongs(group.songs, [], 'newest', 'all') }))
+    .sort((a, b) => b.songs.length - a.songs.length || a.name.localeCompare(b.name, 'ja'));
+}

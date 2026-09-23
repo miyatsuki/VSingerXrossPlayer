@@ -14,12 +14,17 @@ const panelUrl = moduleUrl(new URL('../src/d3/ColumnPlaylist.ts', import.meta.ur
   '../storage/libraryStore': libraryUrl,
   '../utils/momentRange': momentUrl,
 });
-const { ColumnPlaylist } = await import(panelUrl);
+const { ColumnPlaylist, columnVideoIds } = await import(panelUrl);
 const { LibraryStore } = await import(libraryUrl);
 
 const ids = ['AAAAAAAAAAA', 'BBBBBBBBBBB', 'CCCCCCCCCCC'];
 const songs = ids.map((id, index) => ({ id, video_url: id, title: `Song ${index + 1}`, singer_name: 'Singer' }));
 const category = { id: 'test', title: 'Test', type: 'songs', items: songs };
+
+test('a singer column queues a shared upload only once even if it has multiple matching credits', () => {
+  assert.deepEqual(columnVideoIds({ ...category, items: [songs[0], { ...songs[0], singer_name: 'Partner' }, songs[1]] }),
+    [ids[0], ids[1]]);
+});
 
 class Element {
   constructor(tagName) {
