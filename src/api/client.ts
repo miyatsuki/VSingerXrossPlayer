@@ -4,6 +4,8 @@ import type { AIStats, CommentWord } from '../types';
 import { parseSingerProfiles, SingerProfile } from '../domain/catalog';
 import { parseListeningTags, parseVideoAnnotations } from '../domain/listeningTags';
 import type { ListeningTag, VideoAnnotation } from '../domain/listeningTags';
+import { parseEditorialCollections } from '../domain/editorialCollections';
+import type { EditorialCollection, EditorialReferences } from '../domain/editorialCollections';
 
 export interface ApiVideo {
   video_id: string;
@@ -84,6 +86,13 @@ export async function fetchVerifiedAnnotations(videoIds: Set<string>, durations:
   const annotations = parseVideoAnnotations(await annotationsResponse.json(), tags, videoIds, durations)
     .filter(item => item.status === 'verified');
   return { tags, annotations };
+}
+
+export async function fetchEditorialCollections(refs: EditorialReferences): Promise<EditorialCollection[]> {
+  const response = await fetch(`${import.meta.env.BASE_URL}editorial-collections.json`);
+  if (!response.ok) throw new Error(`Failed to fetch editorial collections: ${response.status}`);
+  return parseEditorialCollections(await response.json(), refs, false)
+    .filter(collection => collection.status === 'published');
 }
 
 export async function fetchOriginalSongs(): Promise<OriginalSong[]> {

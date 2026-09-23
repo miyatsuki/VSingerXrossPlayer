@@ -1,7 +1,8 @@
 import { Category, Singer, Song } from '../types';
-import { fetchVideos, fetchSingers, fetchOriginalSongs, fetchSingerMetadata, fetchSingerProfiles, fetchVerifiedAnnotations, SingerMetadata } from '../api/client';
+import { fetchVideos, fetchSingers, fetchOriginalSongs, fetchSingerMetadata, fetchSingerProfiles, fetchVerifiedAnnotations, fetchEditorialCollections, SingerMetadata } from '../api/client';
 import { matchesListeningTags } from '../domain/listeningTags';
 import { VerifiedTagIndex } from '../domain/tagEvidence';
+import type { EditorialCollection } from '../domain/editorialCollections';
 import type { ListeningTag, ListeningTagKind } from '../domain/listeningTags';
 import { Catalog, createCatalog, SingerRegistry } from '../domain/catalog';
 import { BrowseGroup, formatBrowseRoute, parseBrowseRoute } from '../state/browseRoute';
@@ -67,6 +68,7 @@ export class App {
   private selectedArtist = '';
   private unseenOnly = false;
   private listeningTags = new Map<string, ListeningTag>();
+  private editorialCollections: EditorialCollection[] = [];
   private selectedListeningTagIds = new Set<string>();
   private listeningTagCheckboxes = new Map<string, HTMLInputElement>();
   private singers: Singer[] = [];
@@ -129,7 +131,9 @@ export class App {
         this.editorialPanel = new EditorialPanel(appContainer, Array.from(this.songsByVideo.values()),
           this.libraryStore, new Map(Array.from(this.singerMap, ([id, singer]) => [id, singer.name])),
           song => this.playSong(song), (category, videoIds) => this.columnPlaylist?.show(category, videoIds),
-          songs => { for (const song of songs) this.columnPlaylist?.enqueue(song); });
+          songs => { for (const song of songs) this.columnPlaylist?.enqueue(song); },
+          this.editorialCollections, (song, startSeconds, endSeconds) =>
+            this.playMoment({ videoId: song.video_url, startSeconds, endSeconds }));
         this.singerDiscovery = new SingerDiscovery(appContainer, this.similarity,
           () => this.navigation?.disable(), () => this.navigation?.enable(),
           videoId => {
@@ -197,6 +201,17 @@ export class App {
     this.listeningTags = new Map(annotations.tags.filter(tag => usedTagIds.has(tag.id))
       .map(tag => [tag.id, tag]));
     const annotationByVideo = new Map(annotations.annotations.map(item => [item.videoId, item]));
+    try {
+      this.editorialCollections = await fetchEditorialCollections({
+        videoIds: new Set(apiVideos.map(video => video.video_id)),
+        singerIds: new Set(profiles.map(profile => profile.id)),
+        originalSongIds: new Set(originalSongs.map(original => original.id)),
+        durations: new Map(apiVideos.flatMap(video => typeof video.duration === 'number'
+          ? [[video.video_id, video.duration] as const] : [])),
+      });
+    } catch (error) {
+      console.warn('[App] Editorial collections are unavailable:', error);
+    }
 
     this.similarity = new SingerSimilarity(apiVideos, originalSongs);
 
@@ -496,7 +511,7 @@ export class App {
     this.editorialButton = document.createElement('button');
     this.editorialButton.type = 'button';
     this.editorialButton.className = 'column-playlist-trigger';
-    this.editorialButton.textContent = '最近の歌唱から聴く';
+    this.editorialButton.textContent = '歌ってみた特集から聴く';
     this.editorialButton.onclick = () => this.editorialPanel?.show();
     this.omakaseButton = document.createElement('button');
     this.omakaseButton.type = 'button';

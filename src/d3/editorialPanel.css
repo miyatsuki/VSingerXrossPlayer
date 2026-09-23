@@ -6,6 +6,9 @@
 .editorial-panel li { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 0; border-bottom: 1px solid #444; }
 .editorial-panel li strong { flex: 1 1 200px; }
 .editorial-panel li span { color: #bbb; }
+.editorial-panel-intro { margin: 14px 0; padding: 8px 14px; border-left: 3px solid #a9e7e1; background: #292929; line-height: 1.6; }
+.editorial-panel-intro p { margin: 5px 0; }
+.editorial-panel-item p { flex: 1 0 100%; margin: 0; line-height: 1.6; }
 .editorial-panel-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
 .editorial-panel input[aria-label='コピー用の特集リンク'] { width: min(100%, 640px); box-sizing: border-box; padding: 8px; }
 @media (max-width: 720px) { .editorial-panel { inset: 0; padding: 16px; border-radius: 0; } }

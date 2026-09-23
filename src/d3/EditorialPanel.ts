@@ -4,6 +4,7 @@ import { recentCovers, tokyoWeekStart, weeklyAddedCovers } from '../utils/editor
 import { formatPublishedDate } from '../utils/format';
 import { formatSharedCollectionHash } from '../state/sharedCollection';
 import { shareWithCopy } from '../utils/shareLink';
+import type { EditorialCollection } from '../domain/editorialCollections';
 import './editorialPanel.css';
 
 export class EditorialPanel {
@@ -18,19 +19,22 @@ export class EditorialPanel {
   constructor(parent: HTMLElement, private songs: Song[], private library: LibraryStore,
     private singerNamesById: Map<string, string>, private onPlay: (song: Song) => void,
     private onPlayAll: (category: Category, videoIds: string[]) => void,
-    private onQueueAll: (songs: Song[]) => void) {
+    private onQueueAll: (songs: Song[]) => void,
+    private collections: EditorialCollection[],
+    private onPlayMoment: (song: Song, startSeconds: number, endSeconds?: number) => void) {
     this.panel = document.createElement('div');
     this.panel.className = 'editorial-panel';
     this.panel.hidden = true;
     this.panel.setAttribute('role', 'dialog');
-    this.panel.setAttribute('aria-label', '最近の歌ってみた');
+    this.panel.setAttribute('aria-label', '歌ってみた特集');
     const header = document.createElement('div');
     header.className = 'editorial-panel-header';
     const title = document.createElement('h2');
-    title.textContent = '最近の歌ってみた';
+    title.textContent = '歌ってみた特集';
     header.append(title, this.button('閉じる', () => this.hide()));
     this.mode = document.createElement('select');
-    this.mode.setAttribute('aria-label', '新着の対象');
+    this.mode.setAttribute('aria-label', '特集を選ぶ');
+    for (const collection of collections) this.mode.add(new Option(collection.title, `fixed:${collection.id}`));
     this.mode.add(new Option('全体から', 'all'));
     this.mode.add(new Option('お気に入り歌い手から', 'favorites'));
     this.mode.add(new Option('今週アプリに初めて収録', 'added'));
@@ -57,6 +61,8 @@ export class EditorialPanel {
 
   private render() {
     this.content.replaceChildren();
+    const fixed = this.collections.find(collection => this.mode.value === `fixed:${collection.id}`);
+    if (fixed) { this.renderFixed(fixed); return; }
     let allowed: Set<string> | undefined;
     if (this.mode.value === 'favorites') {
       try {
@@ -131,7 +137,87 @@ export class EditorialPanel {
     this.content.appendChild(list);
   }
 
-  private async shareSongs(name: string, entries: { entryId: string; videoId: string }[], useNative: boolean) {
+  private renderFixed(collection: EditorialCollection) {
+    const songsByVideo = new Map(this.songs.map(song => [song.video_url, song]));
+    const available = collection.items.flatMap(item => {
+      const song = songsByVideo.get(item.videoId);
+      return song ? [{ item, song }] : [];
+    });
+    const intro = document.createElement('div');
+    intro.className = 'editorial-panel-intro';
+    const theme = document.createElement('p');
+    theme.textContent = collection.theme;
+    const description = document.createElement('p');
+    description.textContent = collection.description;
+    intro.append(theme, description);
+    this.content.appendChild(intro);
+    const missing = collection.items.length - available.length;
+    if (missing) {
+      const notice = document.createElement('p');
+      notice.textContent = `${missing}本は現在の公開データにないため表示していません。`;
+      this.content.appendChild(notice);
+    }
+    if (!available.length) {
+      const empty = document.createElement('p');
+      empty.textContent = '現在再生できる動画はありません。';
+      this.content.appendChild(empty);
+      return;
+    }
+    const songs = available.map(({ song }) => song);
+    const entries = available.map(({ item }) => ({
+      entryId: crypto.randomUUID(), videoId: item.videoId,
+      ...(item.moment ? { startSeconds: item.moment.startSeconds,
+        endSeconds: item.moment.endSeconds } : {}),
+    }));
+    const actions = document.createElement('div');
+    actions.className = 'editorial-panel-actions';
+    actions.appendChild(this.button(`${songs.length}本を表示順で再生`, () => {
+      this.hide();
+      this.onPlayAll({ id: `editorial_${collection.id}`, title: collection.title,
+        type: 'songs', items: songs }, songs.map(song => song.video_url));
+    }));
+    actions.appendChild(this.button('この特集を選曲集に保存', () => {
+      try {
+        this.library.saveCollection(collection.title, entries, collection.description);
+        this.status.textContent = `${songs.length}本をマイライブラリに保存しました`;
+      } catch (error) {
+        this.status.textContent = error instanceof Error ? error.message : '選曲集を保存できませんでした';
+      }
+    }));
+    actions.appendChild(this.button(`${songs.length}本を再生キューに追加`, () => {
+      this.hide();
+      this.onQueueAll(songs);
+    }));
+    actions.appendChild(this.button('この特集のリンクをコピー', () => {
+      void this.shareSongs(collection.title, entries, false);
+    }));
+    if (typeof navigator.share === 'function') actions.appendChild(this.button('共有メニューを開く', () => {
+      void this.shareSongs(collection.title, entries, true);
+    }));
+    this.content.appendChild(actions);
+    const list = document.createElement('ol');
+    for (const { item: entry, song } of available) {
+      const row = document.createElement('li');
+      row.className = 'editorial-panel-item';
+      const name = document.createElement('strong');
+      name.textContent = song.title;
+      const detail = document.createElement('span');
+      detail.textContent = song.singers?.join(' / ') || song.singer_name || '歌い手不明';
+      const introduction = document.createElement('p');
+      introduction.textContent = entry.introduction;
+      row.append(name, detail, introduction,
+        this.button('再生', () => { this.hide(); this.onPlay(song); }));
+      if (entry.moment) row.appendChild(this.button(`聴きどころ: ${entry.moment.label}`, () => {
+        this.hide();
+        this.onPlayMoment(song, entry.moment!.startSeconds, entry.moment!.endSeconds);
+      }));
+      list.appendChild(row);
+    }
+    this.content.appendChild(list);
+  }
+
+  private async shareSongs(name: string, entries: { entryId: string; videoId: string;
+    startSeconds?: number; endSeconds?: number }[], useNative: boolean) {
     try {
       const hash = formatSharedCollectionHash({ name, entries });
       const url = `${window.location.origin}${window.location.pathname}${hash}`;

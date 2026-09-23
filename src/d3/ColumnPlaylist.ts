@@ -354,10 +354,13 @@ export class ColumnPlaylist {
 
   private renderQueue() {
     this.queueHeading.textContent = `再生キュー（${this.queue.items.length}本）`;
-    this.queueHint.hidden = this.queue.items.length !== 1;
-    this.queueHint.textContent = 'このキューには1本だけ入っています。別の動画の「次に再生」で追加するか、「この列を連続再生」で列の曲をまとめて入れられます。';
+    this.queueHint.hidden = this.queue.items.length > 1;
+    this.queueHint.textContent = this.queue.items.length === 0
+      ? 'キューは空です。動画の「次に再生」か、列の「連続再生」で追加できます。'
+      : '次へ進むには、別の動画の「次に再生」で追加するか、列の「連続再生」で複数曲を入れてください。';
     this.previousButton.disabled = !this.queue.hasPrevious;
     this.nextButton.disabled = !this.queue.hasNext;
+    this.nextButton.textContent = this.queue.hasNext ? '次へ' : '次へ（キューに次の曲なし）';
     this.nextButton.title = this.nextButton.disabled ? 'キューに次の曲がありません' : 'キューの次の曲を再生';
     this.repeatButton.textContent = `リピート: ${this.queue.repeat === 'off' ? 'オフ' : this.queue.repeat === 'all' ? '全体' : '1本'}`;
     this.shuffleButton.textContent = `シャッフル: ${this.queue.shuffle ? 'オン' : 'オフ'}`;
