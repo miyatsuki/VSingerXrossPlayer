@@ -138,9 +138,17 @@ export class LibraryPanel {
         if (hash) row.appendChild(this.button('リンクをコピー', () => {
           void this.copyAppLink(row, hash, 'メモを含まないリンクをコピーしました');
         }));
-        if (hash && typeof navigator.share === 'function') row.appendChild(this.button('この瞬間を共有', () => {
-          void this.shareAppLink(row, hash, moment.label);
-        }));
+        if (hash) {
+          const includeNote = document.createElement('input');
+          includeNote.type = 'checkbox';
+          const noteOption = document.createElement('label');
+          noteOption.append(includeNote, '個人メモも共有文に含める');
+          if (moment.note) row.appendChild(noteOption);
+          row.appendChild(this.button('この瞬間を共有', () => {
+            void this.shareAppLink(row, hash, moment.label,
+              includeNote.checked ? moment.note : undefined);
+          }));
+        }
         row.appendChild(this.button('削除', () => this.store.removeMoment(moment.id)));
         this.content.appendChild(row);
       }
@@ -273,14 +281,16 @@ export class LibraryPanel {
     }
   }
 
-  private async shareAppLink(row: HTMLDivElement, hash: string, title: string) {
+  private async shareAppLink(row: HTMLDivElement, hash: string, title: string, description?: string) {
     const url = `${window.location.origin}${window.location.pathname}${hash}`;
     const share = typeof navigator.share === 'function' ? navigator.share.bind(navigator) : undefined;
     const result = await shareWithCopy(url, title, share, text => this.copyText(text),
-      method => this.metrics.record({ type: 'share_success', method }));
+      method => this.metrics.record({ type: 'share_success', method }), description);
     if (result === 'shared') this.status.textContent = '共有メニューにリンクを渡しました';
     else if (result === 'cancelled') this.status.textContent = '共有をキャンセルしました';
-    else if (result === 'copied') this.status.textContent = '共有リンクをコピーしました';
+    else if (result === 'copied') this.status.textContent = description
+      ? '共有文とリンクをコピーしました' : '共有リンクをコピーしました';
+    else if (description) this.showManualShareText(row, `${description}\n${url}`);
     else this.showManualLink(row, url);
   }
 
@@ -298,6 +308,17 @@ export class LibraryPanel {
     if (!fallback.isConnected) row.appendChild(fallback);
     fallback.select();
     this.status.textContent = '自動コピーできませんでした。選択されたリンクをコピーしてください';
+  }
+
+  private showManualShareText(row: HTMLDivElement, value: string) {
+    const fallback = row.querySelector<HTMLTextAreaElement>('textarea[aria-label="コピー用の共有文"]')
+      || document.createElement('textarea');
+    fallback.readOnly = true;
+    fallback.setAttribute('aria-label', 'コピー用の共有文');
+    fallback.value = value;
+    if (!fallback.isConnected) row.appendChild(fallback);
+    fallback.select();
+    this.status.textContent = '自動コピーできませんでした。選択された共有文をコピーしてください';
   }
 
   private renderDataTransfer(current: LibraryData | null) {

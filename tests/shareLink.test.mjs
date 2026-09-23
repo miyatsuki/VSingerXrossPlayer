@@ -13,6 +13,24 @@ test('native sharing sends only the intended title and URL', async () => {
   assert.deepEqual(shared, { title: 'ラスサビ', url });
 });
 
+test('a private note is shared only after explicit opt-in and never added to the URL', async () => {
+  const note = 'ここで声が好き';
+  let shared;
+  await shareWithCopy(url, 'ラスサビ', data => { shared = data; return Promise.resolve(); },
+    async () => {}, undefined, note);
+  assert.deepEqual(shared, { title: 'ラスサビ', url, text: note });
+  let copied;
+  await shareWithCopy(url, 'ラスサビ', undefined, text => { copied = text; return Promise.resolve(); },
+    undefined, note);
+  assert.equal(copied, `${note}\n${url}`);
+  assert.equal(url.includes(note), false);
+  const htmlLikeNote = '<img src=x onerror=alert(1)>';
+  await shareWithCopy(url, 'ラスサビ', undefined, text => { copied = text; return Promise.resolve(); },
+    undefined, htmlLikeNote);
+  assert.equal(copied, `${htmlLikeNote}\n${url}`);
+  assert.equal(url.includes(htmlLikeNote), false);
+});
+
 test('share cancellation does not copy, while unsupported and failed sharing fall back', async () => {
   let copied = 0;
   const copy = text => { assert.equal(text, url); copied += 1; return Promise.resolve(); };
