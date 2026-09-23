@@ -202,6 +202,7 @@ test('edited collection keeps playback order after export and import', async () 
     app.library.replaceFromJson(exported);
     const restored = app.library.read().collections[0];
     app.panel.showCollection(restored, songs);
+    assert.equal(app.button('この選曲集を上書き保存').hidden, false);
     await flush();
     app.players[0].events.onReady();
     await flush();
@@ -210,6 +211,22 @@ test('edited collection keeps playback order after export and import', async () 
     app.button('次へ').onclick();
     await flush();
     assert.equal(app.players[0].videoId, ids[0]);
+  } finally { app.restore(); }
+});
+
+test('an unsaved shared queue cannot offer overwrite until it is saved locally', async () => {
+  const app = fixture();
+  try {
+    const temporary = { id: 'not-in-library', name: '共有確認', entries: [
+      { entryId: 'first', videoId: ids[0], startSeconds: 2 },
+      { entryId: 'second', videoId: ids[1], startSeconds: 3 },
+    ] };
+    app.panel.showCollection(temporary, songs, 'browse', false);
+    assert.equal(app.button('この選曲集を上書き保存').hidden, true);
+    assert.equal(app.library.read().collections.length, 0);
+    app.button('このキューを選曲集に保存').onclick();
+    assert.equal(app.button('この選曲集を上書き保存').hidden, false);
+    assert.equal(app.library.read().collections.length, 1);
   } finally { app.restore(); }
 });
 

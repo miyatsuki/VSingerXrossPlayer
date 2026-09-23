@@ -265,12 +265,13 @@ export class ColumnPlaylist {
     this.panel.querySelector('button')?.focus();
   }
 
-  showCollection(collection: SavedCollection, songs: Song[], source: PlaybackSource = 'saved') {
+  showCollection(collection: SavedCollection, songs: Song[], source: PlaybackSource = 'saved',
+    savedToLibrary = true) {
     this.stopTracking();
     this.category = { id: `collection_${collection.id}`, title: collection.name, items: songs, type: 'songs' };
-    this.activeCollectionId = collection.id;
+    this.activeCollectionId = savedToLibrary ? collection.id : null;
     if (this.collectionName) this.collectionName.value = collection.name;
-    if (this.overwriteCollectionButton) this.overwriteCollectionButton.hidden = false;
+    if (this.overwriteCollectionButton) this.overwriteCollectionButton.hidden = !savedToLibrary;
     this.songsByVideoId = new Map(songs.map(song => [song.video_url, song]));
     this.failedEntries.clear();
     this.queue.replaceEntries(collection.entries);

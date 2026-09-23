@@ -771,19 +771,20 @@ export class App {
     }, [song.video_url], moment.startSeconds, moment.endSeconds, source);
   }
 
-  private playCollection(collection: SavedCollection, source: PlaybackSource = 'collection') {
+  private playCollection(collection: SavedCollection, source: PlaybackSource = 'collection',
+    savedToLibrary = true) {
     const songs = collection.entries.flatMap(entry => {
       const song = this.songsByVideo.get(entry.videoId);
       return song ? [song] : [];
     });
-    this.columnPlaylist?.showCollection(collection, songs, source);
+    this.columnPlaylist?.showCollection(collection, songs, source, savedToLibrary);
   }
 
   private playSharedCollection(shared: SharedCollection) {
     const now = new Date().toISOString();
     this.playCollection({ id: crypto.randomUUID(), name: shared.name, description: '',
       entries: shared.entries.map(entry => ({ ...entry, entryId: crypto.randomUUID() })),
-      createdAt: now, updatedAt: now }, 'browse');
+      createdAt: now, updatedAt: now }, 'browse', false);
   }
 
   private playComparison(entries: ComparisonEntry[], title: string) {
@@ -792,7 +793,7 @@ export class App {
       entries: entries.map(({ song, moment }) => ({
         entryId: crypto.randomUUID(), videoId: song.video_url,
         ...(moment ? { startSeconds: moment.startSeconds, endSeconds: moment.endSeconds } : {}),
-      })), createdAt: now, updatedAt: now }, 'comparison');
+      })), createdAt: now, updatedAt: now }, 'comparison', false);
   }
 
   private singerIdsForVideo(videoId: string): string[] {
