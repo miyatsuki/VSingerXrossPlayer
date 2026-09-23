@@ -75,7 +75,8 @@ export class App {
           this.playlistButton?.focus();
         }, clientId);
         if (clientId) void loadGoogleIdentity().catch(() => undefined);
-        this.videoDetailCard = new VideoDetailCard(appContainer, song => this.playSong(song));
+        this.videoDetailCard = new VideoDetailCard(appContainer, song => this.playSong(song),
+          song => this.columnPlaylist?.enqueue(song, 'play-next'));
         this.singerDiscovery = new SingerDiscovery(appContainer, this.similarity,
           () => this.navigation?.disable(), () => this.navigation?.enable());
       }
@@ -322,7 +323,6 @@ export class App {
       const category = this.navigation?.getCurrentCategory();
       const videoIds = columnVideoIds(category || null);
       if (!category || !videoIds.length) return;
-      this.navigation?.disable();
       this.columnPlaylist?.show(category, videoIds);
     };
     this.controls.append(this.searchInput, this.groupingSelect, this.tagSelect, this.artistSelect, this.resultCount, this.playlistButton, this.routeNotice);
@@ -446,7 +446,6 @@ export class App {
   }
 
   private playSong(song: Song) {
-    this.navigation?.disable();
     this.columnPlaylist?.show({
       id: `single_${song.id}`, title: song.title, items: [song], type: 'songs',
     }, [song.video_url]);

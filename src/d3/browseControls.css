@@ -64,26 +64,21 @@
 }
 .browse-route-notice:empty { display: none; }
 
-.column-playlist-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 200;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  background: rgba(0, 0, 0, 0.82);
-}
-
-.column-playlist-overlay[hidden] { display: none; }
-
 .column-playlist-panel {
-  width: min(900px, 100%);
-  padding: 20px;
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 200;
+  width: min(440px, calc(100vw - 32px));
+  max-height: min(85vh, 750px);
+  overflow: auto;
+  padding: 14px;
   border: 1px solid #555;
   border-radius: 16px;
   background: #202020;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.65);
 }
+.column-playlist-panel[hidden] { display: none; }
 
 .column-playlist-header {
   display: flex;
@@ -93,7 +88,10 @@
 }
 
 .column-playlist-header h2 { font-size: 20px; }
-.column-playlist-header button {
+.column-playlist-header button { white-space: nowrap; }
+.column-playlist-header button,
+.column-playlist-controls button,
+.column-playlist-queue button {
   padding: 8px 12px;
   border: 1px solid #777;
   border-radius: 8px;
@@ -103,12 +101,27 @@
 }
 
 .column-playlist-count { margin: 12px 0; color: #bbb; font-size: 13px; }
-.column-playlist-panel iframe {
+.column-playlist-player {
   display: block;
   width: 100%;
   aspect-ratio: 16 / 9;
-  border: 0;
+  min-height: 200px;
+  margin-top: 12px;
   border-radius: 8px;
+  overflow: hidden;
+}
+.column-playlist-player > div,
+.column-playlist-player iframe { width: 100%; height: 100%; border: 0; }
+.column-playlist-controls { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.column-playlist-controls button { flex: 1 1 auto; }
+.column-playlist-queue { max-height: 160px; overflow: auto; padding-left: 24px; }
+.column-playlist-queue li { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-bottom: 6px; }
+.column-playlist-queue li > button:first-child { flex: 1 1 140px; text-align: left; }
+.column-playlist-queue li > button[aria-current='true'] { border-color: #a9e7e1; }
+.column-playlist-queue a { color: #a9e7e1; }
+.column-playlist-queue button:disabled { opacity: 0.45; cursor: default; }
+@media (max-width: 720px) {
+  .column-playlist-panel { left: 0; bottom: 0; width: 100vw; max-height: 82vh; border-radius: 16px 16px 0 0; }
 }
 
 .column-playlist-save {

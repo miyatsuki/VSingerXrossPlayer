@@ -1,4 +1,6 @@
-import { Category } from '../types';
+import { Category, Song } from '../types';
+import { PlaybackQueue, QueueEntry, RepeatMode } from '../player/PlaybackQueue';
+import { YouTubePlayer } from '../player/YouTubePlayer';
 import { PlaylistSaveError, saveYoutubePlaylist } from '../utils/youtubePlaylist';
 
 const youtubeIdPattern = /^[a-zA-Z0-9_-]{11}$/;
@@ -12,106 +14,219 @@ export function columnVideoIds(category: Category | null): string[] {
 }
 
 export class ColumnPlaylist {
-  private overlay: HTMLDivElement;
-  private player: HTMLIFrameElement;
+  private panel: HTMLDivElement;
+  private player: YouTubePlayer;
   private title: HTMLHeadingElement;
-  private count: HTMLParagraphElement;
+  private status: HTMLParagraphElement;
+  private list: HTMLOListElement;
+  private repeatButton: HTMLButtonElement;
+  private shuffleButton: HTMLButtonElement;
   private saveButton: HTMLButtonElement | null = null;
   private saveStatus: HTMLParagraphElement | null = null;
   private category: Category | null = null;
-  private videoIds: string[] = [];
+  private songsByVideoId = new Map<string, Song>();
+  private queue = new PlaybackQueue();
   private saving = false;
-  private onClose: () => void;
+  private loadRevision = 0;
+  private failedEntries = new Set<string>();
 
-  constructor(parent: HTMLElement, onClose: () => void, private clientId?: string) {
-    this.onClose = onClose;
-    this.overlay = document.createElement('div');
-    this.overlay.className = 'column-playlist-overlay';
-    this.overlay.hidden = true;
-    this.overlay.setAttribute('role', 'dialog');
-    this.overlay.setAttribute('aria-modal', 'true');
-    this.overlay.setAttribute('aria-labelledby', 'column-playlist-title');
-    this.overlay.onclick = event => {
-      if (event.target === this.overlay) this.hide();
-    };
-
-    const panel = document.createElement('div');
-    panel.className = 'column-playlist-panel';
+  constructor(parent: HTMLElement, private onClose: () => void, private clientId?: string) {
+    this.panel = document.createElement('div');
+    this.panel.className = 'column-playlist-panel';
+    this.panel.hidden = true;
+    this.panel.setAttribute('role', 'region');
+    this.panel.setAttribute('aria-label', '再生プレーヤー');
     const header = document.createElement('div');
     header.className = 'column-playlist-header';
     this.title = document.createElement('h2');
-    this.title.id = 'column-playlist-title';
-    const closeButton = document.createElement('button');
-    closeButton.type = 'button';
-    closeButton.textContent = '閉じる';
-    closeButton.onclick = () => this.hide();
-    header.append(this.title, closeButton);
-
-    this.count = document.createElement('p');
-    this.count.className = 'column-playlist-count';
-    this.player = document.createElement('iframe');
-    this.player.title = '選択中の列の YouTube 動画';
-    this.player.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
-    this.player.allowFullscreen = true;
-    panel.append(header, this.count, this.player);
+    header.append(this.title, this.button('閉じる', () => this.hide()));
+    const mount = document.createElement('div');
+    mount.className = 'column-playlist-player';
+    mount.appendChild(document.createElement('div'));
+    this.player = new YouTubePlayer(mount.firstElementChild as HTMLElement, {
+      onEnded: () => this.onEnded(),
+      onPlaying: () => { this.status.textContent = '再生中'; },
+      onPaused: () => { this.status.textContent = '一時停止中'; },
+      onError: code => this.onPlayerError(code),
+    });
+    const controls = document.createElement('div');
+    controls.className = 'column-playlist-controls';
+    controls.append(
+      this.button('前へ', () => this.playEntry(this.queue.previous(), true)),
+      this.button('再生', () => this.player.play()),
+      this.button('一時停止', () => this.player.pause()),
+      this.button('次へ', () => this.playEntry(this.queue.next(), true)),
+    );
+    this.repeatButton = this.button('リピート: オフ', () => {
+      const next: RepeatMode = this.queue.repeat === 'off' ? 'all' : this.queue.repeat === 'all' ? 'one' : 'off';
+      this.queue.setRepeat(next);
+      this.renderQueue();
+    });
+    this.shuffleButton = this.button('シャッフル: オフ', () => {
+      this.queue.setShuffle(!this.queue.shuffle);
+      this.renderQueue();
+    });
+    controls.append(this.repeatButton, this.shuffleButton);
+    this.status = document.createElement('p');
+    this.status.className = 'column-playlist-count';
+    this.status.setAttribute('role', 'status');
+    this.list = document.createElement('ol');
+    this.list.className = 'column-playlist-queue';
+    this.panel.append(header, mount, controls, this.status, this.list);
     if (clientId) {
-      this.saveButton = document.createElement('button');
-      this.saveButton.type = 'button';
+      this.saveButton = this.button('YouTube に保存（非公開）', () => { void this.save(); });
       this.saveButton.className = 'column-playlist-save';
-      this.saveButton.textContent = 'YouTube に保存（非公開）';
-      this.saveButton.onclick = () => { void this.save(); };
       this.saveStatus = document.createElement('p');
       this.saveStatus.className = 'column-playlist-save-status';
       this.saveStatus.setAttribute('aria-live', 'polite');
-      panel.append(this.saveButton, this.saveStatus);
+      this.panel.append(this.saveButton, this.saveStatus);
     }
-    this.overlay.appendChild(panel);
-    parent.appendChild(this.overlay);
+    parent.appendChild(this.panel);
     document.addEventListener('keydown', this.handleKeyDown);
   }
 
   show(category: Category, videoIds: string[]) {
     this.category = category;
-    this.videoIds = videoIds;
+    this.songsByVideoId = new Map(category.items.map(song => [song.video_url, song]));
+    this.failedEntries.clear();
+    this.queue.replace(videoIds);
     this.title.textContent = category.type === 'artists'
       ? `${category.title} の楽曲を歌った動画` : `${category.title} の歌ってみた`;
-    this.count.textContent = `${videoIds.length}本 · 現在の絞り込みを反映 · この画面での再生はログイン不要`;
-    if (this.saveButton) this.saveButton.disabled = false;
+    this.panel.hidden = false;
+    this.renderQueue();
+    this.status.textContent = `${this.queue.items.length}本 · プレーヤーの再生ボタンから開始できます`;
     if (this.saveStatus) this.saveStatus.textContent = '';
-    const params = new URLSearchParams({ playsinline: '1' });
-    if (videoIds.length > 1) params.set('playlist', videoIds.slice(1).join(','));
-    this.player.src = `https://www.youtube.com/embed/${videoIds[0]}?${params}`;
-    this.overlay.hidden = false;
-    this.overlay.querySelector('button')?.focus();
+    void this.loadEntry(this.queue.current, false);
+    this.panel.querySelector('button')?.focus();
+  }
+
+  enqueue(song: Song, intent: 'append' | 'play-next' = 'append'): boolean {
+    const wasHidden = this.panel.hidden;
+    const entry = this.queue.append(song.video_url, intent);
+    if (!entry) return false;
+    this.songsByVideoId.set(song.video_url, song);
+    if (!this.category) {
+      this.category = { id: 'queue', title: '再生キュー', type: 'songs', items: [song] };
+      this.title.textContent = '再生キュー';
+    }
+    this.panel.hidden = false;
+    this.renderQueue();
+    if (wasHidden || this.queue.items.length === 1) void this.loadEntry(this.queue.current, false);
+    return true;
   }
 
   hide() {
-    if (this.overlay.hidden || this.saving) return;
-    this.overlay.hidden = true;
-    this.player.removeAttribute('src');
+    if (this.panel.hidden || this.saving) return;
+    this.loadRevision += 1;
+    this.panel.hidden = true;
+    this.player.stop();
     this.onClose();
   }
 
+  private button(label: string, action: () => void): HTMLButtonElement {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label;
+    button.onclick = action;
+    return button;
+  }
+
+  private async loadEntry(entry: QueueEntry | null, autoplay: boolean) {
+    if (!entry) return;
+    const revision = ++this.loadRevision;
+    this.renderQueue();
+    this.status.textContent = 'プレーヤーを準備しています…';
+    try {
+      await this.player.load(entry, autoplay, () => revision === this.loadRevision && !this.panel.hidden);
+      if (revision === this.loadRevision && !this.panel.hidden && !autoplay) {
+        this.status.textContent = 'プレーヤーの再生ボタンから開始できます';
+      }
+    } catch (error) {
+      if (revision === this.loadRevision && !this.panel.hidden) {
+        this.status.textContent = error instanceof Error ? error.message : '動画を読み込めませんでした';
+      }
+    }
+  }
+
+  private playEntry(entry: QueueEntry | null, autoplay: boolean) {
+    if (entry) void this.loadEntry(entry, autoplay);
+  }
+
+  private onEnded() {
+    const next = this.queue.next(true);
+    if (next) this.playEntry(next, true);
+    else this.status.textContent = '再生が終了しました';
+  }
+
+  private onPlayerError(code: number) {
+    const current = this.queue.current;
+    if (current) this.failedEntries.add(current.entryId);
+    if (this.failedEntries.size >= this.queue.items.length) {
+      this.status.textContent = `再生できる動画がありません（YouTubeエラー ${code}）。YouTubeで開いてください。`;
+      return;
+    }
+    const next = this.queue.next();
+    if (next) {
+      this.status.textContent = `この動画を埋め込めません（YouTubeエラー ${code}）。次へ進みます。`;
+      this.playEntry(next, true);
+    } else {
+      this.status.textContent = `この動画を埋め込めません（YouTubeエラー ${code}）。YouTubeで開いてください。`;
+    }
+  }
+
+  private renderQueue() {
+    this.repeatButton.textContent = `リピート: ${this.queue.repeat === 'off' ? 'オフ' : this.queue.repeat === 'all' ? '全体' : '1本'}`;
+    this.shuffleButton.textContent = `シャッフル: ${this.queue.shuffle ? 'オン' : 'オフ'}`;
+    this.list.replaceChildren();
+    for (const [index, entry] of this.queue.items.entries()) {
+      const item = document.createElement('li');
+      const song = this.songsByVideoId.get(entry.videoId);
+      const label = song ? `${song.title} · ${song.singer_name || song.singers?.join(' / ') || ''}` : entry.videoId;
+      const choose = this.button(label, () => { this.queue.select(entry.entryId); this.playEntry(entry, true); });
+      if (entry.entryId === this.queue.current?.entryId) choose.setAttribute('aria-current', 'true');
+      const link = document.createElement('a');
+      link.href = `https://www.youtube.com/watch?v=${encodeURIComponent(entry.videoId)}`;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = 'YouTube';
+      const up = this.button('↑', () => { this.queue.move(entry.entryId, -1); this.renderQueue(); });
+      const down = this.button('↓', () => { this.queue.move(entry.entryId, 1); this.renderQueue(); });
+      up.disabled = index === 0;
+      down.disabled = index === this.queue.items.length - 1;
+      item.append(choose, link, up, down, this.button('削除', () => {
+        const result = this.queue.remove(entry.entryId);
+        this.renderQueue();
+        if (result.changedCurrent) {
+          if (result.next) this.playEntry(result.next, true);
+          else { this.loadRevision += 1; this.player.stop(); this.status.textContent = 'キューが空です'; }
+        }
+      }));
+      this.list.appendChild(item);
+    }
+    if (this.saveButton) this.saveButton.disabled = this.saving || this.queue.items.length === 0;
+  }
+
   private async save() {
-    if (!this.clientId || !this.category || !this.videoIds.length || !this.saveButton || !this.saveStatus) return;
+    const videoIds = this.queue.items.map(entry => entry.videoId);
+    if (!this.clientId || !this.category || !videoIds.length || !this.saveButton || !this.saveStatus) return;
     this.saving = true;
     this.saveButton.disabled = true;
-    this.saveStatus.textContent = 'Google アカウントで認証しています… 保存処理中は画面を閉じられません。';
+    this.saveStatus.textContent = 'Google アカウントで認証しています… 保存処理中は閉じられません。';
     try {
       const playlistId = await saveYoutubePlaylist(this.clientId, this.title.textContent || this.category.title,
-        this.videoIds, (saved, total) => {
+        videoIds, (saved, total) => {
           if (this.saveStatus) this.saveStatus.textContent = `YouTube に追加中: ${saved} / ${total}本`;
         });
-      this.showSavedLink(playlistId, `${this.videoIds.length}本を非公開プレイリストに保存しました。`);
+      this.showSavedLink(playlistId, `${videoIds.length}本を非公開プレイリストに保存しました。`);
     } catch (error) {
       if (error instanceof PlaylistSaveError) {
         this.showSavedLink(error.playlistId, `${error.savedCount}本まで保存しました。残りは追加できませんでした: ${error.message}`);
       } else {
         this.saveStatus.textContent = error instanceof Error ? error.message : '保存に失敗しました';
-        this.saveButton.disabled = false;
       }
     } finally {
       this.saving = false;
+      this.renderQueue();
     }
   }
 
@@ -126,15 +241,12 @@ export class ColumnPlaylist {
   }
 
   private handleKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'Escape' && !this.overlay.hidden) {
-      event.preventDefault();
-      this.hide();
-    }
+    if (event.key === 'Escape' && !this.panel.hidden) { event.preventDefault(); this.hide(); }
   };
 
   destroy() {
     document.removeEventListener('keydown', this.handleKeyDown);
-    this.player.removeAttribute('src');
-    this.overlay.remove();
+    this.player.destroy();
+    this.panel.remove();
   }
 }

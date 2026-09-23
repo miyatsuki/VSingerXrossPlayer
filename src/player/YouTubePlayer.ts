@@ -1,0 +1,114 @@
+import type { QueueEntry } from './PlaybackQueue';
+
+interface PlayerInstance {
+  loadVideoById(options: { videoId: string; startSeconds?: number }): void;
+  cueVideoById(options: { videoId: string; startSeconds?: number }): void;
+  pauseVideo(): void;
+  playVideo(): void;
+  stopVideo(): void;
+  getCurrentTime(): number;
+  destroy(): void;
+}
+
+interface YouTubeApi {
+  Player: new (element: HTMLElement, options: {
+    width: string;
+    height: string;
+    playerVars: Record<string, number | string>;
+    events: {
+      onReady: () => void;
+      onStateChange: (event: { data: number }) => void;
+      onError: (event: { data: number }) => void;
+    };
+  }) => PlayerInstance;
+}
+
+type YouTubeWindow = Window & {
+  YT?: YouTubeApi;
+  onYouTubeIframeAPIReady?: () => void;
+};
+
+let apiPromise: Promise<YouTubeApi> | null = null;
+
+function loadApi(): Promise<YouTubeApi> {
+  const host = window as YouTubeWindow;
+  if (host.YT?.Player) return Promise.resolve(host.YT);
+  if (apiPromise) return apiPromise;
+  const pending = new Promise<YouTubeApi>((resolve, reject) => {
+    const previous = host.onYouTubeIframeAPIReady;
+    host.onYouTubeIframeAPIReady = () => {
+      previous?.();
+      if (host.YT?.Player) resolve(host.YT);
+      else reject(new Error('YouTubeプレーヤーを読み込めませんでした'));
+    };
+    const script = document.createElement('script');
+    script.src = 'https://www.youtube.com/iframe_api';
+    script.onerror = () => reject(new Error('YouTubeプレーヤーを読み込めませんでした'));
+    document.head.appendChild(script);
+  }).catch(error => {
+    apiPromise = null;
+    throw error;
+  });
+  apiPromise = pending;
+  return pending;
+}
+
+export interface YouTubePlayerEvents {
+  onEnded(): void;
+  onPlaying(): void;
+  onPaused(): void;
+  onError(code: number): void;
+}
+
+export class YouTubePlayer {
+  private player: PlayerInstance | null = null;
+  private readyPromise: Promise<void> | null = null;
+  private destroyed = false;
+
+  constructor(private mount: HTMLElement, private events: YouTubePlayerEvents) {}
+
+  private ready(): Promise<void> {
+    if (this.readyPromise) return this.readyPromise;
+    this.readyPromise = loadApi().then(api => new Promise<void>((resolve, reject) => {
+      if (this.destroyed) { resolve(); return; }
+      const timeout = window.setTimeout(() => reject(new Error('埋め込みプレーヤーが応答しません。YouTubeで開いてください。')), 12000);
+      this.player = new api.Player(this.mount, {
+        width: '100%', height: '100%',
+        playerVars: { playsinline: 1, origin: window.location.origin },
+        events: {
+          onReady: () => { window.clearTimeout(timeout); resolve(); },
+          onStateChange: event => {
+            if (this.destroyed) return;
+            if (event.data === 0) this.events.onEnded();
+            if (event.data === 1) this.events.onPlaying();
+            if (event.data === 2) this.events.onPaused();
+          },
+          onError: event => { if (!this.destroyed) this.events.onError(event.data); },
+        },
+      });
+    })).catch(error => {
+      if (!this.player) this.readyPromise = null;
+      throw error;
+    });
+    return this.readyPromise;
+  }
+
+  async load(entry: QueueEntry, autoplay: boolean, isCurrent: () => boolean = () => true): Promise<void> {
+    await this.ready();
+    if (this.destroyed || !this.player || !isCurrent()) return;
+    const options = { videoId: entry.videoId, startSeconds: entry.startSeconds };
+    if (autoplay) this.player.loadVideoById(options);
+    else this.player.cueVideoById(options);
+  }
+
+  pause() { this.player?.pauseVideo(); }
+  play() { this.player?.playVideo(); }
+  stop() { this.player?.stopVideo(); }
+  getCurrentTime(): number { return this.player?.getCurrentTime() || 0; }
+
+  destroy() {
+    this.destroyed = true;
+    this.player?.destroy();
+    this.player = null;
+  }
+}

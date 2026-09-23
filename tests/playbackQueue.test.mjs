@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { moduleUrl } from './loadTypeScript.mjs';
+
+const url = moduleUrl(new URL('../src/player/PlaybackQueue.ts', import.meta.url));
+const { PlaybackQueue } = await import(url);
+const a = 'aaaaaaaaaaa';
+const b = 'bbbbbbbbbbb';
+const c = 'ccccccccccc';
+
+test('queue advances, repeats, and keeps duplicate videos as distinct entries', () => {
+  const queue = new PlaybackQueue();
+  queue.replace([a, b, a]);
+  assert.equal(queue.current.videoId, a);
+  assert.equal(queue.next(true).videoId, b);
+  assert.equal(queue.next(true).videoId, a);
+  assert.equal(queue.next(true), null);
+  queue.setRepeat('all');
+  assert.equal(queue.next(true).entryId, queue.items[0].entryId);
+  queue.setRepeat('one');
+  assert.equal(queue.next(true).entryId, queue.items[0].entryId);
+  assert.equal(queue.next().videoId, b);
+  assert.notEqual(queue.items[0].entryId, queue.items[2].entryId);
+});
+
+test('play-next, move, remove current, and shuffle keep a valid current entry', () => {
+  const queue = new PlaybackQueue();
+  queue.replace([a, b]);
+  const next = queue.append(c, 'play-next');
+  assert.deepEqual(queue.items.map(entry => entry.videoId), [a, c, b]);
+  assert.equal(queue.next().entryId, next.entryId);
+  assert.equal(queue.move(next.entryId, 1), true);
+  assert.deepEqual(queue.items.map(entry => entry.videoId), [a, b, c]);
+  queue.setShuffle(true, () => 0);
+  assert.equal(queue.current.entryId, next.entryId);
+  const result = queue.remove(next.entryId);
+  assert.equal(result.changedCurrent, true);
+  assert.equal(queue.items.some(item => item.entryId === result.next.entryId), true);
+  assert.equal(queue.append('invalid'), null);
+});
