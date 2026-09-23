@@ -84,3 +84,78 @@ test('ignores stale video events and retries after an unresponsive embed', async
     globalThis.document = originalDocument;
   }
 });
+
+test('separates events from different moments of the same video', async () => {
+  const originalWindow = globalThis.window;
+  const originalDocument = globalThis.document;
+  const instances = [];
+  class FakePlayer {
+    constructor(_element, options) {
+      this.events = options.events;
+      this.videoId = undefined;
+      this.destroyed = false;
+      instances.push(this);
+    }
+    cueVideoById(options) { this.videoId = options.videoId; }
+    loadVideoById(options) { this.videoId = options.videoId; this.startSeconds = options.startSeconds; }
+    getVideoData() { return { video_id: this.videoId }; }
+    destroy() { this.destroyed = true; }
+  }
+  globalThis.window = {
+    YT: { Player: FakePlayer },
+    location: { origin: 'http://localhost' },
+    setTimeout() { return 1; },
+    clearTimeout() {},
+  };
+  globalThis.document = { createElement: () => ({}) };
+  const mount = { replaceChildren() {} };
+  const received = [];
+  const player = new YouTubePlayer(mount, {
+    onPlaying: () => received.push('playing'),
+    onPaused: () => received.push('paused'),
+    onEnded: () => received.push('ended'),
+    onError: code => received.push(`error:${code}`),
+    onAutoplayBlocked: () => received.push('autoplay-blocked'),
+  });
+  try {
+    const firstLoad = player.load({ entryId: 'moment-1', videoId: 'AAAAAAAAAAA', startSeconds: 10 }, true);
+    await Promise.resolve();
+    instances[0].events.onReady();
+    await firstLoad;
+    instances[0].events.onStateChange({ data: 1 });
+    assert.deepEqual(received, ['playing']);
+
+    const secondLoad = player.load({ entryId: 'moment-2', videoId: 'AAAAAAAAAAA', startSeconds: 50 }, true);
+    assert.equal(instances[0].destroyed, true);
+    await Promise.resolve();
+    assert.equal(instances.length, 2);
+    instances[0].events.onStateChange({ data: 0 });
+    instances[0].events.onError({ data: 150 });
+    instances[0].events.onAutoplayBlocked();
+    instances[1].events.onReady();
+    await secondLoad;
+    assert.equal(instances[1].startSeconds, 50);
+    assert.deepEqual(received, ['playing']);
+    instances[1].events.onStateChange({ data: 1 });
+    instances[1].events.onStateChange({ data: 0 });
+    assert.deepEqual(received, ['playing', 'playing', 'ended']);
+
+    let revision = 1;
+    const thirdLoad = player.load({ entryId: 'moment-3', videoId: 'AAAAAAAAAAA', startSeconds: 70 },
+      true, () => revision === 1);
+    revision = 2;
+    const fourthLoad = player.load({ entryId: 'moment-4', videoId: 'AAAAAAAAAAA', startSeconds: 90 },
+      true, () => revision === 2);
+    await Promise.resolve();
+    assert.equal(instances.length, 3);
+    instances[2].events.onReady();
+    await Promise.all([thirdLoad, fourthLoad]);
+    assert.equal(instances[2].startSeconds, 90);
+    instances[1].events.onStateChange({ data: 1 });
+    assert.deepEqual(received, ['playing', 'playing', 'ended']);
+  } finally {
+    player.destroy();
+    globalThis.window = originalWindow;
+    globalThis.document = originalDocument;
+  }
+});

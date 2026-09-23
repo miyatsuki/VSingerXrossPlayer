@@ -71,6 +71,8 @@ export class YouTubePlayer {
   private destroyed = false;
   private generation = 0;
   private expectedVideoId: string | null = null;
+  private expectedEntryId: string | null = null;
+  private expectedStartSeconds: number | undefined;
   private hasPlayed = false;
 
   constructor(private mount: HTMLElement, private events: YouTubePlayerEvents) {}
@@ -132,10 +134,22 @@ export class YouTubePlayer {
   }
 
   async load(entry: QueueEntry, autoplay: boolean, isCurrent: () => boolean = () => true): Promise<void> {
+    if (this.destroyed || !isCurrent()) return;
+    if (this.player && this.expectedVideoId === entry.videoId &&
+      (this.expectedEntryId !== entry.entryId || this.expectedStartSeconds !== entry.startSeconds)) {
+      this.generation += 1;
+      this.player.destroy();
+      this.player = null;
+      this.readyPromise = null;
+      this.expectedVideoId = null;
+      this.hasPlayed = false;
+    }
     await this.ready();
     if (this.destroyed || !this.player || !isCurrent()) return;
     const options = { videoId: entry.videoId, startSeconds: entry.startSeconds };
     this.expectedVideoId = entry.videoId;
+    this.expectedEntryId = entry.entryId;
+    this.expectedStartSeconds = entry.startSeconds;
     this.hasPlayed = false;
     if (autoplay) this.player.loadVideoById(options);
     else this.player.cueVideoById(options);
