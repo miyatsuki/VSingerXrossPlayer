@@ -1,0 +1,157 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { moduleUrl } from './loadTypeScript.mjs';
+
+const queueUrl = moduleUrl(new URL('../src/player/PlaybackQueue.ts', import.meta.url));
+const playerUrl = moduleUrl(new URL('../src/player/YouTubePlayer.ts', import.meta.url));
+const saveUrl = moduleUrl(new URL('../src/utils/youtubePlaylist.ts', import.meta.url));
+const libraryUrl = moduleUrl(new URL('../src/storage/libraryStore.ts', import.meta.url));
+const momentUrl = moduleUrl(new URL('../src/utils/momentRange.ts', import.meta.url));
+const panelUrl = moduleUrl(new URL('../src/d3/ColumnPlaylist.ts', import.meta.url), {
+  '../player/PlaybackQueue': queueUrl,
+  '../player/YouTubePlayer': playerUrl,
+  '../utils/youtubePlaylist': saveUrl,
+  '../storage/libraryStore': libraryUrl,
+  '../utils/momentRange': momentUrl,
+});
+const { ColumnPlaylist } = await import(panelUrl);
+const { LibraryStore } = await import(libraryUrl);
+
+const ids = ['AAAAAAAAAAA', 'BBBBBBBBBBB', 'CCCCCCCCCCC'];
+const songs = ids.map((id, index) => ({ id, video_url: id, title: `Song ${index + 1}`, singer_name: 'Singer' }));
+const category = { id: 'test', title: 'Test', type: 'songs', items: songs };
+
+class Element {
+  constructor(tagName) {
+    this.tagName = tagName;
+    this.children = [];
+    this.hidden = false;
+    this.disabled = false;
+    this.textContent = '';
+    this.value = '';
+  }
+  append(...children) { this.children.push(...children); }
+  appendChild(child) { this.children.push(child); return child; }
+  replaceChildren(...children) { this.children = [...children]; }
+  setAttribute(name, value) { this[name] = value; }
+  querySelector(selector) { return this.find(node => node.tagName === selector); }
+  find(predicate) {
+    if (predicate(this)) return this;
+    for (const child of this.children) {
+      const found = child instanceof Element ? child.find(predicate) : null;
+      if (found) return found;
+    }
+    return null;
+  }
+  focus() {}
+  remove() {}
+}
+
+function fixture() {
+  const previous = { window: globalThis.window, document: globalThis.document,
+    performance: globalThis.performance };
+  const players = [];
+  const intervals = new Map();
+  let timerId = 0;
+  let timeMs = 0;
+  class FakePlayer {
+    constructor(_mount, options) {
+      this.events = options.events;
+      this.videoId = undefined;
+      this.position = 0;
+      this.duration = 120;
+      this.pauseCount = 0;
+      players.push(this);
+    }
+    cueVideoById(options) { this.videoId = options.videoId; this.position = options.startSeconds || 0; }
+    loadVideoById(options) { this.videoId = options.videoId; this.position = options.startSeconds || 0; }
+    getVideoData() { return { video_id: this.videoId }; }
+    getCurrentTime() { return this.position; }
+    getDuration() { return this.duration; }
+    pauseVideo() { this.pauseCount++; }
+    playVideo() {}
+    stopVideo() {}
+    seekTo(seconds) { this.position = seconds; }
+    destroy() {}
+  }
+  globalThis.window = {
+    YT: { Player: FakePlayer }, location: { origin: 'http://localhost' },
+    addEventListener() {}, removeEventListener() {},
+    setTimeout() { return ++timerId; }, clearTimeout() {},
+    setInterval(callback) { const id = ++timerId; intervals.set(id, callback); return id; },
+    clearInterval(id) { intervals.delete(id); },
+  };
+  globalThis.document = {
+    createElement: tag => new Element(tag),
+    addEventListener() {}, removeEventListener() {},
+  };
+  globalThis.performance = { now: () => timeMs };
+  const values = new Map();
+  const library = new LibraryStore({
+    getItem: key => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+  });
+  const root = new Element('div');
+  const panel = new ColumnPlaylist(root, () => {}, undefined, library);
+  const button = label => root.find(node => node.tagName === 'button' && node.textContent === label);
+  return {
+    panel, root, library, players, button,
+    status: () => root.find(node => node.tagName === 'p' && node.className === 'column-playlist-count').textContent,
+    advance: seconds => { timeMs += seconds * 1000; for (const callback of [...intervals.values()]) callback(); },
+    restore: () => {
+      panel.destroy(); library.destroy();
+      globalThis.window = previous.window;
+      globalThis.document = previous.document;
+      globalThis.performance = previous.performance;
+    },
+  };
+}
+
+const flush = async () => { await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); };
+
+test('rapid next requests load the final queued video and all embed errors stop playback', async () => {
+  const app = fixture();
+  try {
+    app.panel.show(category, ids);
+    await flush();
+    app.players[0].events.onReady();
+    await flush();
+    app.button('次へ').onclick();
+    app.button('次へ').onclick();
+    await flush();
+    assert.equal(app.players[0].videoId, ids[2]);
+    app.players[0].events.onStateChange({ data: 1 });
+    assert.match(app.status(), /3\/3本/);
+
+    app.panel.show(category, ids.slice(0, 2));
+    await flush();
+    app.players[0].events.onError({ data: 150 });
+    await flush();
+    assert.equal(app.players[0].videoId, ids[1]);
+    app.players[0].events.onError({ data: 150 });
+    await flush();
+    assert.match(app.status(), /再生できる動画がありません/);
+  } finally { app.restore(); }
+});
+
+test('moment playback records real progress and pauses at the saved end', async () => {
+  const app = fixture();
+  try {
+    app.panel.show(category, [ids[0]], 10, 20);
+    await flush();
+    app.players[0].events.onReady();
+    await flush();
+    assert.equal(app.library.read().history.length, 0);
+    assert.equal(app.players[0].position, 10);
+    app.players[0].events.onStateChange({ data: 1 });
+    assert.equal(app.library.read().history.length, 1);
+    app.players[0].position = 16;
+    app.advance(6);
+    assert.equal(app.library.read().history[0].playedSeconds, 6);
+    app.players[0].position = 20;
+    app.advance(4);
+    assert.equal(app.players[0].pauseCount, 1);
+    assert.equal(app.library.read().history[0].playedSeconds, 10);
+    assert.match(app.status(), /保存した区間の終わり/);
+  } finally { app.restore(); }
+});
