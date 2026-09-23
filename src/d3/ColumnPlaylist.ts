@@ -40,6 +40,7 @@ export class ColumnPlaylist {
   private loadRevision = 0;
   private failedEntries = new Set<string>();
   private historyTimer: number | null = null;
+  private rangeTimer: number | null = null;
   private trackingVideoId: string | null = null;
   private lastPosition = 0;
   private lastSampleAt = 0;
@@ -68,6 +69,7 @@ export class ColumnPlaylist {
       onEnded: () => this.onEnded(),
       onPlaying: () => {
         if (!this.checkCurrentRange()) return;
+        this.rangeCompleted = false;
         this.status.textContent = `再生中 · キュー ${this.queuePosition()}`; this.startTracking();
       },
       onPaused: () => {
@@ -441,6 +443,11 @@ export class ColumnPlaylist {
     this.updateProgress(this.lastPosition, this.player.getDuration());
     try { this.library?.recordProgress(current.videoId, 0, this.lastPosition); } catch { /* Playback remains available. */ }
     this.historyTimer = window.setInterval(() => this.sampleProgress(), 5000);
+    if (current.endSeconds !== undefined) {
+      this.rangeTimer = window.setInterval(() => {
+        if (this.player.getCurrentTime() >= current.endSeconds!) this.sampleProgress();
+      }, 250);
+    }
   }
 
   private sampleProgress() {
@@ -460,6 +467,8 @@ export class ColumnPlaylist {
     if (endSeconds !== undefined && position >= endSeconds) {
       if (this.historyTimer !== null) window.clearInterval(this.historyTimer);
       this.historyTimer = null;
+      if (this.rangeTimer !== null) window.clearInterval(this.rangeTimer);
+      this.rangeTimer = null;
       this.trackingVideoId = null;
       this.rangeCompleted = true;
       this.player.pause();
@@ -498,6 +507,8 @@ export class ColumnPlaylist {
       this.trackingVideoId = null;
       if (this.historyTimer !== null) window.clearInterval(this.historyTimer);
       this.historyTimer = null;
+      if (this.rangeTimer !== null) window.clearInterval(this.rangeTimer);
+      this.rangeTimer = null;
       this.player.pause();
       this.status.textContent = error instanceof Error ? error.message : '指定した区間を再生できません';
       return false;
@@ -510,6 +521,8 @@ export class ColumnPlaylist {
       window.clearInterval(this.historyTimer);
       this.historyTimer = null;
     }
+    if (this.rangeTimer !== null) window.clearInterval(this.rangeTimer);
+    this.rangeTimer = null;
     this.trackingVideoId = null;
   }
 

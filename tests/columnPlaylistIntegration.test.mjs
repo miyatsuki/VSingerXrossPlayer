@@ -79,7 +79,7 @@ function fixture() {
     YT: { Player: FakePlayer }, location: { origin: 'http://localhost' },
     addEventListener() {}, removeEventListener() {},
     setTimeout() { return ++timerId; }, clearTimeout() {},
-    setInterval(callback) { const id = ++timerId; intervals.set(id, callback); return id; },
+    setInterval(callback, ms) { const id = ++timerId; intervals.set(id, { callback, ms }); return id; },
     clearInterval(id) { intervals.delete(id); },
   };
   globalThis.document = {
@@ -98,7 +98,13 @@ function fixture() {
   return {
     panel, root, library, players, loads, button,
     status: () => root.find(node => node.tagName === 'p' && node.className === 'column-playlist-count').textContent,
-    advance: seconds => { timeMs += seconds * 1000; for (const callback of [...intervals.values()]) callback(); },
+    advance: (seconds, intervalMs) => {
+      timeMs += seconds * 1000;
+      for (const { callback, ms } of [...intervals.values()]) {
+        if (intervalMs === undefined || ms === intervalMs) callback();
+      }
+    },
+    activeIntervals: () => [...intervals.values()].map(({ ms }) => ms),
     restore: () => {
       panel.destroy(); library.destroy();
       globalThis.window = previous.window;
@@ -194,5 +200,28 @@ test('moment playback records real progress and pauses at the saved end', async 
     assert.equal(app.players[0].pauseCount, 1);
     assert.equal(app.library.read().history[0].playedSeconds, 10);
     assert.match(app.status(), /保存した区間の終わり/);
+  } finally { app.restore(); }
+});
+
+test('a saved moment stops at its end without waiting for the five-second history sample', async () => {
+  const app = fixture();
+  try {
+    app.panel.show(category, [ids[0]], 0, 2);
+    await flush();
+    app.players[0].events.onReady();
+    await flush();
+    app.players[0].events.onStateChange({ data: 1 });
+    assert.deepEqual(app.activeIntervals().sort((a, b) => a - b), [250, 5000]);
+    app.players[0].position = 2.1;
+    app.advance(2.1, 250);
+    assert.equal(app.players[0].pauseCount, 1);
+    assert.deepEqual(app.activeIntervals(), []);
+    assert.match(app.status(), /保存した区間の終わり/);
+    assert.equal(app.library.read().history[0].playedSeconds, 2.1);
+    app.players[0].seekTo(1);
+    app.players[0].events.onStateChange({ data: 1 });
+    assert.match(app.status(), /再生中/);
+    app.players[0].events.onStateChange({ data: 2 });
+    assert.equal(app.status(), '一時停止中');
   } finally { app.restore(); }
 });
