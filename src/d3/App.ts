@@ -68,6 +68,13 @@ export class App {
   private libraryStore = new LibraryStore();
   private songsByVideo = new Map<string, Song>();
   private searchText = '';
+  private handleSearchShortcut = (event: KeyboardEvent) => {
+    if (event.key !== '/' || event.altKey || event.ctrlKey || event.metaKey || !this.searchInput) return;
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('input, select, textarea, [contenteditable="true"], [role="dialog"], [aria-label="再生プレーヤー"]')) return;
+    event.preventDefault();
+    this.searchInput.focus();
+  };
   private selectedTag = '';
   private selectedArtist = '';
   private unseenOnly = false;
@@ -177,6 +184,7 @@ export class App {
       this.libraryStore.subscribe(() => { if (this.unseenOnly) this.applyFilters(); });
       window.addEventListener('popstate', this.restoreFromUrl);
       window.addEventListener('hashchange', this.restoreFromUrl);
+      window.addEventListener('keydown', this.handleSearchShortcut);
       this.restoreFromUrl();
       if (showWelcome) this.welcomePanel?.showOnFirstVisit();
 
@@ -421,8 +429,9 @@ export class App {
 
     this.searchInput = document.createElement('input');
     this.searchInput.type = 'search';
-    this.searchInput.placeholder = '曲名・歌い手・アーティストを検索';
+    this.searchInput.placeholder = '曲名・歌い手・アーティストを検索（/ キー）';
     this.searchInput.setAttribute('aria-label', '曲名、歌い手、原曲アーティストを検索');
+    this.searchInput.setAttribute('aria-keyshortcuts', '/');
     this.searchInput.oninput = () => {
       this.searchText = this.searchInput?.value.trim().normalize('NFKC').toLocaleLowerCase() || '';
       this.applyUserFilters();
@@ -894,6 +903,7 @@ export class App {
   destroy() {
     window.removeEventListener('popstate', this.restoreFromUrl);
     window.removeEventListener('hashchange', this.restoreFromUrl);
+    window.removeEventListener('keydown', this.handleSearchShortcut);
     this.navigation?.destroy();
     this.xmbInterface?.destroy();
     this.videoDetailCard?.destroy();
