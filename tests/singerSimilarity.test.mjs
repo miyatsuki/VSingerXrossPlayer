@@ -56,6 +56,21 @@ test('separates independent covers from same-video overlap without changing scor
   assert.equal(match.commonSongs.length, 3);
 });
 
+test('co-performer links use registered participants without changing selection scores', () => {
+  const index = new SingerSimilarity([
+    { video_id: 'unresolved', video_title: '共同ライブ', singers: ['A', 'B', 'B'] },
+    video('Solo A', ['A'], 'a'),
+    video('Solo B', ['B'], 'b'),
+  ]);
+  assert.deepEqual(index.findSimilar('A'), []);
+  assert.deepEqual(index.findCoPerformers('A'), [{ singer: 'B', videos: [
+    { videoId: 'unresolved', title: '共同ライブ' },
+  ] }]);
+  assert.deepEqual(index.findCoPerformers('B'), [{ singer: 'A', videos: [
+    { videoId: 'unresolved', title: '共同ライブ' },
+  ] }]);
+});
+
 test('does not infer originals from video titles or merge punctuation', () => {
   const index = new SingerSimilarity([
     video(undefined, ['A']), video(' ', ['B']), video('Song!', ['C']), video('Song', ['D']),

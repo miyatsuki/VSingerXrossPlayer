@@ -204,6 +204,8 @@ export class SingerDiscovery {
     const order = this.order.value as DiscoveryOrder;
     const allMatches = this.similarity.findSimilar(singer, this.similarity.repertoires.size);
     const matches = rankSingerMatches(allMatches, order, preferences);
+    const coPerformers = this.similarity.findCoPerformers(singer);
+    const coPerformerByName = new Map(coPerformers.map(item => [item.singer, item]));
     const points: MapPoint[] = this.similarity.createMap().map(point => ({
       id: point.singer,
       label: point.singer,
@@ -232,6 +234,7 @@ export class SingerDiscovery {
     this.results.appendChild(orderNote);
     if (!matches.length) {
       this.appendEmpty('この歌手と共通の原曲または原曲アーティストが登録されている歌手はまだいません。');
+      this.appendCoPerformers(coPerformers);
       return;
     }
     if (this.omakaseSinger !== singer) {
@@ -254,6 +257,8 @@ export class SingerDiscovery {
         reason.textContent += ` · 共通原曲アーティスト ${artists}${rest}`;
       }
       reason.textContent += ` / 相手の登録 ${match.songCount}曲`;
+      const coPerformance = coPerformerByName.get(match.singer);
+      if (coPerformance) reason.textContent += ` · 同じ登録動画での共演 ${coPerformance.videos.length}本`;
       if (Math.min(count, match.songCount) < 3) reason.textContent += ' · 登録曲が少ないため参考値';
       const songs = document.createElement('div');
       songs.className = 'discovery-songs';
@@ -271,6 +276,10 @@ export class SingerDiscovery {
           `${match.singer}の${song.title}`,
         ));
       }
+      const otherCoPerformance = coPerformance?.videos.find(video =>
+        !match.sharedVideoSongs.some(song => song.videoId === video.videoId));
+      if (otherCoPerformance) songs.appendChild(this.youtubeLink(otherCoPerformance.videoId,
+        `共演動画: ${otherCoPerformance.title}`, `${match.singer}との共演動画`));
       const actions = document.createElement('div');
       if (this.onOpenSinger) actions.appendChild(this.action('歌い手ページ', () => this.onOpenSinger?.(match.singer)));
       const firstVideo = match.independentCovers[0]?.videoId || match.sharedVideoSongs[0]?.videoId;
@@ -282,6 +291,30 @@ export class SingerDiscovery {
       list.appendChild(item);
     }
     this.results.append(list, this.note('共通原曲には別動画のカバーと同じ動画での一致が含まれます。類似度の計算ではこの2種類を同じ原曲として扱い、原曲アーティストの別曲を選ぶ傾向で最大25点分を補完します。定番曲・定番アーティストの重みを下げています。'));
+    this.appendCoPerformers(coPerformers.filter(item => !matches.some(match => match.singer === item.singer)));
+  }
+
+  private appendCoPerformers(coPerformers: ReturnType<SingerSimilarity['findCoPerformers']>) {
+    if (!coPerformers.length) return;
+    const heading = document.createElement('h3');
+    heading.textContent = '共演動画から探す';
+    const note = this.note('同じ登録動画の参加者という接点です。選曲類似度の点数には加えていません。');
+    const list = document.createElement('ol');
+    for (const partner of coPerformers.slice(0, 5)) {
+      const item = document.createElement('li');
+      const title = document.createElement('strong');
+      title.textContent = `${partner.singer} · 共演 ${partner.videos.length}本`;
+      const video = partner.videos[0];
+      const link = this.youtubeLink(video.videoId, `共演動画: ${video.title}`, `${partner.singer}との共演動画`);
+      item.append(title, link);
+      if (this.onPlayVideo) item.appendChild(this.action('この動画を再生', () => this.onPlayVideo?.(video.videoId)));
+      if (this.onQueueVideo) item.appendChild(this.action('次に再生', () => this.onQueueVideo?.(video.videoId)));
+      if (this.onOpenSinger && this.similarity.repertoires.has(partner.singer)) {
+        item.appendChild(this.action('歌い手ページ', () => this.onOpenSinger?.(partner.singer)));
+      }
+      list.appendChild(item);
+    }
+    this.results.append(heading, note, list);
   }
 
   private omakaseCard(sequence: ReturnType<typeof buildOmakaseSequence>): HTMLElement {

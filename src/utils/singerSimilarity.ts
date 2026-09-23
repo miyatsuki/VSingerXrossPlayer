@@ -32,6 +32,11 @@ export interface SimilarSinger {
   commonArtists: string[];
 }
 
+export interface CoPerformer {
+  singer: string;
+  videos: { videoId: string; title: string }[];
+}
+
 export interface SingerMapPoint {
   singer: string;
   x: number;
@@ -213,6 +218,7 @@ export class SingerSimilarity {
   private artistProfileNorms = new Map<string, number>();
   private videoToSongKey = new Map<string, string>();
   private singerSongVideos = new Map<string, Map<string, Set<string>>>();
+  private coPerformers = new Map<string, Map<string, Map<string, string>>>();
   private singerMapPoints?: SingerMapPoint[];
   private songMapPoints?: SongMapPoint[];
   private artistMapPoints?: ArtistMapPoint[];
@@ -220,6 +226,22 @@ export class SingerSimilarity {
   constructor(videos: ApiVideo[], catalog: OriginalSong[] = []) {
     const resolver = new OriginalSongResolver(catalog);
     for (const video of videos) {
+      const credited = Array.from(new Set(video.singers?.filter(name => name.trim()) || []));
+      if (credited.length > 1) {
+        for (const singer of credited) {
+          let partners = this.coPerformers.get(singer);
+          if (!partners) {
+            partners = new Map();
+            this.coPerformers.set(singer, partners);
+          }
+          for (const partner of credited) {
+            if (partner === singer) continue;
+            const shared = partners.get(partner) || new Map<string, string>();
+            shared.set(video.video_id, video.video_title || video.song_title || video.video_id);
+            partners.set(partner, shared);
+          }
+        }
+      }
       const resolved = resolver.resolve(video);
       if (!resolved) continue;
       const { key, song } = resolved;
@@ -330,6 +352,13 @@ export class SingerSimilarity {
         (sum, singer) => sum + this.artistSingerWeights.get(singer)! ** 2, 0,
       )));
     }
+  }
+
+  findCoPerformers(singer: string): CoPerformer[] {
+    return Array.from(this.coPerformers.get(singer) || [], ([partner, videos]) => ({
+      singer: partner,
+      videos: Array.from(videos, ([videoId, title]) => ({ videoId, title })),
+    })).sort((a, b) => b.videos.length - a.videos.length || a.singer.localeCompare(b.singer, 'ja'));
   }
 
   findSimilar(singer: string, limit = 5): SimilarSinger[] {
