@@ -47,3 +47,5 @@
 新しい公開世代では収集時の展開前の歌手名を`source_singer_names`へ保持し、編集済みの`video-participants.json`を検証して出典・確認状態付きの`participants`を載せる。現行世代は実API収集後に公開され、この追加フィールドと取得済みdurationを含む。画面は確認記録ファイルも別途読み込める。
 
 2026-09-24にAPIキーを使わず`npm run catalog:report -- --json`を再実行し、公開367動画・原曲340群・独立した複数カバー23群を確認した。collectorのオフラインテスト56件は`uv run --no-sync --project collector --extra dev python -m unittest discover -s collector/tests -q`で通過。通常の`uv run`は作業環境のuvキャッシュがサンドボックス外にあり初期化できなかったため、既存仮想環境を利用した。共通fixtureの原曲照合、公開契約、候補重複、途中失敗・再試行、予算上限、編集データ保護、grounding除外は各テストで確認した。公開スナップショットから`grounding`、`api_key`、`AIza`等の文字列が見つからないことも確認した。次の実収集はYouTube APIキーの交換まで実行しない。
+
+同日、原曲の独立カバー3動画以上を5〜10曲へ増やす最初の実験に向け、公開カタログでは現在IRIS OUTが5動画、少女レイが3動画の2曲だけであることを確認した。投稿者自身のYouTubeページに曲名と歌唱者が明記された、ロミオとシンデレラ・水流のロック・ただ君に晴れ・HOT LIMITの別動画4件を[候補ファイル](../collection-candidates-2026-09-24.json)へ追加した。`--dry-run --json`では新規対象4件、重複0件、既収録0件、`videos.list`の最低1リクエスト、外部リクエスト0件だった。全4件が取得・正しく原曲へ照合されれば3動画以上の曲は最大6曲になるが、未収集なので増加を達成済みとは数えない。次の実API収集は漏出したキーの交換後に行う。
