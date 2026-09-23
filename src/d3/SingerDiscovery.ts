@@ -41,6 +41,7 @@ export class SingerDiscovery {
   private omakaseSinger = '';
   private omakaseIndex = 0;
   private returnFocus: HTMLElement | null = null;
+  private preferencesKey = '';
 
   constructor(parent: HTMLElement, private similarity: SingerSimilarity, onOpen: () => void, onClose: () => void,
     private onPlayVideo?: (videoId: string) => void, private onOpenSinger?: (name: string) => void,
@@ -205,6 +206,7 @@ export class SingerDiscovery {
     const singer = this.select.value;
     const count = this.similarity.repertoires.get(singer)?.songs.size || 0;
     const preferences = this.getPreferences();
+    this.preferencesKey = this.preferenceKey(preferences);
     const order = this.order.value as DiscoveryOrder;
     const allMatches = this.similarity.findSimilar(singer, this.similarity.repertoires.size);
     const matches = rankSingerMatches(allMatches, order, preferences);
@@ -312,6 +314,20 @@ export class SingerDiscovery {
     }
     this.results.append(list, this.note('共通原曲には別動画のカバーと同じ動画での一致が含まれます。類似度の計算ではこの2種類を同じ原曲として扱い、原曲アーティストの別曲を選ぶ傾向で最大25点分を補完します。定番曲・定番アーティストの重みを下げています。'));
     this.appendCoPerformers(coPerformers.filter(item => !matches.some(match => match.singer === item.singer)));
+  }
+
+  refreshForLibraryChange() {
+    if (!this.dialog.open || this.mode !== 'singers' || !this.select.value) return;
+    const key = this.preferenceKey(this.getPreferences());
+    if (key !== this.preferencesKey) this.render();
+  }
+
+  private preferenceKey(preferences: DiscoveryPreferences): string {
+    return JSON.stringify([
+      preferences.available,
+      Array.from(preferences.heardSingers).sort(),
+      Array.from(preferences.favoriteSingers).sort(),
+    ]);
   }
 
   private appendCoPerformers(coPerformers: ReturnType<SingerSimilarity['findCoPerformers']>) {

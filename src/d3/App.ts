@@ -181,7 +181,10 @@ export class App {
 
       // Listen to navigation changes
       this.navigation.addListener(this.handleItemSelection);
-      this.libraryStore.subscribe(() => { if (this.unseenOnly) this.applyFilters(); });
+      this.libraryStore.subscribe(() => {
+        if (this.unseenOnly) this.applyFilters();
+        this.singerDiscovery?.refreshForLibraryChange();
+      });
       window.addEventListener('popstate', this.restoreFromUrl);
       window.addEventListener('hashchange', this.restoreFromUrl);
       window.addEventListener('keydown', this.handleSearchShortcut);
