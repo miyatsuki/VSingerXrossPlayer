@@ -7,6 +7,7 @@ interface PlayerInstance {
   playVideo(): void;
   stopVideo(): void;
   getCurrentTime(): number;
+  getDuration(): number;
   getVideoData(): { video_id?: string };
   destroy(): void;
 }
@@ -106,6 +107,7 @@ export class YouTubePlayer {
   play() { this.player?.playVideo(); }
   stop() { this.player?.stopVideo(); }
   getCurrentTime(): number { return this.player?.getCurrentTime() || 0; }
+  getDuration(): number { return this.player?.getDuration() || 0; }
   getVideoId(): string | undefined { return this.player?.getVideoData()?.video_id; }
 
   destroy() {

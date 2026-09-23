@@ -4,6 +4,7 @@ import { YouTubePlayer } from '../player/YouTubePlayer';
 import { PlaylistSaveError, saveYoutubePlaylist } from '../utils/youtubePlaylist';
 import { LibraryStore } from '../storage/libraryStore';
 import type { SavedCollection } from '../storage/libraryStore';
+import { validateMomentRange } from '../utils/momentRange';
 
 const youtubeIdPattern = /^[a-zA-Z0-9_-]{11}$/;
 
@@ -40,6 +41,8 @@ export class ColumnPlaylist {
   private collectionName: HTMLInputElement | null = null;
   private overwriteCollectionButton: HTMLButtonElement | null = null;
   private activeCollectionId: string | null = null;
+  private rangeError = false;
+  private rangeCompleted = false;
 
   constructor(parent: HTMLElement, private onClose: () => void, private clientId?: string,
     private library?: LibraryStore) {
@@ -57,8 +60,14 @@ export class ColumnPlaylist {
     mount.appendChild(document.createElement('div'));
     this.player = new YouTubePlayer(mount.firstElementChild as HTMLElement, {
       onEnded: () => this.onEnded(),
-      onPlaying: () => { this.status.textContent = '再生中'; this.startTracking(); },
-      onPaused: () => { this.stopTracking(); this.status.textContent = '一時停止中'; },
+      onPlaying: () => {
+        if (!this.checkCurrentRange()) return;
+        this.status.textContent = '再生中'; this.startTracking();
+      },
+      onPaused: () => {
+        this.stopTracking();
+        if (!this.rangeError && !this.rangeCompleted) this.status.textContent = '一時停止中';
+      },
       onError: code => this.onPlayerError(code),
     });
     const controls = document.createElement('div');
@@ -114,10 +123,15 @@ export class ColumnPlaylist {
         const current = this.queue.current;
         if (!current) return;
         try {
-          this.library!.saveMoment({ videoId: current.videoId, startSeconds: Number(start.value),
-            endSeconds: end.value ? Number(end.value) : undefined,
+          if (!start.value.trim()) throw new Error('開始秒を入力してください');
+          const startSeconds = Number(start.value);
+          const endSeconds = end.value ? Number(end.value) : undefined;
+          const duration = this.player.getVideoId() === current.videoId ? this.player.getDuration() : 0;
+          const checked = validateMomentRange(startSeconds, endSeconds, duration);
+          this.library!.saveMoment({ videoId: current.videoId, startSeconds,
+            endSeconds,
             label: label.value.trim() || '好きな瞬間', note: note.value.trim() });
-          message.textContent = 'ライブラリに保存しました';
+          message.textContent = checked ? 'ライブラリに保存しました' : 'ライブラリに保存しました（動画の長さは未確認です）';
           label.value = ''; note.value = ''; end.value = '';
         } catch (error) {
           message.textContent = error instanceof Error ? error.message : '保存できませんでした';
@@ -247,6 +261,8 @@ export class ColumnPlaylist {
   private async loadEntry(entry: QueueEntry | null, autoplay: boolean) {
     if (!entry) return;
     this.stopTracking();
+    this.rangeError = false;
+    this.rangeCompleted = false;
     const revision = ++this.loadRevision;
     this.renderQueue();
     this.status.textContent = 'プレーヤーを準備しています…';
@@ -373,6 +389,7 @@ export class ColumnPlaylist {
 
   private sampleProgress() {
     if (!this.trackingVideoId || this.player.getVideoId() !== this.trackingVideoId) return;
+    if (!this.checkCurrentRange()) return;
     const position = this.player.getCurrentTime();
     const now = performance.now();
     const delta = position - this.lastPosition;
@@ -387,8 +404,26 @@ export class ColumnPlaylist {
       if (this.historyTimer !== null) window.clearInterval(this.historyTimer);
       this.historyTimer = null;
       this.trackingVideoId = null;
+      this.rangeCompleted = true;
       this.player.pause();
       this.status.textContent = '保存した区間の終わりです';
+    }
+  }
+
+  private checkCurrentRange(): boolean {
+    const current = this.queue.current;
+    if (!current || this.player.getVideoId() !== current.videoId) return true;
+    try {
+      validateMomentRange(current.startSeconds || 0, current.endSeconds, this.player.getDuration());
+      return true;
+    } catch (error) {
+      this.rangeError = true;
+      this.trackingVideoId = null;
+      if (this.historyTimer !== null) window.clearInterval(this.historyTimer);
+      this.historyTimer = null;
+      this.player.pause();
+      this.status.textContent = error instanceof Error ? error.message : '指定した区間を再生できません';
+      return false;
     }
   }
 
