@@ -588,7 +588,9 @@ export class App {
       return;
     }
     this.sharedCollectionPanel?.hide();
-    const route = parseBrowseRoute(window.location.hash);
+    const route = window.location.hash
+      ? parseBrowseRoute(window.location.hash)
+      : { kind: 'browse' as const, group: 'songs' as const, query: '', tag: '', artist: '' };
     if (this.routeNotice) this.routeNotice.textContent = '';
     this.suppressUrlWrites = true;
     if (route) {
@@ -613,6 +615,9 @@ export class App {
       this.updateBrowseControls();
       this.updateTransposeButton();
       this.applyFilters();
+      if (!window.location.hash && this.categories[0]) {
+        this.navigation?.select(this.categories[0].id);
+      }
       if (route.kind === 'singer' && route.singerId) {
         const singerId = this.catalog?.singers.resolve(route.singerId);
         if (!singerId || !this.navigation?.select(`cat_singer_${singerId}`)) {
@@ -784,7 +789,7 @@ export class App {
 
   private handleItemSelection = (_state: NavigationState, currentItem: Song | null) => {
     console.log('[App] Item selected:', currentItem?.id);
-    this.writeBrowseUrl();
+    this.writeBrowseUrl(true);
     this.updatePlaylistButton();
 
     if (!currentItem) {
