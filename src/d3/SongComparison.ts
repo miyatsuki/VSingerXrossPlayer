@@ -4,7 +4,7 @@ import type { ComparisonEntry } from '../utils/coverComparison';
 import { formatPublishedDate } from '../utils/format';
 import { LibraryStore } from '../storage/libraryStore';
 import type { Moment } from '../storage/libraryStore';
-import { publicShareHref } from '../utils/publicShare';
+import { appHashHref, publicShareHref } from '../utils/publicShare';
 import type { VideoAnnotation } from '../domain/listeningTags';
 import type { OriginalSongDetail } from '../domain/originalSongDetails';
 import { ModalPanel } from './ModalPanel';
@@ -35,7 +35,8 @@ export class SongComparison {
     private library: LibraryStore,
     private onPlayMoment: (song: Song, moment: NonNullable<VideoAnnotation['moments']>[number]) => void,
     private originalDetails: ReadonlyMap<string, OriginalSongDetail>,
-    private originalDetailsError = false, private onOpen?: (originalKey: string) => void) {
+    private originalDetailsError = false, private onOpen?: (originalKey: string) => void,
+    private staticOriginalKeys: ReadonlySet<string> = new Set()) {
     this.panel = document.createElement('div');
     this.panel.className = 'song-comparison';
     this.panel.hidden = true;
@@ -125,16 +126,23 @@ export class SongComparison {
     const songs = this.songs();
     this.heading.textContent = this.selected.title;
     const originalKey = this.full.id.startsWith('cat_song_') ? this.full.id.slice('cat_song_'.length) : '';
+    const staticShare = this.staticOriginalKeys.has(originalKey);
     this.favoriteButton.hidden = !originalKey;
     this.shareLink.hidden = !originalKey;
-    if (originalKey) this.shareLink.href = publicShareHref('song', originalKey);
+    if (originalKey) this.shareLink.href = staticShare
+      ? publicShareHref('song', originalKey) : appHashHref('song', originalKey);
+    this.shareLink.textContent = staticShare ? '原曲の共有ページ' : 'この曲のアプリ内リンク';
     try {
+      const subject = originalKey.startsWith('id:') ? '原曲' : '暫定グループ';
       this.favoriteButton.textContent = this.library.isFavorite({ kind: 'song', id: originalKey })
-        ? '原曲のお気に入りを解除' : '原曲をお気に入り';
+        ? `${subject}のお気に入りを解除` : `${subject}をお気に入り`;
     } catch { this.favoriteButton.textContent = '原曲の保存状態を確認できません'; }
     const artist = this.selected.artist || '原曲アーティスト未登録';
     const singers = new Set(songs.flatMap(song => song.singers?.length ? song.singers : [song.singer_name || '不明']));
-    this.description.textContent = `${artist} · ${songs.length}本 / ${singers.size}人の歌い手`;
+    const identityNote = originalKey.startsWith('title:')
+      ? '曲名だけで暫定照合しています。同名の別曲の可能性があるため、原曲IDが確定した歌唱とは分けています。'
+      : originalKey.startsWith('video:') ? '原曲が特定されていない動画です。' : '';
+    this.description.textContent = `${artist} · ${songs.length}本 / ${singers.size}人の歌い手${identityNote ? ` · ${identityNote}` : ''}`;
     this.renderOfficialLinks(originalKey);
     this.allButton.hidden = this.selected.items.length === this.full.items.length;
     this.allButton.textContent = this.showAll ? '絞り込み結果に戻る' : `全${this.full.items.length}本を見る（絞り込みを外す）`;

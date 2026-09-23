@@ -138,7 +138,9 @@ export class App {
           singer => this.openSinger(singer), (entries, title) => this.playComparison(entries, title),
           this.libraryStore, (song, moment) => this.playMoment({ videoId: song.video_url, ...moment }, 'comparison'),
           this.originalSongDetails, this.originalSongDetailsError,
-          originalKey => this.metrics.record({ type: 'comparison_open', originalKey }));
+          originalKey => this.metrics.record({ type: 'comparison_open', originalKey }),
+          new Set(Array.from(this.catalog?.videos.values() || []).flatMap(video =>
+            video.original_song_id ? [`id:${video.original_song_id}`] : [])));
         this.singerPage = new SingerPage(appContainer, this.libraryStore,
           song => this.playSong(song, this.singerPagePlaybackSource),
           song => this.columnPlaylist?.enqueue(song, 'play-next', this.singerPagePlaybackSource),

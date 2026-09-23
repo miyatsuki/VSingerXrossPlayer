@@ -54,7 +54,8 @@ export function generateSharePages(outputDir, videos, originals, profiles, origi
   const pages = [];
   for (const [id, group] of groups) {
     const known = curated.get(id);
-    const title = known?.title || group.video.original_song_title || group.video.song_title;
+    const title = known?.title || group.video.original_song_title || group.video.song_title
+      || group.video.video_title;
     if (!title) continue;
     const artist = known?.artist || group.video.original_artist_name || '原曲アーティスト未登録';
     pages.push(sharePage({ kind: 'song', id: `id:${id}`, title,

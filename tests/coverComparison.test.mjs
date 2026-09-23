@@ -44,11 +44,13 @@ test('same-name originals, repeat posts, collaborators and removed videos remain
     { video_id: 'ccccccccccc', song_title: '同じ名', original_song_id: 'song-a', singers: ['歌手A', '歌手B'], published_at: '2025-03-01' },
     { video_id: 'ddddddddddd', song_title: '同じ名', original_song_id: 'song-b', singers: ['歌手C'], published_at: '2025-04-01' },
     { video_id: 'eeeeeeeeeee', video_title: '同じ名', singers: ['歌手D'] },
+    { video_id: 'fffffffffff', song_title: '同じ名', singers: ['歌手E'] },
   ];
   const groups = groupVideosByOriginal(videos, []);
   assert.deepEqual(groups.get('id:song-a').videoIds, ['aaaaaaaaaaa', 'bbbbbbbbbbb', 'ccccccccccc']);
   assert.deepEqual(groups.get('id:song-b').videoIds, ['ddddddddddd']);
   assert.deepEqual(groups.get('video:eeeeeeeeeee').videoIds, ['eeeeeeeeeee']);
+  assert.deepEqual(groups.get('title:同じ名').videoIds, ['fffffffffff']);
 
   const covers = videos.slice(0, 3).map(video => ({
     id: video.video_id, video_url: video.video_id, singers: video.singers, published_at: video.published_at,

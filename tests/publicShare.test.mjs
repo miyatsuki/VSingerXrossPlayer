@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { moduleUrl } from './loadTypeScript.mjs';
 import { sharePage, generateSharePages } from '../scripts/generate-share-pages.mjs';
 
-const { publicSharePath } = await import(moduleUrl(new URL('../src/utils/publicShare.ts', import.meta.url)));
+const { publicSharePath, appHashHref } = await import(moduleUrl(new URL('../src/utils/publicShare.ts', import.meta.url)));
 
 test('public share pages use the same safe path as the app and escape catalog text', () => {
   const id = 'id:original:日本語';
@@ -18,6 +18,7 @@ test('public share pages use the same safe path as the app and escape catalog te
   assert.match(page.html, /#\/song\/id%3Aoriginal%3A/);
   assert.match(page.html, /href="\/#\/song\/id%3Aoriginal%3A/);
   assert.doesNotMatch(page.html, /<曲&名>/);
+  assert.equal(appHashHref('song', 'title:同じ名'), '/#/song/title%3A%E5%90%8C%E3%81%98%E5%90%8D');
 });
 
 test('static pages include only public originals and registered singers from the snapshot', () => {
@@ -28,17 +29,21 @@ test('static pages include only public originals and registered singers from the
         original_artist_name: '作者', singers: ['歌い手'] },
       { video_id: 'bbbbbbbbbbb', original_song_id: 'original-a', original_song_title: '曲A',
         original_artist_name: '作者', singers: ['歌い手'] },
+      { video_id: 'ddddddddddd', original_song_id: 'original-b', video_title: '動画名だけの歌唱',
+        singers: ['歌い手'] },
       { video_id: 'ccccccccccc', singers: ['未登録'] },
     ];
     const count = generateSharePages(dir, videos, [], [
       { id: 'singer-123', name: '歌い手', legacyRefs: [] },
       { id: 'singer-456', name: '動画なし', legacyRefs: [] },
     ]);
-    assert.equal(count, 2);
+    assert.equal(count, 3);
     const songPath = publicSharePath('song', 'id:original-a');
     const singerPath = publicSharePath('singer', 'singer-123');
     assert.match(readFileSync(join(dir, songPath.slice(1)), 'utf8'), /2本のカバー/);
-    assert.match(readFileSync(join(dir, singerPath.slice(1)), 'utf8'), /収録歌唱2本/);
+    assert.match(readFileSync(join(dir, publicSharePath('song', 'id:original-b').slice(1)), 'utf8'),
+      /動画名だけの歌唱/);
+    assert.match(readFileSync(join(dir, singerPath.slice(1)), 'utf8'), /収録歌唱3本/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

@@ -8,6 +8,9 @@ export function publicSharePath(kind: PublicShareKind, id: string): string {
 }
 
 export function publicShareHref(kind: PublicShareKind, id: string): string {
-  const hash = `#/${kind}/${encodeURIComponent(id)}`;
-  return import.meta.env.DEV ? `/${hash}` : publicSharePath(kind, id);
+  return import.meta.env.DEV ? appHashHref(kind, id) : publicSharePath(kind, id);
+}
+
+export function appHashHref(kind: PublicShareKind, id: string): string {
+  return `/#/${kind}/${encodeURIComponent(id)}`;
 }
