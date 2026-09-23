@@ -66,6 +66,9 @@ export class YouTubePlayer {
   private player: PlayerInstance | null = null;
   private readyPromise: Promise<void> | null = null;
   private destroyed = false;
+  private generation = 0;
+  private expectedVideoId: string | null = null;
+  private hasPlayed = false;
 
   constructor(private mount: HTMLElement, private events: YouTubePlayerEvents) {}
 
@@ -73,23 +76,48 @@ export class YouTubePlayer {
     if (this.readyPromise) return this.readyPromise;
     this.readyPromise = loadApi().then(api => new Promise<void>((resolve, reject) => {
       if (this.destroyed) { resolve(); return; }
-      const timeout = window.setTimeout(() => reject(new Error('埋め込みプレーヤーが応答しません。YouTubeで開いてください。')), 12000);
-      this.player = new api.Player(this.mount, {
-        width: '100%', height: '100%',
-        playerVars: { playsinline: 1, origin: window.location.origin },
-        events: {
-          onReady: () => { window.clearTimeout(timeout); resolve(); },
-          onStateChange: event => {
-            if (this.destroyed) return;
-            if (event.data === 0) this.events.onEnded();
-            if (event.data === 1) this.events.onPlaying();
-            if (event.data === 2) this.events.onPaused();
+      const generation = ++this.generation;
+      const target = document.createElement('div');
+      this.mount.replaceChildren(target);
+      const timeout = window.setTimeout(() => {
+        if (generation !== this.generation) return;
+        this.generation += 1;
+        this.player?.destroy();
+        this.player = null;
+        this.mount.replaceChildren();
+        reject(new Error('埋め込みプレーヤーが応答しません。再読み込みするかYouTubeで開いてください。'));
+      }, 12000);
+      try {
+        this.player = new api.Player(target, {
+          width: '100%', height: '100%',
+          playerVars: { playsinline: 1, origin: window.location.origin },
+          events: {
+            onReady: () => {
+              if (generation !== this.generation) return;
+              window.clearTimeout(timeout);
+              resolve();
+            },
+            onStateChange: event => {
+              if (this.destroyed || generation !== this.generation ||
+                this.player?.getVideoData()?.video_id !== this.expectedVideoId) return;
+              if (event.data === 1) { this.hasPlayed = true; this.events.onPlaying(); }
+              if (event.data === 0 && this.hasPlayed) { this.hasPlayed = false; this.events.onEnded(); }
+              if (event.data === 2 && this.hasPlayed) this.events.onPaused();
+            },
+            onError: event => {
+              const reportedVideoId = this.player?.getVideoData()?.video_id;
+              if (!this.destroyed && generation === this.generation && this.expectedVideoId &&
+                (!reportedVideoId || reportedVideoId === this.expectedVideoId)) this.events.onError(event.data);
+            },
           },
-          onError: event => { if (!this.destroyed) this.events.onError(event.data); },
-        },
-      });
+        });
+      } catch (error) {
+        window.clearTimeout(timeout);
+        this.mount.replaceChildren();
+        reject(error);
+      }
     })).catch(error => {
-      if (!this.player) this.readyPromise = null;
+      this.readyPromise = null;
       throw error;
     });
     return this.readyPromise;
@@ -99,6 +127,8 @@ export class YouTubePlayer {
     await this.ready();
     if (this.destroyed || !this.player || !isCurrent()) return;
     const options = { videoId: entry.videoId, startSeconds: entry.startSeconds };
+    this.expectedVideoId = entry.videoId;
+    this.hasPlayed = false;
     if (autoplay) this.player.loadVideoById(options);
     else this.player.cueVideoById(options);
   }
@@ -112,7 +142,9 @@ export class YouTubePlayer {
 
   destroy() {
     this.destroyed = true;
+    this.generation += 1;
     this.player?.destroy();
     this.player = null;
+    this.mount.replaceChildren();
   }
 }

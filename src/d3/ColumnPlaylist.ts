@@ -59,8 +59,7 @@ export class ColumnPlaylist {
     header.append(this.title, this.button('閉じる', () => this.hide()));
     const mount = document.createElement('div');
     mount.className = 'column-playlist-player';
-    mount.appendChild(document.createElement('div'));
-    this.player = new YouTubePlayer(mount.firstElementChild as HTMLElement, {
+    this.player = new YouTubePlayer(mount, {
       onEnded: () => this.onEnded(),
       onPlaying: () => {
         if (!this.checkCurrentRange()) return;
@@ -79,6 +78,7 @@ export class ColumnPlaylist {
       this.button('再生', () => this.player.play()),
       this.button('一時停止', () => this.player.pause()),
       this.button('次へ', () => this.playEntry(this.queue.next(), true)),
+      this.button('再読み込み', () => this.playEntry(this.queue.current, false)),
     );
     this.repeatButton = this.button('リピート: オフ', () => {
       const next: RepeatMode = this.queue.repeat === 'off' ? 'all' : this.queue.repeat === 'all' ? 'one' : 'off';
