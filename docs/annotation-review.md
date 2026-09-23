@@ -2,7 +2,7 @@
 
 AIの提案はそのまま公開しない。`public/video-annotations.json` に入るのは、対象動画の音声・映像を人が確認し、採用したタグ・紹介・時刻だけ。動画タイトルやコメントから声質を推測しない。
 
-1. 公開カタログから動画IDを選ぶ。1回あたり最大5本とし、`collector/.env` のキーを設定してからリポジトリのルートで `collector/.venv/bin/python -m collector.annotation_candidates --video-id 実際の動画ID` を実行する。YouTube動画の音声・映像をGeminiに渡し、成功・失敗、入力URL、モデル、処理版、解析日時、提案をGit管理外の `data/annotation-candidates.json` に保存する。失敗しても最後の成功候補を保持する。API利用分は課金・クォータの対象になり得る。
+1. 公開カタログから動画IDを選ぶ。1回あたり最大5本とし、`collector/.env` のキーを設定してからリポジトリのルートで `collector/.venv/bin/python -m collector.annotation_candidates --video-id 実際の動画ID` を実行する。YouTube動画の音声・映像をGeminiに渡し、成功・失敗、入力URL、モデル、処理版、解析日時、提案をGit管理外の `data/annotation-candidates.json` に保存する。失敗しても最後の成功候補を保持し、1本でも失敗した実行は終了コード1を返す。API利用分は課金・クォータの対象になり得る。
 2. 候補の各動画を実際に再生して聴く。歌唱ごとにタグが妥当か、紹介が作品の事実と印象を混同していないか、聴きどころの秒数が動画尺内か確認する。候補に含まれていても、不確かなタグ・文・時刻は削る。確認できなければ見送る。
 3. Git管理外の `data/annotation-reviews.json` に、動画ごとの採用・見送りを記録する。採用の例は次の通り。`candidateAnalyzedAt` は候補の `analyzedAt` と完全に一致させる。`listenedUrl` は確認したYouTube動画のURL、`reviewedAt` は実際に確認した日時。`tagIds`、`summary`、`moments` は候補をそのまま転記せず、確認結果に合わせる。
 

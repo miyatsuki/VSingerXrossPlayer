@@ -58,11 +58,13 @@ def generate_candidate(client, model, video_id, tags, duration=None):
         '[{"startSeconds": 0, "endSeconds": 10, "label": "実際に聴いた区間"}]}。'
         '聴きどころの時刻を確認できなければ moments=[] にしてください。'
     )
-    response = client.models.generate_content(
+    chat = client.chats.create(
         model=model,
-        contents=[types.Part(file_data=types.FileData(file_uri=url)), types.Part(text=prompt)],
         config=types.GenerateContentConfig(response_mime_type='application/json', temperature=0),
     )
+    response = chat.send_message([
+        types.Part(file_data=types.FileData(file_uri=url)), types.Part(text=prompt),
+    ])
     return validate_suggestion(json.loads(response.text), {tag['id'] for tag in tags}, duration)
 
 
@@ -85,6 +87,7 @@ def cli(argv=None):
     if not isinstance(existing, list):
         raise ValueError('Candidate store must be an array')
     by_id = {row['videoId']: row for row in existing}
+    failures = 0
     for video_id in ids:
         recorded = datetime.now(timezone.utc).isoformat()
         row = {
@@ -99,11 +102,14 @@ def cli(argv=None):
                 client, settings.gemini_model, video_id, tags, duration)})
         except Exception as error:
             row.update({'status': 'error', 'errorType': type(error).__name__})
+            failures += 1
         # Preserve a successful proposal when a later attempt fails.
         if row['status'] == 'success' or by_id.get(video_id, {}).get('status') != 'success':
             by_id[video_id] = row
         write_json_atomic(args.output, list(by_id.values()))
         print(f"{video_id}: {row['status']}")
+    if failures:
+        raise SystemExit(1)
 
 
 if __name__ == '__main__':

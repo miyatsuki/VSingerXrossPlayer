@@ -115,3 +115,4 @@ dist
 data/collector-store.json
 data/annotation-candidates.json
 data/annotation-reviews.json
+data/annotation-review-request.md
