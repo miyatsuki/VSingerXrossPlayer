@@ -36,6 +36,7 @@ export interface Song {
   comment_cloud?: CommentWord[]; // Top 10-20 characteristic words from comments
   killer_phrase?: string; // Most characteristic phrase for display
   published_at?: string;
+  first_seen_at?: string;
   chorus_start_time?: number;  // サビ開始時間（秒）
   chorus_end_time?: number;    // サビ終了時間（秒）
   original_song_title?: string; // 原曲タイトル

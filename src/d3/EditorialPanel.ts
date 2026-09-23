@@ -1,6 +1,6 @@
 import type { Category, Song } from '../types';
 import { LibraryStore } from '../storage/libraryStore';
-import { recentCovers } from '../utils/editorial';
+import { recentCovers, tokyoWeekStart, weeklyAddedCovers } from '../utils/editorial';
 import { formatPublishedDate } from '../utils/format';
 import { formatSharedCollectionHash } from '../state/sharedCollection';
 import { shareWithCopy } from '../utils/shareLink';
@@ -33,6 +33,7 @@ export class EditorialPanel {
     this.mode.setAttribute('aria-label', '新着の対象');
     this.mode.add(new Option('全体から', 'all'));
     this.mode.add(new Option('お気に入り歌い手から', 'favorites'));
+    this.mode.add(new Option('今週アプリに初めて収録', 'added'));
     this.mode.onchange = () => { this.status.textContent = ''; this.manualLink.hidden = true; this.render(); };
     this.content = document.createElement('div');
     this.status.setAttribute('role', 'status');
@@ -65,21 +66,27 @@ export class EditorialPanel {
         allowed = new Set();
       }
     }
-    const songs = recentCovers(this.songs, 5, allowed);
+    const added = this.mode.value === 'added';
+    const songs = added ? weeklyAddedCovers(this.songs, new Date()) : recentCovers(this.songs, 5, allowed);
     const explanation = document.createElement('p');
-    explanation.textContent = this.mode.value === 'favorites'
+    explanation.textContent = added
+      ? `アプリに初めて収録した日時が、東京時間の今週（月曜開始・${tokyoWeekStart(new Date())}〜）に入る動画です。投稿日とは異なります。初回収録日のない古いデータは含めません。`
+      : this.mode.value === 'favorites'
       ? 'この端末でお気に入りにした歌い手の、収録動画の投稿日順です。'
       : '公開スナップショットに収録された動画を投稿日順に選びました。アプリへの追加日ではありません。';
     this.content.appendChild(explanation);
     if (!songs.length) {
       const empty = document.createElement('p');
-      empty.textContent = this.mode.value === 'favorites'
+      empty.textContent = added
+        ? '今週の初回収録日が記録された動画はありません。過去の収録日は推測しません。'
+        : this.mode.value === 'favorites'
         ? 'お気に入りの歌い手の投稿がありません。歌い手ページから保存できます。'
         : '投稿日が確認できる動画はありません。';
       this.content.appendChild(empty);
       return;
     }
-    const title = this.mode.value === 'favorites' ? 'お気に入り歌い手の最近の歌唱' : '最近投稿された歌唱';
+    const title = added ? '今週アプリに追加された歌唱'
+      : this.mode.value === 'favorites' ? 'お気に入り歌い手の最近の歌唱' : '最近投稿された歌唱';
     const entries = songs.map(song => ({ entryId: crypto.randomUUID(), videoId: song.video_url }));
     const actions = document.createElement('div');
     actions.className = 'editorial-panel-actions';
@@ -90,7 +97,8 @@ export class EditorialPanel {
     }));
     actions.appendChild(this.button('この曲順を選曲集に保存', () => {
       try {
-        this.library.saveCollection(title, entries, '投稿日順で選んだ歌唱。保存時点の曲順です。');
+        this.library.saveCollection(title, entries,
+          `${added ? 'アプリへの初回収録日' : '投稿日'}順で選んだ歌唱。保存時点の曲順です。`);
         this.status.textContent = `${songs.length}本をマイライブラリに保存しました`;
       } catch (error) {
         this.status.textContent = error instanceof Error ? error.message : '選曲集を保存できませんでした';
@@ -113,7 +121,10 @@ export class EditorialPanel {
       const title = document.createElement('strong');
       title.textContent = song.title;
       const detail = document.createElement('span');
-      detail.textContent = `${song.singers?.join(' / ') || song.singer_name || '歌い手不明'} · ${formatPublishedDate(song.published_at!)}`;
+      const date = added && song.first_seen_at
+        ? `初回収録 ${new Intl.DateTimeFormat('ja-JP', { timeZone: 'Asia/Tokyo', dateStyle: 'medium' }).format(new Date(song.first_seen_at))}`
+        : formatPublishedDate(song.published_at!);
+      detail.textContent = `${song.singers?.join(' / ') || song.singer_name || '歌い手不明'} · ${date}`;
       item.append(title, detail, this.button('再生', () => { this.hide(); this.onPlay(song); }));
       list.appendChild(item);
     }

@@ -84,6 +84,8 @@ class CollectionTest(unittest.TestCase):
             public = json.loads((root / 'public' / 'videos.json').read_text())
             self.assertEqual(public[0]['original_song_id'], 'song-id')
             self.assertNotIn('grounding', public[0])
+            self.assertIn('first_seen_at', public[0])
+            self.assertEqual(public[0]['duration'], 200)
             self.assertEqual(public[0]['view_count'], 1)
             self.assertEqual(public[0]['channel_title'], 'Singer')
             singers = json.loads((root / 'public' / 'singers.json').read_text())
@@ -114,17 +116,32 @@ class CollectionTest(unittest.TestCase):
                 duration=200, published_at='2026-01-01', view_count=1, like_count=2, comment_count=3,
                 channel_title='Singer', thumbnail_url='https://example.org/image')
             repo.upsert_video(video)
+            first_seen = repo.store.data['videos']['channel']['video']['first_seen_at']
             repo.update_grounding('channel', 'video', {'status': 'identified'})
             repo.update_song_info('channel', 'video', 'Song', ['Singer'], True,
                                   original_song_id='song-id')
             video.title = 'updated title'
             video.view_count = 12
             repo.upsert_video(video)
+            self.assertEqual(repo.store.data['videos']['channel']['video']['first_seen_at'], first_seen)
             stored = repo.get_video('channel', 'video')
             self.assertEqual((stored.video_title, stored.view_count, stored.thumbnail_url),
                              ('updated title', 12, 'https://example.org/image'))
             self.assertEqual(stored.original_song_id, 'song-id')
             self.assertEqual(stored.grounding_status, 'identified')
+
+    def test_legacy_video_refresh_does_not_invent_first_seen_date(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            store = LocalJsonStore(root / 'private.json', root / 'public')
+            store.data['videos']['channel'] = {'video': {'video_id': 'video'}}
+            repo = LocalVideoRepository(store)
+            repo.upsert_video(SimpleNamespace(
+                channel_id='channel', video_id='video', title='Cover', description='',
+                duration=200, published_at='2026-01-01', thumbnail_url='', view_count=0,
+                like_count=0, comment_count=0, channel_title='Singer',
+            ))
+            self.assertNotIn('first_seen_at', store.data['videos']['channel']['video'])
 
     def test_retry_selects_pending_and_legacy_but_skips_completed_and_games(self):
         repo = Mock()

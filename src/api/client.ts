@@ -12,6 +12,7 @@ export interface ApiVideo {
   description?: string;
   duration?: number;
   published_at?: string;
+  first_seen_at?: string;
   song_title?: string;
   original_song_id?: string;
   original_song_title?: string;

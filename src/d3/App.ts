@@ -255,6 +255,7 @@ export class App {
         singers: v.singers,
         source_singer_names: v.sourceSingerNames,
         published_at: v.published_at,
+        first_seen_at: v.first_seen_at,
         ai_stats: v.ai_stats,
         comment_cloud: v.comment_cloud,
         chorus_start_time: v.chorus_start_time,

@@ -1,6 +1,8 @@
 """Local JSON persistence and public snapshots for small, read-mostly datasets."""
 
 import json
+from datetime import datetime, timezone
+from math import isfinite
 from pathlib import Path
 from threading import RLock
 
@@ -64,7 +66,8 @@ class LocalJsonStore:
                 continue
             first = records[0]
             singers = expand_singers(record["singer_name"] for record in records)
-            videos.append({
+            stored_video = self.data["videos"].get(first.get("channel_id", ""), {}).get(first["video_id"], {})
+            public_video = {
                 key: first[key]
                 for key in (
                     "video_id", "video_title", "channel_id", "song_title",
@@ -74,7 +77,13 @@ class LocalJsonStore:
                     "like_count", "comment_count", "channel_title",
                 )
                 if first.get(key) is not None
-            } | {"singers": singers})
+            } | {"singers": singers}
+            if stored_video.get("first_seen_at"):
+                public_video["first_seen_at"] = stored_video["first_seen_at"]
+            duration = stored_video.get("duration")
+            if isinstance(duration, (int, float)) and not isinstance(duration, bool) and isfinite(duration) and duration > 0:
+                public_video["duration"] = duration
+            videos.append(public_video)
             for singer in singers:
                 singer_counts[singer] = singer_counts.get(singer, 0) + 1
                 if first.get("published_at", "") >= singer_latest.get(singer, ("", ""))[0]:
@@ -116,6 +125,9 @@ class LocalVideoRepository:
     def upsert_video(self, video):
         channel = self.store.data["videos"].setdefault(video.channel_id, {})
         existing = channel.get(video.video_id, {})
+        first_seen = {"first_seen_at": datetime.now(timezone.utc).isoformat()}
+        if video.video_id in channel:
+            first_seen = {}
         channel[video.video_id] = existing | {
             "video_id": video.video_id,
             "video_title": video.title,
@@ -134,7 +146,7 @@ class LocalVideoRepository:
             "has_live_streaming_details": getattr(
                 video, "has_live_streaming_details", False
             ),
-        }
+        } | first_seen
         self.store.save(publish=False)
 
     def upsert_channel_info(self, channel_id, channel_name, channel_icon_url, subscriber_count=0):
