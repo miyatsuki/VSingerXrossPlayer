@@ -1,0 +1,10 @@
+[
+  { "id": "vocal-clear", "label": "透明感", "kind": "voice", "description": "声の印象を表す主観的なタグ" },
+  { "id": "vocal-husky", "label": "ハスキー", "kind": "voice", "description": "声の印象を表す主観的なタグ" },
+  { "id": "expression-whisper", "label": "ささやく", "kind": "expression", "description": "この動画の歌唱表現" },
+  { "id": "expression-harmony", "label": "ハモリ", "kind": "expression", "description": "この動画の歌唱表現" },
+  { "id": "arrangement-piano", "label": "ピアノ", "kind": "arrangement", "description": "音源で確認したアレンジ" },
+  { "id": "arrangement-acoustic", "label": "アコースティック", "kind": "arrangement", "description": "音源で確認したアレンジ" },
+  { "id": "mood-night", "label": "夜に聴きたい", "kind": "mood", "description": "聴く場面の主観的な提案" },
+  { "id": "mood-energizing", "label": "元気が出る", "kind": "mood", "description": "聴く場面の主観的な提案" }
+]
