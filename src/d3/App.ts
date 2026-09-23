@@ -16,6 +16,7 @@ import { SongComparison } from './SongComparison';
 import { LibraryPanel } from './LibraryPanel';
 import { LibraryStore } from '../storage/libraryStore';
 import { SingerPage } from './SingerPage';
+import { EditorialPanel } from './EditorialPanel';
 import { loadGoogleIdentity } from '../utils/youtubePlaylist';
 import './browseControls.css';
 
@@ -47,6 +48,8 @@ export class App {
   private libraryPanel: LibraryPanel | null = null;
   private singerPage: SingerPage | null = null;
   private singerPageButton: HTMLButtonElement | null = null;
+  private editorialButton: HTMLButtonElement | null = null;
+  private editorialPanel: EditorialPanel | null = null;
   private libraryStore = new LibraryStore();
   private songsByVideo = new Map<string, Song>();
   private searchText = '';
@@ -101,6 +104,9 @@ export class App {
         this.singerPage = new SingerPage(appContainer, this.libraryStore,
           song => this.playSong(song), song => this.columnPlaylist?.enqueue(song, 'play-next'),
           singer => this.openSinger(singer));
+        this.editorialPanel = new EditorialPanel(appContainer, Array.from(this.songsByVideo.values()),
+          this.libraryStore, new Map(Array.from(this.singerMap, ([id, singer]) => [id, singer.name])),
+          song => this.playSong(song), (category, videoIds) => this.columnPlaylist?.show(category, videoIds));
         this.singerDiscovery = new SingerDiscovery(appContainer, this.similarity,
           () => this.navigation?.disable(), () => this.navigation?.enable(),
           videoId => {
@@ -374,6 +380,11 @@ export class App {
     this.libraryButton.className = 'column-playlist-trigger';
     this.libraryButton.textContent = 'マイライブラリ';
     this.libraryButton.onclick = () => this.libraryPanel?.show();
+    this.editorialButton = document.createElement('button');
+    this.editorialButton.type = 'button';
+    this.editorialButton.className = 'column-playlist-trigger';
+    this.editorialButton.textContent = '最近の歌唱から聴く';
+    this.editorialButton.onclick = () => this.editorialPanel?.show();
     this.singerPageButton = document.createElement('button');
     this.singerPageButton.type = 'button';
     this.singerPageButton.className = 'column-playlist-trigger';
@@ -381,7 +392,7 @@ export class App {
     this.singerPageButton.onclick = () => this.openCurrentSingerPage();
     this.controls.append(this.searchInput, this.groupingSelect, this.filterDetails,
       this.resultCount, this.playlistButton, this.comparisonButton, this.singerPageButton,
-      this.libraryButton, this.routeNotice);
+      this.editorialButton, this.libraryButton, this.routeNotice);
     parent.appendChild(this.controls);
     this.updateBrowseControls();
     this.applyFilters();
@@ -647,6 +658,7 @@ export class App {
     this.columnPlaylist?.destroy();
     this.songComparison?.destroy();
     this.singerPage?.destroy();
+    this.editorialPanel?.destroy();
     this.libraryPanel?.destroy();
     this.libraryStore.destroy();
     this.transposeButton?.remove();
