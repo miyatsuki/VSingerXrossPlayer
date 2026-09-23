@@ -1,4 +1,4 @@
-import type { Singer, Song } from '../types';
+import type { Category, Singer, Song } from '../types';
 import { LibraryStore, maxLibraryFileBytes, parseLibrary } from '../storage/libraryStore';
 import type { LibraryData, Moment, SavedCollection } from '../storage/libraryStore';
 import { formatVideoMomentHash } from '../state/browseRoute';
@@ -13,7 +13,8 @@ export class LibraryPanel {
   private returnFocus: HTMLElement | null = null;
 
   constructor(parent: HTMLElement, private store: LibraryStore, private songs: Map<string, Song>,
-    private singers: Map<string, Singer>, private onPlay: (song: Song) => void,
+    private singers: Map<string, Singer>, private originals: Map<string, Category>,
+    private onPlay: (song: Song) => void, private onOriginal: (category: Category) => void,
     private onSinger: (name: string) => void, private onMoment: (moment: Moment) => void,
     private onCollection: (collection: SavedCollection) => void) {
     this.panel = document.createElement('div');
@@ -53,6 +54,25 @@ export class LibraryPanel {
       const favorites = data.favorites.filter(item => item.ref.kind === 'video').map(item => item.ref.id);
       this.section('お気に入りの歌唱', favorites, videoId => this.store.toggleFavorite({ kind: 'video', id: videoId }));
       this.section('あとで聴く', data.watchLater.map(item => item.videoId), videoId => this.store.toggleWatchLater(videoId));
+      const originalFavorites = data.favorites.filter(item => item.ref.kind === 'song');
+      const originalHeading = document.createElement('h3');
+      originalHeading.textContent = `お気に入りの原曲（${originalFavorites.length}曲）`;
+      this.content.appendChild(originalHeading);
+      for (const item of originalFavorites) {
+        const original = this.originals.get(item.ref.id);
+        const row = document.createElement('div');
+        row.className = 'library-row';
+        const label = document.createElement('span');
+        label.textContent = original
+          ? `${original.title} · ${original.artist || '原曲アーティスト未登録'} · ${original.items.length}本のカバー`
+          : `${item.ref.id}（現在のカタログにない原曲）`;
+        row.appendChild(label);
+        if (original) row.appendChild(this.button('歌唱を聴き比べ', () => {
+          this.hide(); this.onOriginal(original);
+        }));
+        row.appendChild(this.button('解除', () => this.store.toggleFavorite(item.ref)));
+        this.content.appendChild(row);
+      }
       const singerFavorites = data.favorites.filter(item => item.ref.kind === 'singer');
       const singerHeading = document.createElement('h3');
       singerHeading.textContent = `お気に入りの歌い手（${singerFavorites.length}人）`;

@@ -24,6 +24,23 @@ test('favorites and watch later persist independently and notify subscribers', (
   restored.destroy();
 });
 
+test('same-title originals keep separate stable favorite IDs across reloads', () => {
+  const values = new Map();
+  const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
+  const store = new LibraryStore(storage);
+  const first = { kind: 'song', id: 'original_first' };
+  const second = { kind: 'song', id: 'original_second' };
+  store.toggleFavorite(first);
+  store.toggleFavorite(second);
+  const restored = new LibraryStore(storage);
+  assert.equal(restored.isFavorite(first), true);
+  assert.equal(restored.isFavorite(second), true);
+  store.toggleFavorite(first);
+  assert.equal(restored.isFavorite(first), false);
+  assert.equal(restored.isFavorite(second), true);
+  store.destroy(); restored.destroy();
+});
+
 test('corrupt and unknown schemas are rejected without overwriting storage', () => {
   assert.throws(() => parseLibrary('{'), SyntaxError);
   assert.throws(() => parseLibrary(JSON.stringify({ schemaVersion: 2, favorites: [], watchLater: [] })));

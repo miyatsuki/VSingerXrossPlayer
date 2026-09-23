@@ -102,7 +102,10 @@ export class App {
         this.videoDetailCard = new VideoDetailCard(appContainer, song => this.playSong(song),
           song => this.columnPlaylist?.enqueue(song, 'play-next'), this.libraryStore);
         this.libraryPanel = new LibraryPanel(appContainer, this.libraryStore, this.songsByVideo,
-          this.singerMap, song => this.playSong(song), singer => this.openSinger(singer),
+          this.singerMap, new Map(this.categorySets.songs.map(category =>
+            [category.id.slice('cat_song_'.length), category])),
+          song => this.playSong(song), category => this.songComparison?.show(category, category),
+          singer => this.openSinger(singer),
           moment => this.playMoment(moment), collection => this.playCollection(collection));
         this.sharedCollectionPanel = new SharedCollectionPanel(appContainer, this.songsByVideo,
           this.libraryStore, shared => this.playSharedCollection(shared));

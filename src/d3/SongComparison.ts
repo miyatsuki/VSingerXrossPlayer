@@ -14,6 +14,8 @@ export class SongComparison {
   private list: HTMLDivElement;
   private allButton: HTMLButtonElement;
   private compareButton: HTMLButtonElement;
+  private favoriteButton: HTMLButtonElement;
+  private unsubscribe: () => void;
   private selectedVideos = new Set<string>();
   private selectedMoments = new Map<string, string>();
   private selected: Category | null = null;
@@ -34,7 +36,13 @@ export class SongComparison {
     header.className = 'song-comparison-header';
     this.heading = document.createElement('h2');
     const close = this.button('閉じる', () => this.hide());
-    header.append(this.heading, close);
+    this.favoriteButton = this.button('原曲をお気に入り', () => {
+      const originalKey = this.full?.id.startsWith('cat_song_') ? this.full.id.slice('cat_song_'.length) : null;
+      if (!originalKey) return;
+      try { this.library.toggleFavorite({ kind: 'song', id: originalKey }); }
+      catch { this.favoriteButton.textContent = '原曲を保存できませんでした'; }
+    });
+    header.append(this.heading, this.favoriteButton, close);
     this.description = document.createElement('p');
     const actions = document.createElement('div');
     actions.className = 'song-comparison-actions';
@@ -66,6 +74,7 @@ export class SongComparison {
     this.list.className = 'song-comparison-list';
     this.panel.append(header, this.description, actions, this.list);
     parent.appendChild(this.panel);
+    this.unsubscribe = library.subscribe(() => { if (!this.panel.hidden) this.render(); });
     document.addEventListener('keydown', this.handleKeyDown);
   }
 
@@ -97,6 +106,12 @@ export class SongComparison {
     if (!this.selected || !this.full) return;
     const songs = this.songs();
     this.heading.textContent = this.selected.title;
+    const originalKey = this.full.id.startsWith('cat_song_') ? this.full.id.slice('cat_song_'.length) : '';
+    this.favoriteButton.hidden = !originalKey;
+    try {
+      this.favoriteButton.textContent = this.library.isFavorite({ kind: 'song', id: originalKey })
+        ? '原曲のお気に入りを解除' : '原曲をお気に入り';
+    } catch { this.favoriteButton.textContent = '原曲の保存状態を確認できません'; }
     const artist = this.selected.artist || '原曲アーティスト未登録';
     const singers = new Set(songs.flatMap(song => song.singers?.length ? song.singers : [song.singer_name || '不明']));
     this.description.textContent = `${artist} · ${songs.length}本 / ${singers.size}人の歌い手`;
@@ -193,6 +208,7 @@ export class SongComparison {
   };
 
   destroy() {
+    this.unsubscribe();
     document.removeEventListener('keydown', this.handleKeyDown);
     this.panel.remove();
   }
