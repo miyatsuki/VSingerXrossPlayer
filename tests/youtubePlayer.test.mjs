@@ -203,3 +203,51 @@ test('separates events from different moments of the same video', async () => {
     globalThis.document = originalDocument;
   }
 });
+
+test('an unresponsive YouTube API script times out and a later load can retry', async () => {
+  const originalWindow = globalThis.window;
+  const originalDocument = globalThis.document;
+  const timers = new Map();
+  const scripts = [];
+  let nextTimer = 0;
+  let instance;
+  class FakePlayer {
+    constructor(_element, options) { this.events = options.events; instance = this; }
+    cueVideoById(options) { this.videoId = options.videoId; }
+    getVideoData() { return { video_id: this.videoId }; }
+    destroy() {}
+  }
+  const previous = () => {};
+  globalThis.window = {
+    location: { origin: 'http://localhost' }, onYouTubeIframeAPIReady: previous,
+    setTimeout(callback) { const id = ++nextTimer; timers.set(id, callback); return id; },
+    clearTimeout(id) { timers.delete(id); },
+  };
+  globalThis.document = {
+    createElement: () => ({ remove() { this.removed = true; } }),
+    head: { appendChild(script) { scripts.push(script); } },
+  };
+  const player = new YouTubePlayer({ replaceChildren() {} }, {
+    onPlaying() {}, onPaused() {}, onEnded() {}, onError() {}, onAutoplayBlocked() {},
+  });
+  try {
+    const first = player.load({ entryId: 'a', videoId: 'AAAAAAAAAAA' }, false);
+    assert.equal(scripts.length, 1);
+    const staleReady = globalThis.window.onYouTubeIframeAPIReady;
+    for (const callback of [...timers.values()]) callback();
+    await assert.rejects(first, /APIが応答しません/);
+    assert.equal(scripts[0].removed, true);
+    assert.equal(globalThis.window.onYouTubeIframeAPIReady, previous);
+    staleReady();
+    globalThis.window.YT = { Player: FakePlayer };
+    const retry = player.load({ entryId: 'a', videoId: 'AAAAAAAAAAA' }, false);
+    await Promise.resolve();
+    instance.events.onReady();
+    await retry;
+    assert.equal(instance.videoId, 'AAAAAAAAAAA');
+  } finally {
+    player.destroy();
+    globalThis.window = originalWindow;
+    globalThis.document = originalDocument;
+  }
+});

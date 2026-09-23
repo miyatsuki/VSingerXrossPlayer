@@ -40,14 +40,28 @@ function loadApi(): Promise<YouTubeApi> {
   if (apiPromise) return apiPromise;
   const pending = new Promise<YouTubeApi>((resolve, reject) => {
     const previous = host.onYouTubeIframeAPIReady;
-    host.onYouTubeIframeAPIReady = () => {
-      previous?.();
-      if (host.YT?.Player) resolve(host.YT);
-      else reject(new Error('YouTubeプレーヤーを読み込めませんでした'));
-    };
     const script = document.createElement('script');
+    let settled = false;
+    const finish = (error?: Error) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timeout);
+      script.onerror = null;
+      if (host.onYouTubeIframeAPIReady === onReady) host.onYouTubeIframeAPIReady = previous;
+      if (error) {
+        script.remove();
+        reject(error);
+      } else resolve(host.YT!);
+    };
+    const onReady = () => {
+      if (settled) return;
+      previous?.();
+      finish(host.YT?.Player ? undefined : new Error('YouTubeプレーヤーを読み込めませんでした'));
+    };
+    const timeout = window.setTimeout(() => finish(new Error('YouTubeプレーヤーのAPIが応答しません。再読み込みするかYouTubeで開いてください。')), 12000);
+    host.onYouTubeIframeAPIReady = onReady;
     script.src = 'https://www.youtube.com/iframe_api';
-    script.onerror = () => reject(new Error('YouTubeプレーヤーを読み込めませんでした'));
+    script.onerror = () => finish(new Error('YouTubeプレーヤーを読み込めませんでした'));
     document.head.appendChild(script);
   }).catch(error => {
     apiPromise = null;
