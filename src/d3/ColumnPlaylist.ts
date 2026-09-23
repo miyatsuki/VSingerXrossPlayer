@@ -454,7 +454,8 @@ export class ColumnPlaylist {
     this.lastPosition = this.player.getCurrentTime();
     this.lastSampleAt = performance.now();
     this.updateProgress(this.lastPosition, this.player.getDuration());
-    try { this.library?.recordProgress(current.videoId, 0, this.lastPosition); } catch { /* Playback remains available. */ }
+    try { this.library?.recordProgress(current.videoId, 0, this.lastPosition,
+      this.player.getDuration()); } catch { /* Playback remains available. */ }
     this.historyTimer = window.setInterval(() => this.sampleProgress(), 5000);
     if (current.endSeconds !== undefined) {
       this.rangeTimer = window.setInterval(() => {
@@ -472,7 +473,8 @@ export class ColumnPlaylist {
     const delta = position - this.lastPosition;
     const elapsed = (now - this.lastSampleAt) / 1000;
     if (delta > 0 && delta <= elapsed + 1.5) {
-      try { this.library?.recordProgress(this.trackingVideoId, delta, position); } catch { /* Playback remains available. */ }
+      try { this.library?.recordProgress(this.trackingVideoId, delta, position,
+        this.player.getDuration()); } catch { /* Playback remains available. */ }
     }
     this.lastPosition = position;
     this.lastSampleAt = now;

@@ -186,6 +186,51 @@ test('manual next restarts the only video when repeat all is on', async () => {
   } finally { app.restore(); }
 });
 
+test('edited collection keeps playback order after export and import', async () => {
+  const app = fixture();
+  try {
+    const saved = app.library.saveCollection('最初の曲順', [
+      { entryId: 'first', videoId: ids[0] },
+      { entryId: 'second', videoId: ids[1], startSeconds: 12 },
+    ]);
+    app.library.updateCollection(saved.id, '変更した曲順', [
+      { entryId: 'second', videoId: ids[1], startSeconds: 12 },
+      { entryId: 'first', videoId: ids[0] },
+    ]);
+    const exported = app.library.exportJson();
+    app.library.removeCollection(saved.id);
+    app.library.replaceFromJson(exported);
+    const restored = app.library.read().collections[0];
+    app.panel.showCollection(restored, songs);
+    await flush();
+    app.players[0].events.onReady();
+    await flush();
+    assert.equal(app.players[0].videoId, ids[1]);
+    assert.equal(app.players[0].position, 12);
+    app.button('次へ').onclick();
+    await flush();
+    assert.equal(app.players[0].videoId, ids[0]);
+  } finally { app.restore(); }
+});
+
+test('player duration makes a short video viewed after half its played time', async () => {
+  const app = fixture();
+  try {
+    app.panel.show(category, [ids[0]]);
+    await flush();
+    app.players[0].duration = 20;
+    app.players[0].events.onReady();
+    await flush();
+    app.players[0].events.onStateChange({ data: 1 });
+    app.players[0].position = 9;
+    app.advance(9, 5000);
+    assert.equal(app.library.read().history[0].viewed, false);
+    app.players[0].position = 10;
+    app.advance(1, 5000);
+    assert.equal(app.library.read().history[0].viewed, true);
+  } finally { app.restore(); }
+});
+
 test('moment playback records real progress and pauses at the saved end', async () => {
   const app = fixture();
   try {

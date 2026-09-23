@@ -49,6 +49,7 @@ export type LibraryAction = { type: 'favorite'; ref: LibraryRef; saved: boolean 
 
 export const libraryKey = 'vsxp:library:v1';
 export const maxLibraryFileBytes = 2 * 1024 * 1024;
+export const viewedThresholdSeconds = 30;
 export const storageUnavailableMessage = 'このブラウザーでは端末保存を利用できません。サイトデータの保存設定を確認してください。';
 const videoIdPattern = /^[a-zA-Z0-9_-]{11}$/;
 
@@ -261,7 +262,8 @@ export class LibraryStore {
     return index < 0;
   }
 
-  recordProgress(videoId: string, playedSeconds: number, lastPosition: number): void {
+  recordProgress(videoId: string, playedSeconds: number, lastPosition: number,
+    durationSeconds?: number): void {
     if (!videoIdPattern.test(videoId) || !Number.isFinite(playedSeconds) || playedSeconds < 0
       || !Number.isFinite(lastPosition) || lastPosition < 0) return;
     const data = this.read();
@@ -276,7 +278,9 @@ export class LibraryStore {
     item.lastPlayedAt = now;
     item.lastPosition = lastPosition;
     item.playedSeconds += playedSeconds;
-    item.viewed = item.viewedOverride ?? item.playedSeconds >= 30;
+    const threshold = durationSeconds !== undefined && Number.isFinite(durationSeconds) && durationSeconds > 0
+      ? Math.min(viewedThresholdSeconds, durationSeconds / 2) : viewedThresholdSeconds;
+    item.viewed = item.viewedOverride ?? (item.viewed || item.playedSeconds >= threshold);
     data.history.sort((a, b) => b.lastPlayedAt.localeCompare(a.lastPlayedAt));
     data.history = data.history.slice(0, 500);
     this.write(data);

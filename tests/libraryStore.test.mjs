@@ -138,6 +138,29 @@ test('history starts on playback, marks viewed after thirty seconds, and respect
   store.destroy();
 });
 
+test('short videos become viewed after half their duration, while unknown length uses thirty seconds', () => {
+  const values = new Map();
+  const store = new LibraryStore({
+    getItem: key => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+  });
+  store.recordProgress('aaaaaaaaaaa', 9, 9, 20);
+  assert.equal(store.read().history[0].viewed, false);
+  store.recordProgress('aaaaaaaaaaa', 1, 10, 20);
+  assert.equal(store.read().history[0].viewed, true);
+  store.recordProgress('aaaaaaaaaaa', 0, 10, 0);
+  assert.equal(store.read().history[0].viewed, true);
+  store.setViewed('aaaaaaaaaaa', false);
+  store.recordProgress('aaaaaaaaaaa', 5, 15, 20);
+  assert.equal(store.read().history[0].viewed, false);
+
+  store.recordProgress('bbbbbbbbbbb', 20, 20, 0);
+  assert.equal(store.read().history.find(item => item.videoId === 'bbbbbbbbbbb').viewed, false);
+  store.recordProgress('bbbbbbbbbbb', 10, 30, Number.POSITIVE_INFINITY);
+  assert.equal(store.read().history.find(item => item.videoId === 'bbbbbbbbbbb').viewed, true);
+  store.destroy();
+});
+
 test('the earlier v1 save without history remains readable', () => {
   const oldSave = {
     schemaVersion: 1, updatedAt: new Date().toISOString(), favorites: [], watchLater: [],
