@@ -4,6 +4,10 @@ import { moduleUrl } from './loadTypeScript.mjs';
 
 const { selectSingerSongs, selectIntroSongs, topOriginalArtists, formatFirstSeenAt,
   confirmedCollaborations } = await import(moduleUrl(new URL('../src/utils/singerPage.ts', import.meta.url)));
+const resolverUrl = moduleUrl(new URL('../src/utils/singerSimilarity.ts', import.meta.url));
+const { createCatalog, SingerRegistry } = await import(moduleUrl(new URL('../src/domain/catalog.ts', import.meta.url), {
+  '../utils/singerSimilarity': resolverUrl,
+}));
 
 test('singer page uses source credits for solo and collaboration and leaves unknown credits out', () => {
   const songs = [
@@ -92,4 +96,43 @@ test('confirmed collaborations identify each joint video once without treating u
   assert.deepEqual(confirmedCollaborations(songs, ['相手']).map(group => ({
     name: group.name, videos: group.songs.map(song => song.video_url),
   })), [{ name: '旧名', videos: ['bbbbbbbbbbb', 'aaaaaaaaaaa'] }]);
+});
+
+test('renames, unit expansion, shared uploader and repeat covers retain distinct identities', () => {
+  const registry = new SingerRegistry([
+    { id: 'singer-aaaaaaaaaaaa', name: '新名', legacyRefs: ['旧名'], officialChannelIds: [] },
+    { id: 'singer-bbbbbbbbbbbb', name: '相手', legacyRefs: [], officialChannelIds: [] },
+  ]);
+  const make = (video_id, song_title, singers, source_singer_names, participants = []) => ({
+    video_id, video_title: song_title, song_title, original_artist_name: '作者',
+    singers, source_singer_names, participants, channel_title: '共同投稿チャンネル',
+  });
+  const videos = [
+    make('aaaaaaaaaaa', '同じ原曲', ['旧名'], ['旧名']),
+    make('bbbbbbbbbbb', '同じ原曲', ['新名'], ['新名']),
+    make('ccccccccccc', '共演曲', ['旧名', '相手'], ['旧名', '相手'], [
+      { name: '旧名', status: 'confirmed' }, { name: '相手', status: 'confirmed' },
+    ]),
+    make('ddddddddddd', 'ユニット曲', ['ユニット'], ['ユニット'], [
+      { name: '新名', status: 'unit-expanded' }, { name: '相手', status: 'unit-expanded' },
+    ]),
+  ];
+  const catalog = createCatalog(videos, [], registry, names => names.flatMap(name =>
+    name === 'ユニット' ? ['新名', '相手'] : [name]));
+  assert.equal(registry.resolve('旧名'), registry.resolve('新名'));
+  assert.equal(registry.resolve('共同投稿チャンネル'), undefined);
+  assert.equal(catalog.videos.get('ddddddddddd').singerIds[0], registry.resolve('新名'));
+  assert.equal(catalog.originals.get(catalog.videos.get('aaaaaaaaaaa').originalKey).length, 2);
+
+  const songs = Array.from(catalog.videos.values(), video => ({
+    ...video, id: video.video_id, video_url: video.video_id, title: video.song_title,
+    source_singer_names: video.sourceSingerNames,
+  }));
+  assert.deepEqual(selectSingerSongs(songs, ['新名', '旧名'], 'newest', 'solo')
+    .map(song => song.video_url), ['aaaaaaaaaaa', 'bbbbbbbbbbb']);
+  assert.deepEqual(selectSingerSongs(songs, ['新名', '旧名'], 'newest', 'collab')
+    .map(song => song.video_url), ['ccccccccccc']);
+  assert.deepEqual(confirmedCollaborations(songs, ['新名', '旧名'])
+    .map(group => [group.name, group.songs.map(song => song.video_url)]),
+  [['相手', ['ccccccccccc']]]);
 });
