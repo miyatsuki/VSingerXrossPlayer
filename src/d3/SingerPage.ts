@@ -1,7 +1,8 @@
 import type { Category, Singer, Song } from '../types';
 import type { SingerProfile } from '../domain/catalog';
 import { LibraryStore } from '../storage/libraryStore';
-import { selectSingerSongs, SingerCreditFilter, SingerSongOrder } from '../utils/singerPage';
+import { selectSingerSongs, selectIntroSongs, topOriginalArtists,
+  SingerCreditFilter, SingerSongOrder } from '../utils/singerPage';
 import { formatPublishedDate } from '../utils/format';
 import { publicShareHref } from '../utils/publicShare';
 import './singerPage.css';
@@ -12,6 +13,7 @@ export class SingerPage {
   private singer: Singer | null = null;
   private category: Category | null = null;
   private profile: SingerProfile | undefined;
+  private artistFilter: string | null = null;
   private order: HTMLSelectElement;
   private credit: HTMLSelectElement;
   private unseen: HTMLInputElement;
@@ -61,6 +63,7 @@ export class SingerPage {
     this.singer = singer;
     this.category = category;
     this.profile = profile;
+    this.artistFilter = null;
     this.order.value = 'newest';
     this.credit.value = 'all';
     this.unseen.checked = false;
@@ -115,13 +118,51 @@ export class SingerPage {
       warning.textContent = 'ライブラリを読み込めません。作品の閲覧と再生は利用できます。';
       this.content.appendChild(warning);
     }
+    const intro = selectIntroSongs(this.category.items, this.profile?.featuredVideoIds);
+    if (intro.songs.length) {
+      const introHeading = document.createElement('h3');
+      introHeading.textContent = `まず聴く${intro.songs.length}曲`;
+      const introNote = document.createElement('p');
+      introNote.textContent = intro.curatedCount === 3 ? '編集者が選んだ収録作品です。'
+        : intro.curatedCount ? '編集者の選曲を優先し、残りは投稿日が新しい収録作品から表示しています。'
+          : '投稿日が新しい収録作品から表示しています。代表曲の評価ではありません。';
+      const introList = document.createElement('div');
+      introList.className = 'singer-page-intro';
+      for (const song of intro.songs) {
+        const row = document.createElement('div');
+        const title = document.createElement('strong');
+        title.textContent = song.title;
+        row.append(title,
+          this.button('再生', () => this.onPlay(song)),
+          this.button('次に再生', () => this.onQueue(song)));
+        introList.appendChild(row);
+      }
+      this.content.append(introHeading, introNote, introList);
+    }
+    const artists = topOriginalArtists(this.category.items);
+    if (artists.length) {
+      const artistHeading = document.createElement('h3');
+      artistHeading.textContent = 'よく歌っている原曲アーティスト';
+      const artistList = document.createElement('div');
+      artistList.className = 'singer-page-artists';
+      for (const artist of artists) {
+        const button = this.button(`${artist.name}（${artist.count}本）`, () => {
+          this.artistFilter = this.artistFilter === artist.name ? null : artist.name;
+          this.render();
+        });
+        button.setAttribute('aria-pressed', String(this.artistFilter === artist.name));
+        artistList.appendChild(button);
+      }
+      this.content.append(artistHeading, artistList);
+    }
     const unseenIds = this.unseen.checked
       ? new Set(this.category.items.filter(song => !history.some(item => item.videoId === song.video_url && item.viewed))
         .map(song => song.video_url)) : undefined;
     const songs = selectSingerSongs(this.category.items, this.singer.name,
-      this.order.value as SingerSongOrder, this.credit.value as SingerCreditFilter, unseenIds);
+      this.order.value as SingerSongOrder, this.credit.value as SingerCreditFilter, unseenIds)
+      .filter(song => !this.artistFilter || song.original_artist_name?.trim() === this.artistFilter);
     const listHeading = document.createElement('h3');
-    listHeading.textContent = `収録作品（${songs.length}本）`;
+    listHeading.textContent = `収録作品（${songs.length}本）${this.artistFilter ? ` · ${this.artistFilter}` : ''}`;
     this.content.appendChild(listHeading);
     if (!songs.length) {
       const empty = document.createElement('p');
