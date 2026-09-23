@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import { moduleUrl } from './loadTypeScript.mjs';
 
 const url = moduleUrl(new URL('../src/state/browseRoute.ts', import.meta.url));
-const { parseBrowseRoute, formatBrowseRoute, formatSingerHash, formatVideoMomentHash } = await import(url);
+const { parseBrowseRoute, formatBrowseRoute, formatSingerHash, formatEditorialHash,
+  formatVideoMomentHash } = await import(url);
 
 test('browse route round-trips Japanese filters and selected video', () => {
   const route = {
@@ -23,6 +24,10 @@ test('direct links parse without executing unknown or malformed routes', () => {
   assert.deepEqual(parseBrowseRoute('#/singer/singer-123456789abc')?.singerId, 'singer-123456789abc');
   assert.equal(formatSingerHash('singer-123456789abc'), '#/singer/singer-123456789abc');
   assert.equal(parseBrowseRoute(formatSingerHash('花譜'))?.singerId, '花譜');
+  assert.equal(formatEditorialHash('first-collection'), '#/editorial/first-collection');
+  assert.equal(parseBrowseRoute('#/editorial/first-collection')?.editorialId, 'first-collection');
+  assert.equal(formatEditorialHash('../private'), null);
+  assert.equal(parseBrowseRoute('#/editorial/%2E%2E%2Fprivate'), null);
   assert.equal(formatSingerHash(''), null);
   assert.equal(parseBrowseRoute('#/video/not-an-id'), null);
   assert.equal(parseBrowseRoute('#/missing/anything'), null);

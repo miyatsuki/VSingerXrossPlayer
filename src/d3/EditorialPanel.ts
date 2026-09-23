@@ -4,6 +4,7 @@ import { collaborationCovers, moodCovers, recentCovers, tokyoWeekStart,
   unheardSingerCovers, weeklyAddedCovers } from '../utils/editorial';
 import { formatPublishedDate } from '../utils/format';
 import { formatSharedCollectionHash } from '../state/sharedCollection';
+import { formatEditorialHash } from '../state/browseRoute';
 import { shareWithCopy } from '../utils/shareLink';
 import type { EditorialCollection } from '../domain/editorialCollections';
 import { ModalPanel } from './ModalPanel';
@@ -24,7 +25,8 @@ export class EditorialPanel {
     private onQueueAll: (songs: Song[]) => void,
     private collections: EditorialCollection[],
     private onPlayMoment: (song: Song, startSeconds: number, endSeconds?: number) => void,
-    private onShareSuccess?: (method: 'shared' | 'copied') => void) {
+    private onShareSuccess?: (method: 'shared' | 'copied') => void,
+    private onClose?: () => void) {
     this.panel = document.createElement('div');
     this.panel.className = 'editorial-panel';
     this.panel.hidden = true;
@@ -51,7 +53,12 @@ export class EditorialPanel {
       && song.annotation.tagIds.includes('mood-energizing'))) {
       this.mode.add(new Option('元気が出る', 'mood-energizing'));
     }
-    this.mode.onchange = () => { this.status.textContent = ''; this.manualLink.hidden = true; this.render(); };
+    this.mode.onchange = () => {
+      this.onClose?.();
+      this.status.textContent = '';
+      this.manualLink.hidden = true;
+      this.render();
+    };
     this.content = document.createElement('div');
     this.status.setAttribute('role', 'status');
     this.manualLink.type = 'text';
@@ -64,11 +71,16 @@ export class EditorialPanel {
     this.unsubscribe = library.subscribe(() => { if (!this.panel.hidden) this.render(); });
   }
 
-  show() {
+  show(collectionId?: string): boolean {
+    if (collectionId) {
+      if (!this.collections.some(collection => collection.id === collectionId)) return false;
+      this.mode.value = `fixed:${collectionId}`;
+    }
     this.render();
     this.modal.open();
+    return true;
   }
-  hide() { this.modal.close(); }
+  hide(notifyClose = true) { this.modal.close(); if (notifyClose) this.onClose?.(); }
 
   private render() {
     this.content.replaceChildren();
@@ -236,8 +248,13 @@ export class EditorialPanel {
       this.hide();
       this.onQueueAll(songs);
     }));
-    actions.appendChild(this.button('この特集のリンクをコピー', () => {
+    actions.appendChild(this.button('この曲順の共有リンクをコピー', () => {
       void this.shareSongs(collection.title, entries, false);
+    }));
+    const featureHash = formatEditorialHash(collection.id);
+    if (featureHash) actions.appendChild(this.button('この特集ページのリンクをコピー', () => {
+      void this.shareUrl(collection.title,
+        `${window.location.origin}${window.location.pathname}${featureHash}`, false);
     }));
     if (typeof navigator.share === 'function') actions.appendChild(this.button('共有メニューを開く', () => {
       void this.shareSongs(collection.title, entries, true);
@@ -270,6 +287,14 @@ export class EditorialPanel {
     try {
       const hash = formatSharedCollectionHash({ name, entries });
       const url = `${window.location.origin}${window.location.pathname}${hash}`;
+      await this.shareUrl(name, url, useNative);
+    } catch (error) {
+      this.status.textContent = error instanceof Error ? error.message : '共有リンクを作れませんでした';
+    }
+  }
+
+  private async shareUrl(name: string, url: string, useNative: boolean) {
+    try {
       const share = useNative && typeof navigator.share === 'function' ? navigator.share.bind(navigator) : undefined;
       const copy = navigator.clipboard?.writeText
         ? (value: string) => navigator.clipboard.writeText(value) : () => Promise.reject(new Error('コピーを利用できません'));

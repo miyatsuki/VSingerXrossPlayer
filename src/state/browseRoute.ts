@@ -1,7 +1,7 @@
 export type BrowseGroup = 'songs' | 'artists' | 'singers';
 
 export interface BrowseRoute {
-  kind: 'browse' | 'video' | 'song' | 'singer';
+  kind: 'browse' | 'video' | 'song' | 'singer' | 'editorial';
   group: BrowseGroup;
   query: string;
   tag: string;
@@ -12,6 +12,7 @@ export interface BrowseRoute {
   videoId?: string;
   originalKey?: string;
   singerId?: string;
+  editorialId?: string;
   startSeconds?: number;
 }
 
@@ -69,6 +70,9 @@ export function parseBrowseRoute(hash: string): BrowseRoute | null {
   if (parts[0] === 'singer' && id && id.length <= 256) {
     return { ...route, kind: 'singer', singerId: id };
   }
+  if (parts[0] === 'editorial' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)) {
+    return { ...route, kind: 'editorial', editorialId: id };
+  }
   return null;
 }
 
@@ -81,6 +85,11 @@ export function formatVideoMomentHash(videoId: string, startSeconds: number): st
 export function formatSingerHash(singerId: string): string | null {
   if (!singerId || singerId.length > 256) return null;
   return `#/singer/${encodeURIComponent(singerId)}`;
+}
+
+export function formatEditorialHash(editorialId: string): string | null {
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(editorialId)) return null;
+  return `#/editorial/${editorialId}`;
 }
 
 export function formatBrowseRoute(route: BrowseRoute): string {

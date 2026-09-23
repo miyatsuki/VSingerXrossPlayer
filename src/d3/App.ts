@@ -151,7 +151,8 @@ export class App {
           songs => { for (const song of songs) this.columnPlaylist?.enqueue(song); },
           this.editorialCollections, (song, startSeconds, endSeconds) =>
             this.playMoment({ videoId: song.video_url, startSeconds, endSeconds }),
-          method => this.metrics.record({ type: 'share_success', method }));
+          method => this.metrics.record({ type: 'share_success', method }),
+          () => this.handleEditorialClose());
         this.singerDiscovery = new SingerDiscovery(appContainer, this.similarity,
           () => this.navigation?.disable(), () => this.navigation?.enable(),
           videoId => {
@@ -583,6 +584,17 @@ export class App {
     const route = window.location.hash
       ? parseBrowseRoute(window.location.hash)
       : { kind: 'browse' as const, group: 'songs' as const, query: '', tag: '', artist: '' };
+    if (route?.kind === 'editorial' && route.editorialId) {
+      this.singerRoutePushed = false;
+      this.singerPage?.hide();
+      if (this.routeNotice) this.routeNotice.textContent = '';
+      if (!this.editorialPanel?.show(route.editorialId)) {
+        this.editorialPanel?.hide(false);
+        if (this.routeNotice) this.routeNotice.textContent = 'リンク先の特集が見つかりません。特集一覧から探してください。';
+      }
+      return;
+    }
+    this.editorialPanel?.hide();
     if (route?.kind !== 'singer') {
       this.singerRoutePushed = false;
       this.singerPage?.hide();
@@ -715,6 +727,12 @@ export class App {
       window.history.replaceState(null, '', formatBrowseRoute(this.browseState.toRoute(
         this.navigation?.getCurrentCategory()?.id, this.navigation?.getCurrentItem()?.id)));
     }
+  }
+
+  private handleEditorialClose() {
+    if (parseBrowseRoute(window.location.hash)?.kind !== 'editorial') return;
+    window.history.replaceState(null, '', formatBrowseRoute(this.browseState.toRoute(
+      this.navigation?.getCurrentCategory()?.id, this.navigation?.getCurrentItem()?.id)));
   }
 
   private openSinger(name: string, source: PlaybackSource = 'browse') {
