@@ -3,6 +3,8 @@ import { test } from 'node:test';
 import { moduleUrl } from './loadTypeScript.mjs';
 
 const { buildOmakaseSequence, pickOmakaseSong, rankSingerMatches } = await import(moduleUrl(new URL('../src/utils/discoveryRanking.ts', import.meta.url)));
+const { SingerSimilarity } = await import(moduleUrl(new URL('../src/utils/singerSimilarity.ts', import.meta.url)));
+const { VerifiedTagIndex } = await import(moduleUrl(new URL('../src/domain/tagEvidence.ts', import.meta.url)));
 const match = (singer, score, artist = '') => ({ singer, score, commonArtists: artist ? [artist] : [],
   independentCovers: [], sharedVideoSongs: [] });
 const preferences = (heard = [], favorites = [], available = true) => ({
@@ -60,4 +62,41 @@ test('omakase has a playable fallback when only the original artist matches', ()
   assert.equal(pickOmakaseSong(candidate), undefined);
   assert.equal(pickOmakaseSong({ ...candidate, sharedVideoSongs: [other] },
     { singer: 'A', songs: new Map([['other', other], ['related', related]]) }), related);
+});
+
+test('sparse catalog keeps same-video, homonymous, heard and missing-tag evidence separate', () => {
+  const video = (video_id, song_title, original_artist_name, singers) => ({
+    video_id, video_title: song_title, song_title, original_artist_name, singers,
+  });
+  const videos = [
+    video('shared-video', '共演曲', '作者甲', ['基準', '共演者']),
+    video('base-homonym', '同名曲', '作者甲', ['基準']),
+    video('other-homonym', '同名曲', '作者乙', ['別曲の歌手']),
+    video('independent', '同名曲', '作者甲', ['別カバー']),
+    video('artist-only', '別曲', '作者甲', ['作者つながり']),
+  ];
+  const similarity = new SingerSimilarity(videos);
+  const matches = similarity.findSimilar('基準');
+  const bySinger = new Map(matches.map(item => [item.singer, item]));
+  assert.equal(bySinger.has('別曲の歌手'), false);
+  assert.deepEqual(bySinger.get('共演者').sharedVideoSongs.map(song => song.videoId), ['shared-video']);
+  assert.deepEqual(bySinger.get('共演者').independentCovers, []);
+  assert.deepEqual(bySinger.get('別カバー').independentCovers.map(song => song.videoId), ['independent']);
+  assert.deepEqual(bySinger.get('作者つながり').commonSongs, []);
+  assert.ok(matches.every(item => item.songCount < 3));
+
+  const heard = preferences(matches.map(item => item.singer));
+  assert.deepEqual(rankSingerMatches(matches, 'unheard', heard, matches.length)
+    .map(item => item.singer), rankSingerMatches(matches, 'similar', heard, matches.length)
+    .map(item => item.singer));
+  assert.deepEqual(buildOmakaseSequence(matches, heard, matches.length)
+    .map(item => item.singer), rankSingerMatches(matches, 'similar', heard, matches.length)
+    .map(item => item.singer));
+  const tag = { id: 'voice-clear', label: '透明感', kind: 'voice' };
+  const tagIndex = new VerifiedTagIndex([
+    { video_url: 'shared-video', singers: ['基準', '共演者'], listeningTags: [tag],
+      annotation: { status: 'verified', tagIds: [tag.id] } },
+  ]);
+  assert.deepEqual(tagIndex.shared('基準', '共演者'), []);
+  assert.deepEqual(tagIndex.shared('基準', '別カバー'), []);
 });
