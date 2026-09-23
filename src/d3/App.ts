@@ -106,7 +106,8 @@ export class App {
         }, clientId, this.libraryStore);
         if (clientId) void loadGoogleIdentity().catch(() => undefined);
         this.videoDetailCard = new VideoDetailCard(appContainer, song => this.playSong(song),
-          song => this.columnPlaylist?.enqueue(song, 'play-next'), this.libraryStore);
+          song => this.columnPlaylist?.enqueue(song, 'play-next'), this.libraryStore,
+          (song, moment) => this.playMoment({ videoId: song.video_url, ...moment }));
         this.libraryPanel = new LibraryPanel(appContainer, this.libraryStore, this.songsByVideo,
           this.singerMap, new Map(this.categorySets.songs.map(category =>
             [category.id.slice('cat_song_'.length), category])),
@@ -119,10 +120,11 @@ export class App {
           (category, videoIds) => this.columnPlaylist?.show(category, videoIds),
           song => this.playSong(song), song => this.columnPlaylist?.enqueue(song, 'play-next'),
           singer => this.openSinger(singer), (entries, title) => this.playComparison(entries, title),
-          this.libraryStore);
+          this.libraryStore, (song, moment) => this.playMoment({ videoId: song.video_url, ...moment }));
         this.singerPage = new SingerPage(appContainer, this.libraryStore,
           song => this.playSong(song), song => this.columnPlaylist?.enqueue(song, 'play-next'),
-          singer => this.openSinger(singer));
+          singer => this.openSinger(singer),
+          (song, moment) => this.playMoment({ videoId: song.video_url, ...moment }));
         this.editorialPanel = new EditorialPanel(appContainer, Array.from(this.songsByVideo.values()),
           this.libraryStore, new Map(Array.from(this.singerMap, ([id, singer]) => [id, singer.name])),
           song => this.playSong(song), (category, videoIds) => this.columnPlaylist?.show(category, videoIds));

@@ -5,6 +5,7 @@ import { selectSingerSongs, selectIntroSongs, topOriginalArtists,
   SingerCreditFilter, SingerSongOrder } from '../utils/singerPage';
 import { formatPublishedDate } from '../utils/format';
 import { publicShareHref } from '../utils/publicShare';
+import type { VideoAnnotation } from '../domain/listeningTags';
 import './singerPage.css';
 
 export class SingerPage {
@@ -21,7 +22,8 @@ export class SingerPage {
   private unsubscribe: () => void;
 
   constructor(parent: HTMLElement, private library: LibraryStore, private onPlay: (song: Song) => void,
-    private onQueue: (song: Song) => void, private onSinger: (name: string) => void) {
+    private onQueue: (song: Song) => void, private onSinger: (name: string) => void,
+    private onPlayMoment: (song: Song, moment: NonNullable<VideoAnnotation['moments']>[number]) => void) {
     this.panel = document.createElement('div');
     this.panel.className = 'singer-page';
     this.panel.hidden = true;
@@ -184,6 +186,12 @@ export class SingerPage {
       }
       row.append(this.button('再生', () => this.onPlay(song)),
         this.button('次に再生', () => this.onQueue(song)));
+      if (song.annotation?.status === 'verified') {
+        for (const moment of song.annotation.moments || []) {
+          row.appendChild(this.button(`聴きどころ「${moment.label}」から再生（${Math.floor(moment.startSeconds)}秒）`,
+            () => this.onPlayMoment(song, moment)));
+        }
+      }
       this.content.appendChild(row);
     }
     const collaborators = new Set(this.category.items.flatMap(song =>

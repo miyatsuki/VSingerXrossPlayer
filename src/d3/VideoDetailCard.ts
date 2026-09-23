@@ -1,6 +1,7 @@
 import { Singer, Song } from '../types';
 import { formatPublishedDate, formatViewCount } from '../utils/format';
 import { LibraryStore } from '../storage/libraryStore';
+import type { VideoAnnotation } from '../domain/listeningTags';
 
 export class VideoDetailCard {
   private container: HTMLDivElement;
@@ -13,7 +14,8 @@ export class VideoDetailCard {
   private unsubscribe: () => void;
 
   constructor(parentElement: HTMLElement, private onPlay: (song: Song) => void,
-    private onPlayNext: (song: Song) => void, private library: LibraryStore) {
+    private onPlayNext: (song: Song) => void, private library: LibraryStore,
+    private onPlayMoment: (song: Song, moment: NonNullable<VideoAnnotation['moments']>[number]) => void) {
     this.container = document.createElement('div');
     this.container.className = 'video-detail-card';
     this.hide(); // Start hidden
@@ -153,6 +155,8 @@ export class VideoDetailCard {
       left: '15px',
       width: '300px',
       minHeight: '80px',
+      maxHeight: '55%',
+      overflowY: 'auto',
       background: 'rgba(0, 0, 0, 0.6)',
       border: '1px solid rgba(255, 255, 255, 0.1)',
       borderRadius: '12px',
@@ -196,6 +200,13 @@ export class VideoDetailCard {
       if (song.listeningTags?.length) addMetadataLine('確認済みの歌唱タグ', song.listeningTags.map(tag => tag.label).join(' · '));
       if (song.annotation.summary) addMetadataLine(
         song.annotation.authorType === 'editor' ? '編集者の紹介' : '確認済みAI注釈', song.annotation.summary);
+      for (const moment of song.annotation.moments || []) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = `聴きどころ「${moment.label}」から再生（${Math.floor(moment.startSeconds)}秒）`;
+        button.onclick = () => this.onPlayMoment(song, moment);
+        metadataBox.appendChild(button);
+      }
     }
     if (song.published_at) {
       addMetadataLine('投稿日', formatPublishedDate(song.published_at));

@@ -5,6 +5,7 @@ import { formatPublishedDate } from '../utils/format';
 import { LibraryStore } from '../storage/libraryStore';
 import type { Moment } from '../storage/libraryStore';
 import { publicShareHref } from '../utils/publicShare';
+import type { VideoAnnotation } from '../domain/listeningTags';
 import './songComparison.css';
 
 export class SongComparison {
@@ -28,7 +29,8 @@ export class SongComparison {
   constructor(parent: HTMLElement, private onPlayAll: (category: Category, videoIds: string[]) => void,
     private onPlay: (song: Song) => void, private onQueue: (song: Song) => void,
     private onSinger: (singer: string) => void, private onCompare: (entries: ComparisonEntry[], title: string) => void,
-    private library: LibraryStore) {
+    private library: LibraryStore,
+    private onPlayMoment: (song: Song, moment: NonNullable<VideoAnnotation['moments']>[number]) => void) {
     this.panel = document.createElement('div');
     this.panel.className = 'song-comparison';
     this.panel.hidden = true;
@@ -185,6 +187,12 @@ export class SongComparison {
         controls.appendChild(momentSelect);
       }
       controls.append(this.button('再生', () => this.onPlay(song)), this.button('次に再生', () => this.onQueue(song)));
+      if (song.annotation?.status === 'verified') {
+        for (const moment of song.annotation.moments || []) {
+          controls.appendChild(this.button(`聴きどころ「${moment.label}」から再生（${Math.floor(moment.startSeconds)}秒）`,
+            () => this.onPlayMoment(song, moment)));
+        }
+      }
       controls.appendChild(this.button(favoriteIds.has(song.video_url)
         ? 'お気に入り解除' : 'お気に入り', () => {
         try { this.library.toggleFavorite({ kind: 'video', id: song.video_url }); this.render(); }
