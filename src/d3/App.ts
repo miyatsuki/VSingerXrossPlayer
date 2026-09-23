@@ -187,6 +187,11 @@ export class App {
     const apiSingers = snapshot.singers;
 
     const registry = new SingerRegistry(profiles);
+    try {
+      this.libraryStore.remapSingerFavorites(ref => registry.resolve(ref));
+    } catch (error) {
+      console.warn('[App] Saved singer references could not be updated:', error);
+    }
     const catalog = createCatalog(rawVideos, originalSongs, registry,
       names => this.expandSingers(names, metadata));
     this.catalog = catalog;

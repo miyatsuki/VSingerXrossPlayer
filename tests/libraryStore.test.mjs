@@ -86,6 +86,40 @@ test('the earlier v1 save without history remains readable', () => {
   assert.deepEqual(parsed.collections, []);
 });
 
+test('old singer names migrate without losing removed videos or duplicating favorites', () => {
+  const now = new Date().toISOString();
+  const original = {
+    schemaVersion: 1, updatedAt: now,
+    favorites: [
+      { ref: { kind: 'singer', id: '旧名' }, savedAt: now },
+      { ref: { kind: 'singer', id: 'singer-123456789abc' }, savedAt: now },
+      { ref: { kind: 'video', id: 'aaaaaaaaaaa' }, savedAt: now },
+    ],
+    watchLater: [{ videoId: 'aaaaaaaaaaa', savedAt: now }],
+  };
+  const values = new Map([[libraryKey, JSON.stringify(original)]]);
+  const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
+  const store = new LibraryStore(storage);
+  assert.equal(store.remapSingerFavorites(ref => ref === '旧名' ? 'singer-123456789abc' : ref), true);
+  assert.equal(store.read().favorites.filter(item => item.ref.kind === 'singer').length, 1);
+  assert.equal(store.isFavorite({ kind: 'singer', id: 'singer-123456789abc' }), true);
+  assert.equal(store.isFavorite({ kind: 'video', id: 'aaaaaaaaaaa' }), true);
+  assert.equal(store.isWatchLater('aaaaaaaaaaa'), true);
+  assert.equal(store.remapSingerFavorites(ref => ref), false);
+  store.destroy();
+});
+
+test('storage write denial leaves a legacy save intact for recovery', () => {
+  const raw = JSON.stringify({ schemaVersion: 1, updatedAt: new Date().toISOString(),
+    favorites: [], watchLater: [] });
+  const storage = { getItem: () => raw, setItem: () => { throw new Error('保存禁止'); } };
+  const store = new LibraryStore(storage);
+  assert.throws(() => store.toggleWatchLater('aaaaaaaaaaa'), /保存禁止/);
+  assert.equal(store.rawJson(), raw);
+  assert.deepEqual(store.read().watchLater, []);
+  store.destroy();
+});
+
 test('moments validate time range and keep private notes out of share links', () => {
   const values = new Map();
   const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
