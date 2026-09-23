@@ -127,7 +127,12 @@ export class VideoDetailCard {
     });
     avatarContainer.className = 'video-detail-avatar';
     const avatarImg = document.createElement('img');
-    avatarImg.src = singer?.avatar_url || song.thumbnail_url || '/default-avatar.png';
+    const fallbackAvatar = '/default-avatar.svg';
+    avatarImg.src = singer?.avatar_url || song.thumbnail_url || fallbackAvatar;
+    avatarImg.onerror = () => {
+      avatarImg.onerror = null;
+      avatarImg.src = fallbackAvatar;
+    };
     avatarImg.alt = singer?.name || 'Channel';
     Object.assign(avatarImg.style, {
       width: '100%',

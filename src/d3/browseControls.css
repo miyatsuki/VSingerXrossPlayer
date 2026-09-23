@@ -13,6 +13,13 @@
 
 .xmb-container .horizontal-axis { top: 235px; }
 .xmb-container .vertical-axis { top: 295px; }
+@media (prefers-reduced-motion: reduce) {
+  .xmb-container .horizontal-axis,
+  .xmb-container .vertical-axis,
+  .xmb-container .category-title,
+  .xmb-container .category-indicator,
+  .xmb-container .xmb-item { transition: none !important; }
+}
 .xmb-container .category:focus-visible,
 .xmb-container .xmb-item:focus-visible {
   outline: 2px solid #a9e7e1;

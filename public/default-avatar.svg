@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="歌い手の画像なし">
+  <circle cx="64" cy="64" r="64" fill="#285e59"/>
+  <path d="M78 30v56a17 17 0 1 1-10-15V42l-27 7v44a17 17 0 1 1-10-15V41a5 5 0 0 1 4-5l37-10a5 5 0 0 1 6 4Z" fill="#fff"/>
+</svg>
