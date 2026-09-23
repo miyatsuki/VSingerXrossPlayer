@@ -55,6 +55,7 @@ export class App {
   private singerPage: SingerPage | null = null;
   private singerPageButton: HTMLButtonElement | null = null;
   private editorialButton: HTMLButtonElement | null = null;
+  private omakaseButton: HTMLButtonElement | null = null;
   private editorialPanel: EditorialPanel | null = null;
   private libraryStore = new LibraryStore();
   private songsByVideo = new Map<string, Song>();
@@ -427,6 +428,12 @@ export class App {
     this.editorialButton.className = 'column-playlist-trigger';
     this.editorialButton.textContent = '最近の歌唱から聴く';
     this.editorialButton.onclick = () => this.editorialPanel?.show();
+    this.omakaseButton = document.createElement('button');
+    this.omakaseButton.type = 'button';
+    this.omakaseButton.className = 'column-playlist-trigger';
+    this.omakaseButton.textContent = 'おまかせで探す';
+    this.omakaseButton.title = 'いま選んでいる歌い手の選曲から、次に聴く歌い手を探す';
+    this.omakaseButton.onclick = () => this.singerDiscovery?.openOmakase();
     this.singerPageButton = document.createElement('button');
     this.singerPageButton.type = 'button';
     this.singerPageButton.className = 'column-playlist-trigger';
@@ -434,7 +441,7 @@ export class App {
     this.singerPageButton.onclick = () => this.openCurrentSingerPage();
     this.controls.append(this.searchInput, this.groupingSelect, this.filterDetails,
       this.resultCount, this.playlistButton, this.comparisonButton, this.singerPageButton,
-      this.editorialButton, this.libraryButton, this.routeNotice);
+      this.editorialButton, this.omakaseButton, this.libraryButton, this.routeNotice);
     parent.appendChild(this.controls);
     this.updateBrowseControls();
     this.applyFilters();

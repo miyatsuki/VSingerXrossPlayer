@@ -132,6 +132,13 @@ export class SingerDiscovery {
     if (this.mode === 'artists') this.select.value = this.selectedArtist;
   }
 
+  openOmakase() {
+    if (this.trigger.disabled) return;
+    this.mode = 'singers';
+    this.trigger.click();
+    this.dialog.querySelector<HTMLElement>('.discovery-omakase button')?.focus();
+  }
+
   private populateSelect() {
     const selected = this.mode === 'singers' ? this.selectedSinger
       : this.mode === 'songs' ? this.selectedSong : this.selectedArtist;
