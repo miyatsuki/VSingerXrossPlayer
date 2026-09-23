@@ -6,6 +6,7 @@ import { selectSingerSongs, selectIntroSongs, topOriginalArtists,
 import { formatPublishedDate } from '../utils/format';
 import { publicShareHref } from '../utils/publicShare';
 import type { VideoAnnotation } from '../domain/listeningTags';
+import { ModalPanel } from './ModalPanel';
 import './singerPage.css';
 
 export class SingerPage {
@@ -18,7 +19,7 @@ export class SingerPage {
   private order: HTMLSelectElement;
   private credit: HTMLSelectElement;
   private unseen: HTMLInputElement;
-  private returnFocus: HTMLElement | null = null;
+  private modal: ModalPanel;
   private unsubscribe: () => void;
 
   constructor(parent: HTMLElement, private library: LibraryStore, private onPlay: (song: Song) => void,
@@ -56,12 +57,11 @@ export class SingerPage {
     this.content = document.createElement('div');
     this.panel.append(header, controls, this.content);
     parent.appendChild(this.panel);
+    this.modal = new ModalPanel(this.panel, () => this.hide());
     this.unsubscribe = library.subscribe(() => { if (!this.panel.hidden) this.render(); });
-    document.addEventListener('keydown', this.handleKeyDown);
   }
 
   show(singer: Singer, category: Category, profile?: SingerProfile) {
-    if (this.panel.hidden) this.returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     this.singer = singer;
     this.category = category;
     this.profile = profile;
@@ -69,12 +69,11 @@ export class SingerPage {
     this.order.value = 'newest';
     this.credit.value = 'all';
     this.unseen.checked = false;
-    this.panel.hidden = false;
     this.render();
-    this.panel.querySelector('button')?.focus();
+    this.modal.open();
   }
 
-  hide() { this.panel.hidden = true; this.returnFocus?.focus(); }
+  hide() { this.modal.close(); }
 
   private render() {
     if (!this.singer || !this.category) return;
@@ -135,8 +134,8 @@ export class SingerPage {
         const title = document.createElement('strong');
         title.textContent = song.title;
         row.append(title,
-          this.button('再生', () => this.onPlay(song)),
-          this.button('次に再生', () => this.onQueue(song)));
+          this.button('再生', () => { this.hide(); this.onPlay(song); }),
+          this.button('次に再生', () => { this.hide(); this.onQueue(song); }));
         introList.appendChild(row);
       }
       this.content.append(introHeading, introNote, introList);
@@ -184,12 +183,12 @@ export class SingerPage {
         annotation.textContent = `${song.listeningTags?.map(tag => tag.label).join(' · ') || 'タグなし'}${song.annotation.summary ? ` — ${song.annotation.summary}` : ''}`;
         row.appendChild(annotation);
       }
-      row.append(this.button('再生', () => this.onPlay(song)),
-        this.button('次に再生', () => this.onQueue(song)));
+      row.append(this.button('再生', () => { this.hide(); this.onPlay(song); }),
+        this.button('次に再生', () => { this.hide(); this.onQueue(song); }));
       if (song.annotation?.status === 'verified') {
         for (const moment of song.annotation.moments || []) {
           row.appendChild(this.button(`聴きどころ「${moment.label}」から再生（${Math.floor(moment.startSeconds)}秒）`,
-            () => this.onPlayMoment(song, moment)));
+            () => { this.hide(); this.onPlayMoment(song, moment); }));
         }
       }
       this.content.appendChild(row);
@@ -217,13 +216,9 @@ export class SingerPage {
     return button;
   }
 
-  private handleKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'Escape' && !this.panel.hidden) { event.preventDefault(); this.hide(); }
-  };
-
   destroy() {
     this.unsubscribe();
-    document.removeEventListener('keydown', this.handleKeyDown);
+    this.modal.destroy();
     this.panel.remove();
   }
 }

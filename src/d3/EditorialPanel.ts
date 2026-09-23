@@ -5,6 +5,7 @@ import { formatPublishedDate } from '../utils/format';
 import { formatSharedCollectionHash } from '../state/sharedCollection';
 import { shareWithCopy } from '../utils/shareLink';
 import type { EditorialCollection } from '../domain/editorialCollections';
+import { ModalPanel } from './ModalPanel';
 import './editorialPanel.css';
 
 export class EditorialPanel {
@@ -13,7 +14,7 @@ export class EditorialPanel {
   private mode: HTMLSelectElement;
   private status = document.createElement('p');
   private manualLink = document.createElement('input');
-  private returnFocus: HTMLElement | null = null;
+  private modal: ModalPanel;
   private unsubscribe: () => void;
 
   constructor(parent: HTMLElement, private songs: Song[], private library: LibraryStore,
@@ -47,17 +48,15 @@ export class EditorialPanel {
     this.manualLink.setAttribute('aria-label', 'コピー用の特集リンク');
     this.panel.append(header, this.mode, this.content, this.status, this.manualLink);
     parent.appendChild(this.panel);
+    this.modal = new ModalPanel(this.panel, () => this.hide());
     this.unsubscribe = library.subscribe(() => { if (!this.panel.hidden) this.render(); });
-    document.addEventListener('keydown', this.handleKeyDown);
   }
 
   show() {
-    this.returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    this.panel.hidden = false;
     this.render();
-    this.panel.querySelector('button')?.focus();
+    this.modal.open();
   }
-  hide() { this.panel.hidden = true; this.returnFocus?.focus(); }
+  hide() { this.modal.close(); }
 
   private render() {
     this.content.replaceChildren();
@@ -260,13 +259,9 @@ export class EditorialPanel {
     return button;
   }
 
-  private handleKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'Escape' && !this.panel.hidden) { event.preventDefault(); this.hide(); }
-  };
-
   destroy() {
     this.unsubscribe();
-    document.removeEventListener('keydown', this.handleKeyDown);
+    this.modal.destroy();
     this.panel.remove();
   }
 }

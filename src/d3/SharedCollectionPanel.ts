@@ -1,6 +1,7 @@
 import type { Song } from '../types';
 import { LibraryStore } from '../storage/libraryStore';
 import type { SharedCollection } from '../state/sharedCollection';
+import { ModalPanel } from './ModalPanel';
 import './libraryPanel.css';
 
 export class SharedCollectionPanel {
@@ -10,7 +11,7 @@ export class SharedCollectionPanel {
   private status: HTMLParagraphElement;
   private shared: SharedCollection | null = null;
   private saveButton: HTMLButtonElement;
-  private returnFocus: HTMLElement | null = null;
+  private modal: ModalPanel;
 
   constructor(parent: HTMLElement, private songs: Map<string, Song>, private store: LibraryStore,
     private onListen: (shared: SharedCollection) => void) {
@@ -51,11 +52,10 @@ export class SharedCollectionPanel {
     actions.appendChild(this.saveButton);
     this.panel.append(header, note, this.list, actions, this.status);
     parent.appendChild(this.panel);
-    document.addEventListener('keydown', this.handleKeyDown);
+    this.modal = new ModalPanel(this.panel, () => this.hide());
   }
 
   show(shared: SharedCollection) {
-    if (this.panel.hidden) this.returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     this.shared = shared;
     this.heading.textContent = `${shared.name}（${shared.entries.length}本）`;
     this.list.replaceChildren();
@@ -69,15 +69,10 @@ export class SharedCollectionPanel {
     }
     this.status.textContent = '';
     this.saveButton.disabled = false;
-    this.panel.hidden = false;
-    this.panel.querySelector('button')?.focus();
+    this.modal.open();
   }
 
-  hide() {
-    if (this.panel.hidden) return;
-    this.panel.hidden = true;
-    this.returnFocus?.focus();
-  }
+  hide() { this.modal.close(); }
 
   private button(label: string, action: () => void): HTMLButtonElement {
     const button = document.createElement('button');
@@ -85,12 +80,8 @@ export class SharedCollectionPanel {
     return button;
   }
 
-  private handleKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'Escape' && !this.panel.hidden) { event.preventDefault(); this.hide(); }
-  };
-
   destroy() {
-    document.removeEventListener('keydown', this.handleKeyDown);
+    this.modal.destroy();
     this.panel.remove();
   }
 }

@@ -7,6 +7,7 @@ import type { Moment } from '../storage/libraryStore';
 import { publicShareHref } from '../utils/publicShare';
 import type { VideoAnnotation } from '../domain/listeningTags';
 import type { OriginalSongDetail } from '../domain/originalSongDetails';
+import { ModalPanel } from './ModalPanel';
 import './songComparison.css';
 
 export class SongComparison {
@@ -26,7 +27,7 @@ export class SongComparison {
   private selected: Category | null = null;
   private full: Category | null = null;
   private showAll = false;
-  private returnFocus: HTMLElement | null = null;
+  private modal: ModalPanel;
 
   constructor(parent: HTMLElement, private onPlayAll: (category: Category, videoIds: string[]) => void,
     private onPlay: (song: Song) => void, private onQueue: (song: Song) => void,
@@ -68,7 +69,10 @@ export class SongComparison {
     this.sort.onchange = () => this.render();
     actions.append(this.sort, this.button('表示順で連続再生', () => {
       const songs = this.songs();
-      if (this.selected && songs.length) this.onPlayAll({ ...this.selected, items: songs }, uniqueCoverVideoIds(songs));
+      if (this.selected && songs.length) {
+        this.hide();
+        this.onPlayAll({ ...this.selected, items: songs }, uniqueCoverVideoIds(songs));
+      }
     }));
     this.allButton = this.button('全カバーを見る', () => {
       this.showAll = !this.showAll;
@@ -88,24 +92,22 @@ export class SongComparison {
     this.list.className = 'song-comparison-list';
     this.panel.append(header, this.description, this.officialLinks, actions, this.list);
     parent.appendChild(this.panel);
+    this.modal = new ModalPanel(this.panel, () => this.hide());
     this.unsubscribe = library.subscribe(() => { if (!this.panel.hidden) this.render(); });
-    document.addEventListener('keydown', this.handleKeyDown);
   }
 
   show(selected: Category, full: Category) {
-    this.returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     this.selected = selected;
     this.full = full;
     this.showAll = false;
     this.selectedVideos.clear();
     this.selectedMoments.clear();
     this.sort.value = 'newest';
-    this.panel.hidden = false;
     this.render();
-    this.panel.querySelector('button')?.focus();
+    this.modal.open();
   }
 
-  hide() { this.panel.hidden = true; this.returnFocus?.focus(); }
+  hide() { this.modal.close(); }
 
   private songs(): Song[] {
     const source = this.showAll ? this.full : this.selected;
@@ -199,11 +201,12 @@ export class SongComparison {
         momentSelect.onchange = () => this.selectedMoments.set(song.video_url, momentSelect.value);
         controls.appendChild(momentSelect);
       }
-      controls.append(this.button('再生', () => this.onPlay(song)), this.button('次に再生', () => this.onQueue(song)));
+      controls.append(this.button('再生', () => { this.hide(); this.onPlay(song); }),
+        this.button('次に再生', () => { this.hide(); this.onQueue(song); }));
       if (song.annotation?.status === 'verified') {
         for (const moment of song.annotation.moments || []) {
           controls.appendChild(this.button(`聴きどころ「${moment.label}」から再生（${Math.floor(moment.startSeconds)}秒）`,
-            () => this.onPlayMoment(song, moment)));
+            () => { this.hide(); this.onPlayMoment(song, moment); }));
         }
       }
       controls.appendChild(this.button(favoriteIds.has(song.video_url)
@@ -274,13 +277,9 @@ export class SongComparison {
     return button;
   }
 
-  private handleKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'Escape' && !this.panel.hidden) { event.preventDefault(); this.hide(); }
-  };
-
   destroy() {
     this.unsubscribe();
-    document.removeEventListener('keydown', this.handleKeyDown);
+    this.modal.destroy();
     this.panel.remove();
   }
 }

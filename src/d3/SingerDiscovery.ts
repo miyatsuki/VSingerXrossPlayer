@@ -40,6 +40,7 @@ export class SingerDiscovery {
   private selectedArtist = '';
   private omakaseSinger = '';
   private omakaseIndex = 0;
+  private returnFocus: HTMLElement | null = null;
 
   constructor(parent: HTMLElement, private similarity: SingerSimilarity, onOpen: () => void, onClose: () => void,
     private onPlayVideo?: (videoId: string) => void, private onOpenSinger?: (name: string) => void,
@@ -52,6 +53,7 @@ export class SingerDiscovery {
     this.trigger.type = 'button';
     this.trigger.disabled = similarity.repertoires.size === 0;
     this.trigger.onclick = () => {
+      this.returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       this.populateSelect();
       this.render();
       this.dialog.showModal();
@@ -110,7 +112,8 @@ export class SingerDiscovery {
     this.dialog.append(header, searchLabel, label, this.orderLabel, zoomControls, this.results);
     this.dialog.addEventListener('close', () => {
       onClose();
-      this.trigger.focus();
+      (this.returnFocus?.isConnected ? this.returnFocus : this.trigger).focus();
+      this.returnFocus = null;
     });
     parent.append(this.trigger, this.dialog);
   }

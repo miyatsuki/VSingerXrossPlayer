@@ -4,6 +4,7 @@ import type { LibraryData, Moment, SavedCollection } from '../storage/librarySto
 import { formatVideoMomentHash } from '../state/browseRoute';
 import { formatSharedCollectionHash } from '../state/sharedCollection';
 import { shareWithCopy } from '../utils/shareLink';
+import { ModalPanel } from './ModalPanel';
 import './libraryPanel.css';
 
 export class LibraryPanel {
@@ -11,7 +12,7 @@ export class LibraryPanel {
   private content: HTMLDivElement;
   private status: HTMLParagraphElement;
   private unsubscribe: () => void;
-  private returnFocus: HTMLElement | null = null;
+  private modal: ModalPanel;
 
   constructor(parent: HTMLElement, private store: LibraryStore, private songs: Map<string, Song>,
     private singers: Map<string, Singer>, private originals: Map<string, Category>,
@@ -35,17 +36,15 @@ export class LibraryPanel {
     this.content = document.createElement('div');
     this.panel.append(header, note, this.status, this.content);
     parent.appendChild(this.panel);
+    this.modal = new ModalPanel(this.panel, () => this.hide());
     this.unsubscribe = store.subscribe(() => { if (!this.panel.hidden) this.render(); });
-    document.addEventListener('keydown', this.handleKeyDown);
   }
 
   show() {
-    this.returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    this.panel.hidden = false;
     this.render();
-    this.panel.querySelector('button')?.focus();
+    this.modal.open();
   }
-  hide() { this.panel.hidden = true; this.returnFocus?.focus(); }
+  hide() { this.modal.close(); }
 
   private render() {
     try {
@@ -101,7 +100,7 @@ export class LibraryPanel {
         const label = document.createElement('span');
         label.textContent = `${song?.title || item.videoId} · ${item.viewed ? '視聴済み' : '未聴'} · ${Math.floor(item.playedSeconds)}秒`;
         row.appendChild(label);
-        if (song) row.appendChild(this.button('再生', () => this.onPlay(song)));
+        if (song) row.appendChild(this.button('再生', () => { this.hide(); this.onPlay(song); }));
         row.appendChild(this.button(item.viewed ? '未聴に戻す' : '視聴済みにする',
           () => this.store.setViewed(item.videoId, !item.viewed)));
         row.appendChild(this.button('履歴から削除', () => this.store.removeHistory(item.videoId)));
@@ -121,7 +120,7 @@ export class LibraryPanel {
           note.textContent = moment.note;
           row.appendChild(note);
         }
-        if (this.songs.has(moment.videoId)) row.appendChild(this.button('ここから再生', () => this.onMoment(moment)));
+        if (this.songs.has(moment.videoId)) row.appendChild(this.button('ここから再生', () => { this.hide(); this.onMoment(moment); }));
         const hash = formatVideoMomentHash(moment.videoId, Math.floor(moment.startSeconds));
         if (hash) {
           const link = document.createElement('a');
@@ -377,7 +376,7 @@ export class LibraryPanel {
       label.textContent = song ? `${song.title} · ${song.singers?.join(' / ') || song.singer_name || ''}`
         : `${videoId}（現在のカタログにない動画）`;
       row.appendChild(label);
-      if (song) row.appendChild(this.button('再生', () => this.onPlay(song)));
+      if (song) row.appendChild(this.button('再生', () => { this.hide(); this.onPlay(song); }));
       const link = document.createElement('a');
       link.href = `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`;
       link.target = '_blank';
@@ -401,13 +400,9 @@ export class LibraryPanel {
     return button;
   }
 
-  private handleKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'Escape' && !this.panel.hidden) { event.preventDefault(); this.hide(); }
-  };
-
   destroy() {
     this.unsubscribe();
-    document.removeEventListener('keydown', this.handleKeyDown);
+    this.modal.destroy();
     this.panel.remove();
   }
 }
