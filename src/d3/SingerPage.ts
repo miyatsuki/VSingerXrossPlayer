@@ -24,7 +24,8 @@ export class SingerPage {
 
   constructor(parent: HTMLElement, private library: LibraryStore, private onPlay: (song: Song) => void,
     private onQueue: (song: Song) => void, private onSinger: (name: string) => void,
-    private onPlayMoment: (song: Song, moment: NonNullable<VideoAnnotation['moments']>[number]) => void) {
+    private onPlayMoment: (song: Song, moment: NonNullable<VideoAnnotation['moments']>[number]) => void,
+    private onClose?: () => void) {
     this.panel = document.createElement('div');
     this.panel.className = 'singer-page';
     this.panel.hidden = true;
@@ -75,7 +76,11 @@ export class SingerPage {
     this.modal.open();
   }
 
-  hide() { this.modal.close(); }
+  hide() {
+    if (this.panel.hidden) return;
+    this.modal.close();
+    this.onClose?.();
+  }
 
   private render() {
     if (!this.singer || !this.category) return;

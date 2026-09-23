@@ -78,6 +78,11 @@ export function formatVideoMomentHash(videoId: string, startSeconds: number): st
   return `#/video/${videoId}?t=${startSeconds}`;
 }
 
+export function formatSingerHash(singerId: string): string | null {
+  if (!singerId || singerId.length > 256) return null;
+  return `#/singer/${encodeURIComponent(singerId)}`;
+}
+
 export function formatBrowseRoute(route: BrowseRoute): string {
   const params = new URLSearchParams();
   if (route.group !== 'songs') params.set('group', route.group);

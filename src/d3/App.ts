@@ -6,7 +6,7 @@ import type { EditorialCollection } from '../domain/editorialCollections';
 import type { OriginalSongDetail } from '../domain/originalSongDetails';
 import type { ListeningTag, ListeningTagKind } from '../domain/listeningTags';
 import { Catalog, createCatalog, resolveOriginalRef, SingerRegistry, videoWithCurrentSingerNames } from '../domain/catalog';
-import { BrowseGroup, formatBrowseRoute, parseBrowseRoute } from '../state/browseRoute';
+import { BrowseGroup, formatBrowseRoute, formatSingerHash, parseBrowseRoute } from '../state/browseRoute';
 import { BrowseState, filterBrowseCategories } from '../state/browseState';
 import type { Moment, SavedCollection } from '../storage/libraryStore';
 import { groupVideosByOriginal } from '../utils/browseGroups';
@@ -88,6 +88,7 @@ export class App {
   private singerByName = new Map<string, Singer>();
   private catalog: Catalog | null = null;
   private suppressUrlWrites = false;
+  private singerRoutePushed = false;
   private similarity = new SingerSimilarity([]);
   private singerDiscovery: SingerDiscovery | null = null;
 
@@ -142,7 +143,8 @@ export class App {
           song => this.playSong(song, this.singerPagePlaybackSource),
           song => this.columnPlaylist?.enqueue(song, 'play-next', this.singerPagePlaybackSource),
           singer => this.openSinger(singer),
-          (song, moment) => this.playMoment({ videoId: song.video_url, ...moment }));
+          (song, moment) => this.playMoment({ videoId: song.video_url, ...moment }),
+          () => this.handleSingerPageClose());
         this.editorialPanel = new EditorialPanel(appContainer, Array.from(this.songsByVideo.values()),
           this.libraryStore, new Map(Array.from(this.singerMap, ([id, singer]) => [id, singer.name])),
           song => this.playSong(song), (category, videoIds) => this.columnPlaylist?.show(category, videoIds),
@@ -642,7 +644,10 @@ export class App {
     const route = window.location.hash
       ? parseBrowseRoute(window.location.hash)
       : { kind: 'browse' as const, group: 'songs' as const, query: '', tag: '', artist: '' };
-    if (route?.kind !== 'singer') this.singerPage?.hide();
+    if (route?.kind !== 'singer') {
+      this.singerRoutePushed = false;
+      this.singerPage?.hide();
+    }
     if (this.routeNotice) this.routeNotice.textContent = '';
     this.suppressUrlWrites = true;
     if (route) {
@@ -750,8 +755,26 @@ export class App {
     const singerId = full.id.slice('cat_singer_'.length);
     const singer = this.singerMap.get(singerId);
     if (singer) {
+      if (!this.suppressUrlWrites) {
+        const hash = formatSingerHash(singerId);
+        if (hash && window.location.hash !== hash) {
+          window.history.pushState(null, '', hash);
+          this.singerRoutePushed = true;
+        }
+      }
       this.singerPagePlaybackSource = source;
       this.singerPage?.show(singer, full, this.catalog?.singers.profile(singerId));
+    }
+  }
+
+  private handleSingerPageClose() {
+    if (parseBrowseRoute(window.location.hash)?.kind !== 'singer') return;
+    if (this.singerRoutePushed) {
+      this.singerRoutePushed = false;
+      window.history.back();
+    } else {
+      window.history.replaceState(null, '', formatBrowseRoute(this.browseState.toRoute(
+        this.navigation?.getCurrentCategory()?.id, this.navigation?.getCurrentItem()?.id)));
     }
   }
 
@@ -766,8 +789,11 @@ export class App {
     if (this.unseenCheckbox) this.unseenCheckbox.checked = false;
     for (const checkbox of this.listeningTagCheckboxes.values()) checkbox.checked = false;
     this.updateBrowseControls();
-    this.applyUserFilters(true);
+    const wasSuppressed = this.suppressUrlWrites;
+    this.suppressUrlWrites = true;
+    this.applyFilters();
     this.navigation?.select(`cat_singer_${singer.id}`);
+    this.suppressUrlWrites = wasSuppressed;
     this.openCurrentSingerPage(source);
   }
 

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { moduleUrl } from './loadTypeScript.mjs';
 
 const url = moduleUrl(new URL('../src/state/browseRoute.ts', import.meta.url));
-const { parseBrowseRoute, formatBrowseRoute, formatVideoMomentHash } = await import(url);
+const { parseBrowseRoute, formatBrowseRoute, formatSingerHash, formatVideoMomentHash } = await import(url);
 
 test('browse route round-trips Japanese filters and selected video', () => {
   const route = {
@@ -21,6 +21,9 @@ test('direct links parse without executing unknown or malformed routes', () => {
   assert.deepEqual(parseBrowseRoute('#/song/id%3Aoriginal-a')?.originalKey, 'id:original-a');
   assert.deepEqual(parseBrowseRoute('#/song?key=id%3Aoriginal-a&video=abcdefghijk')?.originalKey, 'id:original-a');
   assert.deepEqual(parseBrowseRoute('#/singer/singer-123456789abc')?.singerId, 'singer-123456789abc');
+  assert.equal(formatSingerHash('singer-123456789abc'), '#/singer/singer-123456789abc');
+  assert.equal(parseBrowseRoute(formatSingerHash('花譜'))?.singerId, '花譜');
+  assert.equal(formatSingerHash(''), null);
   assert.equal(parseBrowseRoute('#/video/not-an-id'), null);
   assert.equal(parseBrowseRoute('#/missing/anything'), null);
   assert.equal(parseBrowseRoute('#/video/abcdefghijk?t=83')?.startSeconds, 83);
