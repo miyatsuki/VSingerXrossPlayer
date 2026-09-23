@@ -275,6 +275,20 @@ export class LibraryStore {
     this.write(data);
   }
 
+  updateCollection(id: string, name: string, entries: readonly SavedCollectionEntry[]): SavedCollection {
+    const data = this.read();
+    const index = data.collections.findIndex(item => item.id === id);
+    if (index < 0) throw new Error('選曲集が見つかりません');
+    const updated: SavedCollection = {
+      ...data.collections[index], name: name.trim(), entries: entries.map(entry => ({ ...entry })),
+      updatedAt: new Date().toISOString(),
+    };
+    const checked = parseLibrary(JSON.stringify({ ...emptyLibrary(), collections: [updated] })).collections[0];
+    data.collections[index] = checked;
+    this.write(data);
+    return checked;
+  }
+
   subscribe(listener: () => void): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);

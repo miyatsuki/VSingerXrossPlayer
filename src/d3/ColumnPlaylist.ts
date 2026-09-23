@@ -37,6 +37,9 @@ export class ColumnPlaylist {
   private lastSampleAt = 0;
   private momentStatus: HTMLParagraphElement | null = null;
   private collectionStatus: HTMLParagraphElement | null = null;
+  private collectionName: HTMLInputElement | null = null;
+  private overwriteCollectionButton: HTMLButtonElement | null = null;
+  private activeCollectionId: string | null = null;
 
   constructor(parent: HTMLElement, private onClose: () => void, private clientId?: string,
     private library?: LibraryStore) {
@@ -127,18 +130,34 @@ export class ColumnPlaylist {
       collectionName.placeholder = '選曲集の名前';
       collectionName.setAttribute('aria-label', '選曲集の名前');
       collectionName.maxLength = 80;
+      this.collectionName = collectionName;
       this.collectionStatus = document.createElement('p');
       this.collectionStatus.setAttribute('role', 'status');
       collectionForm.append(collectionName, this.button('このキューを選曲集に保存', () => {
         try {
-          this.library!.saveCollection(collectionName.value,
+          const saved = this.library!.saveCollection(collectionName.value,
             this.queue.items.map(entry => ({ ...entry })));
+          this.activeCollectionId = saved.id;
+          this.overwriteCollectionButton!.hidden = false;
           this.collectionStatus!.textContent = 'マイライブラリに保存しました';
-          collectionName.value = '';
+          collectionName.value = saved.name;
         } catch (error) {
           this.collectionStatus!.textContent = error instanceof Error ? error.message : '保存できませんでした';
         }
-      }), this.collectionStatus);
+      }));
+      this.overwriteCollectionButton = this.button('この選曲集を上書き保存', () => {
+        if (!this.activeCollectionId) return;
+        try {
+          const updated = this.library!.updateCollection(this.activeCollectionId, collectionName.value,
+            this.queue.items.map(entry => ({ ...entry })));
+          this.title.textContent = updated.name;
+          this.collectionStatus!.textContent = '選曲集を更新しました';
+        } catch (error) {
+          this.collectionStatus!.textContent = error instanceof Error ? error.message : '更新できませんでした';
+        }
+      });
+      this.overwriteCollectionButton.hidden = true;
+      collectionForm.append(this.overwriteCollectionButton, this.collectionStatus);
       this.panel.appendChild(collectionForm);
     }
     if (clientId) {
@@ -156,6 +175,9 @@ export class ColumnPlaylist {
   show(category: Category, videoIds: string[], startSeconds?: number, endSeconds?: number) {
     this.stopTracking();
     this.category = category;
+    this.activeCollectionId = null;
+    if (this.collectionName) this.collectionName.value = '';
+    if (this.overwriteCollectionButton) this.overwriteCollectionButton.hidden = true;
     if (this.momentStatus) this.momentStatus.textContent = '';
     if (this.collectionStatus) this.collectionStatus.textContent = '';
     this.songsByVideoId = new Map(category.items.map(song => [song.video_url, song]));
@@ -174,6 +196,9 @@ export class ColumnPlaylist {
   showCollection(collection: SavedCollection, songs: Song[]) {
     this.stopTracking();
     this.category = { id: `collection_${collection.id}`, title: collection.name, items: songs, type: 'songs' };
+    this.activeCollectionId = collection.id;
+    if (this.collectionName) this.collectionName.value = collection.name;
+    if (this.overwriteCollectionButton) this.overwriteCollectionButton.hidden = false;
     this.songsByVideoId = new Map(songs.map(song => [song.video_url, song]));
     this.failedEntries.clear();
     this.queue.replaceEntries(collection.entries);

@@ -96,6 +96,12 @@ test('saved collections preserve order and duplicate video moments, and reject i
   assert.deepEqual(store.read().collections[0].entries.map(entry => entry.startSeconds), [10, 30]);
   const restored = new LibraryStore(storage);
   assert.equal(restored.read().collections[0].id, saved.id);
+  const updated = store.updateCollection(saved.id, '順番変更', entries.slice().reverse());
+  assert.equal(updated.id, saved.id);
+  assert.equal(restored.read().collections[0].name, '順番変更');
+  assert.deepEqual(restored.read().collections[0].entries.map(entry => entry.startSeconds), [30, 10]);
+  assert.throws(() => store.updateCollection(saved.id, '', entries));
+  assert.equal(restored.read().collections[0].name, '順番変更');
   assert.throws(() => store.saveCollection('bad', [{ ...entries[0], videoId: 'invalid' }]));
   assert.throws(() => store.saveCollection('bad', [{ ...entries[0], endSeconds: 5 }]));
   store.removeCollection(saved.id);
