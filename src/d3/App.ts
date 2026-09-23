@@ -102,7 +102,11 @@ export class App {
           song => this.playSong(song), song => this.columnPlaylist?.enqueue(song, 'play-next'),
           singer => this.openSinger(singer));
         this.singerDiscovery = new SingerDiscovery(appContainer, this.similarity,
-          () => this.navigation?.disable(), () => this.navigation?.enable());
+          () => this.navigation?.disable(), () => this.navigation?.enable(),
+          videoId => {
+            const song = this.songsByVideo.get(videoId);
+            if (song) this.playSong(song);
+          }, singer => this.openSinger(singer));
       }
 
       // Listen to navigation changes

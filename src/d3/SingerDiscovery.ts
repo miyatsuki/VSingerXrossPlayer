@@ -30,7 +30,8 @@ export class SingerDiscovery {
   private selectedSong = '';
   private selectedArtist = '';
 
-  constructor(parent: HTMLElement, private similarity: SingerSimilarity, onOpen: () => void, onClose: () => void) {
+  constructor(parent: HTMLElement, private similarity: SingerSimilarity, onOpen: () => void, onClose: () => void,
+    private onPlayVideo?: (videoId: string) => void, private onOpenSinger?: (name: string) => void) {
     this.trigger.className = 'discovery-trigger';
     this.trigger.textContent = '選曲類似マップ';
     this.trigger.type = 'button';
@@ -185,7 +186,11 @@ export class SingerDiscovery {
           `${match.singer}の${song.title}`,
         ));
       }
-      item.append(title, reason, songs);
+      const actions = document.createElement('div');
+      if (this.onOpenSinger) actions.appendChild(this.action('歌い手ページ', () => this.onOpenSinger?.(match.singer)));
+      const firstVideo = match.commonSongs[0]?.videoId;
+      if (firstVideo && this.onPlayVideo) actions.appendChild(this.action('共通曲を再生', () => this.onPlayVideo?.(firstVideo)));
+      item.append(title, reason, songs, actions);
       list.appendChild(item);
     }
     this.results.append(list, this.note('完全に同じ曲の一致を主な類似度とし、同じ原曲アーティストの別曲を選んでいる傾向で最大25点分を補完します。定番曲・定番アーティストの重みを下げています。'));
@@ -228,6 +233,7 @@ export class SingerDiscovery {
       reason.textContent = `共通歌手 ${match.commonSingers.join('、')} / 歌った登録歌手 ${match.singerCount}人`;
       if (Math.min(song.singers.size, match.singerCount) < 2) reason.textContent += ' · 登録歌手が少ないため参考値';
       item.append(title, reason, this.youtubeLink(match.videoId, 'カバー動画を開く', match.title));
+      if (this.onPlayVideo) item.appendChild(this.action('この動画を再生', () => this.onPlayVideo?.(match.videoId)));
       list.appendChild(item);
     }
     this.results.append(list, this.note('歌手×楽曲行列を転置し、同じ歌手に歌われている楽曲を近くしています。多くの曲を歌う歌手の重みは下げています。'));
@@ -270,6 +276,7 @@ export class SingerDiscovery {
       reason.textContent = `共通歌手 ${match.commonSingers.join('、')} / 登録 ${match.songCount}曲・${match.singerCount}人`;
       if (Math.min(artist.singers.size, match.singerCount) < 2) reason.textContent += ' · 登録歌手が少ないため参考値';
       item.append(title, reason, this.youtubeLink(match.videoId, 'カバー動画の例を開く', match.name));
+      if (this.onPlayVideo) item.appendChild(this.action('この動画を再生', () => this.onPlayVideo?.(match.videoId)));
       list.appendChild(item);
     }
     this.results.append(list, this.note('同じ歌手がカバーしている原曲アーティストを近くしています。多くの原曲アーティストを歌う歌手の重みは下げています。'));
@@ -368,6 +375,14 @@ export class SingerDiscovery {
     link.rel = 'noopener noreferrer';
     link.setAttribute('aria-label', `${description}をYouTubeで開く（新しいタブ）`);
     return link;
+  }
+
+  private action(label: string, callback: () => void): HTMLButtonElement {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label;
+    button.onclick = () => { this.dialog.close(); callback(); };
+    return button;
   }
 
   private note(text: string) {
