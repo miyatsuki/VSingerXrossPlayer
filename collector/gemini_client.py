@@ -64,7 +64,6 @@ class GeminiClient:
             model=self.model,
             config=types.GenerateContentConfig(
                 tools=[types.Tool(google_search=types.GoogleSearch())],
-                temperature=1,
             ),
         )
         return chat.send_message(prompt)
@@ -298,7 +297,6 @@ https://www.youtube.com/channel/UC... のURLを本文へそのまま記載して
                 ],
                 types.GenerateContentConfig(
                     response_mime_type="application/json",
-                    temperature=1,
                 ),
             )
 
@@ -371,7 +369,6 @@ https://www.youtube.com/channel/UC... のURLを本文へそのまま記載して
                 ],
                 types.GenerateContentConfig(
                     response_mime_type="application/json",
-                    temperature=1,
                 ),
             )
 

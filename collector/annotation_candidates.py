@@ -60,7 +60,7 @@ def generate_candidate(client, model, video_id, tags, duration=None):
     )
     chat = client.chats.create(
         model=model,
-        config=types.GenerateContentConfig(response_mime_type='application/json', temperature=0),
+        config=types.GenerateContentConfig(response_mime_type='application/json'),
     )
     response = chat.send_message([
         types.Part(file_data=types.FileData(file_uri=url)), types.Part(text=prompt),
