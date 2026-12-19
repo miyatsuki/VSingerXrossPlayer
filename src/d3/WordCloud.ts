@@ -1,5 +1,5 @@
 import * as d3 from 'd3';
-import cloud from 'd3-cloud';
+import CloudLayout from 'd3-cloud';
 import { CommentWord } from '../types';
 
 interface CloudWord {
@@ -41,16 +41,16 @@ export class WordCloud {
     }));
 
     // Create word cloud layout
-    const layout = cloud<CloudWord>()
-      .size([this.width, this.height])
-      .words(cloudWords)
-      .padding(5)
-      .rotate(() => 0)
-      .font('Segoe UI')
-      .fontSize(d => d.size)
-      .on('end', (words) => this.draw(words));
-
-    layout.start();
+    const layout = new CloudLayout().size([this.width, this.height]).overflow(false);
+    const placed: CloudWord[] = [];
+    for (const word of cloudWords.sort((a, b) => b.size - a.size)) {
+      const sprite = layout.getSprite(word.text, {
+        datum: word, font: 'Segoe UI', size: Math.trunc(word.size), rotate: 0, padding: 5
+      });
+      const result = sprite && layout.place(sprite);
+      if (result) placed.push({ ...result.datum, x: result.x, y: result.y });
+    }
+    this.draw(placed);
   }
 
   private calculateFontSize(importance: number): number {

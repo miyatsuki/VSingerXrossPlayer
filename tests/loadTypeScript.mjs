@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import ts from 'typescript';
+import ts from 'typescript-legacy';
 
 export function moduleUrl(file, imports = {}) {
   const source = readFileSync(file, 'utf8');

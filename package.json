@@ -27,7 +27,8 @@
     "@types/d3": "^7.4.3",
     "@types/d3-cloud": "^1.2.9",
     "@types/node": "^26.6.12",
-    "typescript": "^7.0.2",
-    "vite": "^8.4.4"
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "typescript-legacy": "npm:typescript@^5.9.3"
   }
 }
